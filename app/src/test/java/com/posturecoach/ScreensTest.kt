@@ -134,6 +134,7 @@ class ScreensTest {
 
         ui.onNodeWithText("End workout").performClick(); tick()
         ui.onNodeWithText("History").performClick(); tick()
+        ui.onNodeWithText("Saved only on this phone").assertIsDisplayed()
         ui.onNodeWithText("Set 1: 2 reps, 1 good").assertExists(); shot("6-history")
         assertEquals("kept after a restart", 2, CoachModel(model.getApplication()).saved.single().reps)
 

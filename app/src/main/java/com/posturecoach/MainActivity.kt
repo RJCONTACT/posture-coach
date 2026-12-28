@@ -353,7 +353,13 @@ private fun HistoryList(m: CoachModel) {
         TextButton({ m.home() }, contentPadding = PaddingValues(0.dp)) { Text("Back to plan") }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Title("History")
-            if (m.saved.isEmpty()) Quiet("Finish a set and it will show up here.", Modifier.padding(top = 8.dp))
+            Column(Modifier.padding(top = 14.dp).card().padding(20.dp)) {
+                Text("Saved only on this phone", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Quiet("Your sets and reps are kept here, never pictures or video. Nothing is sent anywhere or backed up, so removing the app deletes your history.")
+                Text("This is a trial version", Modifier.padding(top = 14.dp, bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Quiet("Counts can be wrong. It covers upper body only for now, and more will be added based on your feedback.")
+            }
+            if (m.saved.isEmpty()) Quiet("Finish a set and it will show up here.", Modifier.padding(top = 16.dp))
             m.saved.groupBy { it.time.toLocalDate() }.toSortedMap(reverseOrder()).forEach { (date, sets) ->
                 Text(date.format(day), Modifier.padding(top = 20.dp, bottom = 8.dp), color = Palette.quiet)
                 sets.groupBy { it.exercise }.forEach { (name, rows) ->
