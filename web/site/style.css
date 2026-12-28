@@ -61,3 +61,10 @@ button[disabled] { opacity:.4; cursor:default }
 @keyframes draw { from { stroke-dashoffset:100 } to { stroke-dashoffset:0 } } @keyframes pop { from { opacity:0 } to { opacity:1 } } @keyframes leave { to { opacity:0; visibility:hidden } }
 @media (prefers-reduced-motion:reduce) { #splash .r, #splash .l, #splash .o { animation:none } }
 .logo { width:32px; height:32px; border-radius:9px; display:block }
+/* Plain reading pages, such as the guide. */
+a { color:var(--accent) }
+.guide { padding-bottom:40px } .guide h1 { margin:18px 0 10px } .guide h2 { font-size:24px; margin:34px 0 8px } .guide h3 { font-size:18px; margin:20px 0 6px } .guide p, .guide li { color:var(--quiet) }
+.guide a.pill, .guide a.big { text-decoration:none; display:flex; align-items:center; justify-content:center } .guide a.big { margin:34px 0 18px; color:#fff }
+.guide details { margin-bottom:8px } .guide details p { margin-bottom:8px }
+.links { margin:28px 0 14px } .links a { text-decoration:none; display:flex; align-items:center; justify-content:center }
+.links a { flex:1 }
