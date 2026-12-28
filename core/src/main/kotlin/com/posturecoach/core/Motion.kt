@@ -26,11 +26,11 @@ class Motion(
     fun pose(p: Double, extraLean: Double = 0.0): Pose {
         fun mix(u: V, v: V) = u + (v - u) * p
         val pelvis = mix(a.hip, b.hip)
-        val lean = Math.toRadians(a.lean + (b.lean - a.lean) * p + extraLean)
+        val lean = radians(a.lean + (b.lean - a.lean) * p + extraLean)
         val up = V(0.0, cos(lean), sin(lean))
         val chest = pelvis + up * 0.50
         // Leaning the body carries the hands along with it.
-        val lean0 = Math.toRadians(a.lean + (b.lean - a.lean) * p)
+        val lean0 = radians(a.lean + (b.lean - a.lean) * p)
         val hand = mix(a.hand, b.hand) + arc * sin(PI * p) + (up - V(0.0, cos(lean0), sin(lean0))) * 0.50
         val hint = mix(a.hint, b.hint)
         val foot = mix(a.foot, b.foot)

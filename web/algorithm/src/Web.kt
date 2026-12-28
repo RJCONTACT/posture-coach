@@ -1,0 +1,66 @@
+@file:OptIn(kotlin.js.ExperimentalJsExport::class)
+@file:JsExport
+
+package com.posturecoach.web
+
+import com.posturecoach.core.*
+
+/** Plain numbers and text in and out, so the web page needs to know nothing about Kotlin. */
+class WebExercise(val id: String, text: String) {
+    internal val ex = Exercise.parse(id, text)
+    val name = ex.name
+    val steps = ex.steps.toTypedArray()
+    val camera = ex.camera
+    val sideView = ex.sideView
+    val eachSide = ex.eachSide
+    val works = ex.works.map { it.name }.toTypedArray()
+}
+
+class WebPlan(text: String) {
+    private val plan = Plan.parse(text)
+    val name = plan.name
+    val items = plan.items.map { WebItem(it.options.toTypedArray(), it.sets, it.reps, it.weight) }.toTypedArray()
+}
+class WebItem(val options: Array<String>, val sets: Int, val reps: String, val weight: String)
+
+class WebRep(val good: Boolean, val cues: Array<String>)
+class WebLive(val seen: Boolean, val missing: String?, val reps: Array<WebRep>, val part: String?, val cue: String?, val setDone: Boolean)
+
+/** 33 points each: [flat] is x, y in picture heights, [world] is x, y, z. */
+class WebBody(flat: Array<Double>, world: Array<Double>, visibility: Array<Double>) {
+    internal val body = Body(
+        List(33) { V(flat[it * 2], flat[it * 2 + 1], 0.0) },
+        List(33) { V(world[it * 3], world[it * 3 + 1], world[it * 3 + 2]) }, visibility.toList(),
+    )
+    /** Where to look for hand signs, as x, y, size for each raised hand. */
+    fun hands(): Array<Array<Double>> = handAreas(body).map { arrayOf(it.x, it.y, it.size) }.toTypedArray()
+}
+
+/** [side] is "left", "right" or null for both. */
+class WebCoach(exercise: WebExercise, side: String?) {
+    private val coach = Coach(exercise.ex, Side.entries.firstOrNull { it.label == side })
+    fun frame(ms: Double, body: WebBody?): WebLive = coach.frame(ms.toLong(), body?.body).let { l ->
+        WebLive(l.seen, l.missing, l.reps.map { r -> WebRep(r.good, r.faults.map { it.cue }.toTypedArray()) }.toTypedArray(), l.fault?.part?.name, l.fault?.cue, l.setDone)
+    }
+}
+
+/** [sign] is "THUMB_UP" or "OPEN_PALM". */
+class WebHold(sign: String) {
+    private val hold = Hold(Sign.valueOf(sign))
+    val since get() = hold.since.toDouble()
+    val holding get() = hold.holding
+    fun see(ms: Double, seen: String?): Boolean = hold.see(ms.toLong(), seen?.let { Sign.valueOf(it) })
+}
+
+/** The figure's joints as x, y, z triples, in this order: head, chest, pelvis, then left and right of shoulder, elbow, hand, hip, knee, foot. */
+class WebMotion(exercise: WebExercise) {
+    private val m = Motion.of(exercise.ex.animation)
+    val yaw = m.yaw
+    val prop = m.prop.name
+    val seat = m.seat
+    val support = m.support?.let { arrayOf(it.x, it.y, it.z) }
+    val cable = m.cable?.let { arrayOf(it.x, it.y, it.z) }
+    fun pose(p: Double, lean: Double): Array<Array<Double>> = m.pose(p, lean).let { q ->
+        (listOf(q.head, q.chest, q.pelvis) + q.shoulder + q.elbow + q.hand + q.hip + q.knee + q.foot).map { arrayOf(it.x, it.y, it.z) }.toTypedArray()
+    }
+}

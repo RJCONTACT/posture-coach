@@ -1,0 +1,45 @@
+:root { --card:#12161f; --tint:#16294d; --text:#f3f6fc; --quiet:#a6b0c3; --accent:#5b9dff; --wrong:#ff5a4f; --glow:linear-gradient(120deg,#1b6ef3,#2b45d4); color-scheme:dark }
+* { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent }
+html { background:#000; color:var(--text); font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",sans-serif; -webkit-text-size-adjust:100% }
+body { min-height:100vh; min-height:100dvh }
+main { max-width:560px; margin:0 auto; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column;
+  padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)) }
+h1 { font-size:32px; line-height:1.16; letter-spacing:-.02em } h2 { font-size:18px; font-weight:600; margin-bottom:4px }
+button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; min-height:44px; touch-action:manipulation }
+button:focus-visible { outline:3px solid #fff; outline-offset:2px }
+.quiet { color:var(--quiet); font-size:15px }
+.row { display:flex; align-items:center; gap:14px } .grow { flex:1; min-width:0 }
+.big { width:100%; min-height:58px; border-radius:99px; background:var(--glow); color:#fff; font-size:19px; font-weight:700 }
+.pill { border-radius:99px; background:var(--tint); color:#cfe0ff; font-size:16px; font-weight:600; padding:0 18px; min-height:48px }
+.link { color:var(--accent); font-size:16px; padding:0 4px; align-self:flex-start } .danger { color:var(--wrong) } .center { align-self:center; text-align:center }
+.card { background:var(--card); border-radius:26px; padding:18px 20px; margin-bottom:10px }
+.bottom { position:sticky; bottom:0; margin-top:auto; padding:12px 0 max(4px,env(safe-area-inset-bottom)); background:linear-gradient(transparent,#000 22%) }
+.hero { background:var(--glow); border-radius:30px; padding:0 12px 0 24px; margin:10px 0 14px } .hero canvas { width:120px; height:160px }
+.item { display:flex; align-items:center; background:var(--card); border-radius:26px; margin-bottom:10px; padding-right:12px }
+.item .open { flex:1; display:flex; align-items:center; gap:14px; text-align:left; padding:12px; min-width:0 }
+.item b { display:block; font-weight:600; font-size:18px; line-height:1.25 } .item canvas { width:64px; height:64px; padding:6px; border-radius:20px; background:var(--tint); flex:none }
+.show { padding:12px; background:radial-gradient(closest-side,rgba(91,157,255,.26),transparent),var(--card) } .show canvas { width:100%; height:250px; display:block }
+ol { padding-left:20px } li { margin-bottom:6px }
+.work { height:100vh; height:100dvh; min-height:0 }
+.work h1 { font-size:21px; letter-spacing:0 }
+.watch { background:var(--card); border-radius:99px; padding:8px 14px; font-size:15px; font-weight:500; white-space:nowrap } .watch::before { content:""; display:inline-block; width:10px; height:10px; border-radius:9px; background:var(--quiet); margin-right:8px }
+.watch.on { background:var(--tint) } .watch.on::before { background:var(--accent) }
+.stage { position:relative; flex:1; min-height:120px; margin:10px 0; border-radius:30px; overflow:hidden; background:radial-gradient(closest-side,rgba(91,157,255,.26),transparent) }
+.stage.bad { background:radial-gradient(closest-side,rgba(255,90,79,.26),transparent) }
+.stage canvas { position:absolute; inset:0; width:100%; height:100% }
+/* Never display:none, or Safari stops sending camera pictures. */
+.stage video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transform:scaleX(-1); opacity:0; pointer-events:none } .stage video.shown { opacity:.5 }
+.cue { font-size:clamp(25px,8vw,32px); line-height:1.15; font-weight:700; text-align:center; min-height:1.15em } .cue.good { color:var(--accent) } .cue.bad { color:var(--wrong) } .cue.dim { color:var(--quiet) }
+.hint { text-align:center; margin-top:2px }
+.stats { display:flex; align-items:center; gap:10px; margin:12px 0 }
+.ring { position:relative; flex:none; width:98px; height:98px; display:grid; place-content:center; text-align:center } .ring svg { position:absolute; inset:0; transform:rotate(-90deg) } .ring b { font-size:31px; line-height:1.05 } .ring span { font-size:13px; color:var(--quiet) }
+.ring circle { fill:none; stroke:var(--tint); stroke-width:11 } .ring .p { stroke:url(#blue); stroke-linecap:round }
+.ring.huge { width:220px; height:220px; margin:18px 0 } .ring.huge b { font-size:84px; font-variant-numeric:tabular-nums }
+.stat { flex:1; background:var(--tint); border-radius:22px; padding:12px 16px } .stat b { display:block; font-size:25px; line-height:1.2 } .stat span { color:#b9ccf0; font-size:15px }
+.pair { display:flex; gap:10px; margin-top:10px } .pair button { flex:1; min-height:50px; padding:0 8px }
+details { background:var(--card); border-radius:26px; padding:0 20px } summary { min-height:52px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; list-style:none } summary::-webkit-details-marker { display:none } summary::after { content:"Show"; color:var(--accent) } details[open] summary::after { content:"Hide" } details > div { padding-bottom:14px }
+label { display:flex; justify-content:space-between; align-items:center; min-height:44px } input[type=checkbox] { width:24px; height:24px; accent-color:var(--accent) }
+.rest { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center } .rest .stats, .rest .card { align-self:stretch; text-align:left }
+.day { margin:18px 0 8px }
+@media (min-width:900px) { main.work { max-width:1100px; display:grid; grid-template-columns:1.2fr 1fr; grid-template-rows:auto 1fr auto auto auto auto 1fr; column-gap:40px } .work > header { grid-column:1/-1 } .work .stage { grid-row:2/-1; grid-column:1 } .work > :not(header):not(.stage) { grid-column:2 } .work .cue { align-self:end } }
+@media (max-height:600px) { .work .ring { width:80px; height:80px } .work .ring b { font-size:25px } .stat { padding:8px 14px } .stats { margin:8px 0 } .big { min-height:50px } summary { min-height:44px } .stage { margin:4px 0 } .pair { margin-top:8px } .pair button { min-height:44px } }

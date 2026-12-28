@@ -1,5 +1,6 @@
 package com.posturecoach.core
 
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.max
@@ -15,7 +16,11 @@ data class V(val x: Double, val y: Double, val z: Double) {
     fun unit() = if (len < 1e-9) V(0.0, 0.0, 0.0) else this * (1 / len)
 }
 
-fun angle(a: V, b: V) = Math.toDegrees(acos((a.unit() dot b.unit()).coerceIn(-1.0, 1.0)))
+// Written out rather than taken from Java, so the same code also runs in a browser.
+internal fun degrees(radians: Double) = radians * 180 / PI
+internal fun radians(degrees: Double) = degrees * PI / 180
+
+fun angle(a: V, b: V) = degrees(acos((a.unit() dot b.unit()).coerceIn(-1.0, 1.0)))
 
 /** MediaPipe's 33 body points, y pointing down. [flat] is the picture plane, [world] is estimated 3D. */
 class Body(val flat: List<V>, val world: List<V>, val visibility: List<Double>)

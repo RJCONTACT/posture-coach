@@ -72,7 +72,7 @@ data class Exercise(
 data class PlanItem(val options: List<String>, val sets: Int, val reps: String, val weight: String)
 data class Plan(val name: String, val items: List<PlanItem>) {
     companion object {
-        private val row = Regex("\\d+\\. \\[(.+?)]\\(.*/(.+?)\\.md\\): (\\d+) x ([\\d-]+)(?:, (.*))?")
+        private val row = Regex("\\d+\\. \\[(.+?)\\]\\(.*/(.+?)\\.md\\): (\\d+) x ([\\d-]+)(?:, (.*))?")
         private val link = Regex("\\(.*?/([^/]+?)\\.md\\)")
         fun parse(text: String): Plan {
             val lines = text.lines().map { it.trim() }

@@ -1,0 +1,1 @@
+{ "name": "posture-coach-web", "private": true, "type": "module", "license": "MIT", "dependencies": { "@mediapipe/tasks-vision": "1.5.0" } }
