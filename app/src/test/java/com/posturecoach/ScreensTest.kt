@@ -6,7 +6,18 @@ import android.graphics.Canvas
 import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
@@ -82,10 +93,9 @@ class ScreensTest {
             model.saved.addAll(listOf(past(14, 1, 7), past(7, 1, 11), past(7, 2, 9)))
         }
         tick(100); ui.onNodeWithText("OneMore").assertIsDisplayed(); shot("0-splash")
-        tick(1500); ui.onNodeWithText("This is a trial version").assertIsDisplayed(); shot("0-welcome")
-        ui.onNodeWithText("Get started").performClick(); tick()
-        assertEquals("shown only once", Screen.HOME, CoachModel(model.getApplication()).screen)
-        ui.onNodeWithText("Upper Body Pull").assertIsDisplayed(); shot("1-plan")
+        tick(1500); ui.onNodeWithText("Your routines").assertIsDisplayed(); shot("1-home")
+        ui.onNodeWithText("Upper Body Pull").performClick(); tick()
+        ui.onNodeWithText("Your routine").assertIsDisplayed(); shot("1-plan")
         ui.onNodeWithText("Dumbbell Bicep Curl").performClick(); tick(1500)
         ui.onNodeWithText("Last time: 11, 9 reps").assertIsDisplayed()
         ui.onNodeWithText("Start set").assertIsDisplayed(); shot("2-ready")
@@ -148,6 +158,64 @@ class ScreensTest {
         assertEquals(listOf(2, 1), CoachModel(model.getApplication()).saved.map { it.reps })
         ui.runOnUiThread { model.clearHistory() }
         assertEquals(0, CoachModel(model.getApplication()).saved.size)
+    }
+
+    private fun tap(text: String) { ui.onNodeWithText(text).performClick(); tick() }
+    private fun press(label: String) { ui.onNodeWithContentDescription(label).performScrollTo().performClick(); tick() }
+
+    @Test fun makeEditStartAndDeleteARoutine() {
+        ui.mainClock.autoAdvance = false
+        val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
+        fun kept() = CoachModel(model.getApplication()).routines.toList()
+        tick(1500); tap("+ New routine"); shot("10-new-routine")
+        tap("Save routine"); ui.onNodeWithText("Give the routine a name.").assertIsDisplayed()
+        tap("Leg day"); tap("Save routine"); ui.onNodeWithText("Add at least one exercise.").assertIsDisplayed()
+        tap("Choose exercises"); ui.onNodeWithText("${model.exercises.size} exercises").assertIsDisplayed(); shot("11-choose")
+        ui.onNodeWithText("Search, such as squat or dumbbell").performTextInput("goblet"); tick()
+        ui.onNodeWithText("1 exercise").assertIsDisplayed(); tap("Goblet Squat"); shot("12-search")
+        ui.onNodeWithText("goblet").performTextReplacement("glute-bridge"); tick(); tap("Glute Bridge"); tap("Done, 2 exercises")
+        press("More sets of Goblet Squat"); press("Fewer reps of Goblet Squat"); press("Move Glute Bridge up"); shot("13-edit")
+        assertEquals("nothing is kept before saving", 0, kept().size)
+        tap("Save routine"); assertEquals(Screen.PLAN, model.screen); shot("14-own-routine")
+        assertEquals(listOf(Pick("glute-bridge", 3, 10), Pick("goblet-squat", 4, 9)), kept().single().items)
+
+        // Changes are not lost by accident, and a name can't be used twice.
+        tap("Edit this routine"); press("Remove Goblet Squat"); ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }; tick(500)
+        ui.onNodeWithText("Leave without saving?").assertIsDisplayed(); tap("Keep editing"); assertEquals(Screen.EDIT, model.screen)
+        ui.runOnUiThread { model.back(); model.leave() }; tick(500); assertEquals(Screen.PLAN, model.screen); assertEquals(2, kept().single().items.size)
+        tap("All routines"); shot("15-home"); tap("+ New routine"); ui.onNodeWithText("Name").performTextInput("leg DAY"); tick()
+        tap("Save routine"); ui.onNodeWithText("There is already a routine with that name.").assertIsDisplayed(); ui.runOnUiThread { model.leave() }; tick()
+
+        // Doing it goes through its exercises in order and then ends.
+        press("Start Leg day"); ui.onNodeWithText("Glute Bridge").assertIsDisplayed(); ui.onNodeWithText("Set 1 of 3 · target 10 reps").assertIsDisplayed()
+        tap("Back to routine"); assertEquals(Screen.PLAN, model.screen); tap("All routines")
+        fun oneSet() = ui.runOnUiThread { model.startSet(); model.live = Live(reps = listOf(RepResult(emptyList()))); model.finishSet() }
+        ui.runOnUiThread { model.show(kept().single()); model.startWorkout() }
+        repeat(3) { oneSet() }; assertEquals("goblet-squat", model.exercise.id); assertEquals(Screen.READY, model.screen)
+        repeat(4) { oneSet() }; assertEquals(Screen.DONE, model.screen); assertEquals(7, model.results.size)
+
+        ui.runOnUiThread { model.home(); model.show(model.routines.single()) }; tick(); tap("Edit this routine")
+        repeat(2) { ui.onRoot().performTouchInput { swipeUp(centerY, top + 200f) }; tick(1500) }
+        ui.onNodeWithText("Delete routine").assertIsDisplayed(); shot("19-edit-bottom"); tap("Delete routine"); tick(500); shot("20-delete"); tap("Delete"); assertEquals(Screen.HOME, model.screen); assertEquals(0, kept().size)
+        ui.runOnUiThread { model.clearHistory() }
+    }
+
+    @Test fun oneExerciseFromTheList() {
+        ui.mainClock.autoAdvance = false
+        val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
+        tick(1500); ui.onNodeWithText("Browse all 69 exercises").performScrollTo().performClick(); tick(); tap("Chest"); shot("16-library")
+        ui.onNodeWithText("8 exercises").assertIsDisplayed(); tap("Bench Press"); shot("17-bench-press")
+        ui.onNodeWithText("Set 1 of 3 · target 10 reps").assertIsDisplayed()
+        tap("Back to exercises"); assertEquals("the search is still there", "chest", model.group); assertEquals(Screen.LIBRARY, model.screen)
+        ui.runOnUiThread { model.show(null) }; tick(); ui.onNodeWithText("Upper Body Pull").assertIsDisplayed(); ui.onNodeWithText("Edit this routine").assertDoesNotExist()
+        assertEquals(model.builtIn, model.plan)
+    }
+
+    /** Draws every exercise the way the lists do, so a broken figure is easy to spot. */
+    @Test fun everyFigure() {
+        val all = Routines.find(ViewModelProvider(ui.activity)[CoachModel::class.java].exercises.values, "", "")
+        ui.runOnUiThread { ui.activity.setContent { Column(Modifier.fillMaxSize().background(Palette.bg)) { all.chunked(7).forEach { row -> Row(Modifier.weight(1f)) { row.forEach { Still(it, Modifier.weight(1f).fillMaxHeight().padding(3.dp)) } } } } } }
+        ui.waitForIdle(); shot("18-figures"); assertEquals(69, all.size)
     }
 
     @Test fun oneSidedExerciseDoesLeftThenRight() {

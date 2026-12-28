@@ -19,8 +19,9 @@ import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
+import java.util.UUID
 
-enum class Screen { WELCOME, HOME, READY, WORKING, REST, DONE, HISTORY }
+enum class Screen { HOME, PLAN, LIBRARY, EDIT, CHOOSE, READY, WORKING, REST, DONE, HISTORY }
 /** A set waits for a thumbs up, gives time to take hold of the weight, then counts. */
 enum class Phase { WAITING, GET_READY, COUNTING }
 data class SetResult(val exercise: String, val reps: Int, val good: Int, val worst: Rule?)
@@ -30,18 +31,19 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     private fun text(path: String) = assets.open(path).bufferedReader().use { it.readText() }
     val exercises = assets.list("exercises")!!.filter { it.endsWith(".md") }
         .associate { f -> f.removeSuffix(".md").let { it to Exercise.parse(it, text("exercises/$f")) } }
-    val plan = Plan.parse(text("plans/" + assets.list("plans")!!.first { it.endsWith(".md") }))
+    /** The routine that comes with the app. */
+    val builtIn = Plan.parse(text("plans/" + assets.list("plans")!!.first { it.endsWith(".md") }))
+    /** What is being done now: the built-in routine, someone's own, or a single exercise. */
+    var plan by mutableStateOf(builtIn); private set
     val chosen = mutableStateListOf<String>().apply { addAll(plan.items.map { it.options.first() }) }
 
     private val settings = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
-    /** The welcome shows until it has been read once. */
-    var screen by mutableStateOf(if (settings.getBoolean("welcomed", false)) Screen.HOME else Screen.WELCOME); private set
-    fun welcomed() { settings.edit().putBoolean("welcomed", true).apply(); screen = Screen.HOME }
+    var screen by mutableStateOf(Screen.HOME); private set
     var index by mutableIntStateOf(0); private set
     var set by mutableIntStateOf(1); private set
     /** The arm or leg being worked, or null when both work together. */
     var side by mutableStateOf<Side?>(null); private set
-    var live by mutableStateOf(Live()); private set
+    var live by mutableStateOf(Live()); internal set
     var phase by mutableStateOf(Phase.WAITING); private set
     /** Seconds until counting begins, while getting ready. */
     var startsIn by mutableIntStateOf(0); private set
@@ -92,6 +94,61 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     fun open(i: Int) { rest?.cancel(); index = i; set = 1; side = if (exercise.eachSide) Side.LEFT else null; error = null; screen = Screen.READY }
     fun startWorkout() { results.clear(); open(0) }
     fun home() { rest?.cancel(); if (coach != null) keepSet(); coach = null; tts.stop(); screen = Screen.HOME }
+
+    /** People's own routines, kept on the phone. */
+    val routines = mutableStateListOf<Routine>().apply { addAll(Routines.read(settings.getString("routines", null))) }
+    /** The person's own routine that is open, or null for the built-in one. */
+    var active by mutableStateOf<Routine?>(null); private set
+    /** True when one exercise was picked from the full list. */
+    var alone by mutableStateOf(false); private set
+    /** The search on the exercise list. */
+    var words by mutableStateOf("")
+    var group by mutableStateOf("")
+
+    fun planOf(r: Routine) = Routines.asPlan(r, exercises.keys)
+    private fun use(p: Plan) { if (p != plan) { plan = p; chosen.clear(); chosen.addAll(p.items.map { it.options.first() }); index = 0 } }
+    fun show(r: Routine?) { active = r; alone = false; use(r?.let(::planOf) ?: builtIn); screen = Screen.PLAN }
+    fun browse() { words = ""; group = ""; screen = Screen.LIBRARY }
+    fun single(id: String) { active = null; alone = true; use(Plan(exercises.getValue(id).name, listOf(PlanItem(listOf(id), 3, "10", "")))); startWorkout() }
+
+    /** The routine being made or changed. Nothing is kept until it is saved. */
+    var draft by mutableStateOf(Routine()); private set
+    var draftError by mutableStateOf<String?>(null); private set
+    /** True while asking whether to throw away unsaved changes. */
+    var leaving by mutableStateOf(false); private set
+    private var before = Routine()
+    fun edit(r: Routine) { before = r.copy(items = r.items.filter { it.exercise in exercises }); draft = before; draftError = null; leaving = false; screen = Screen.EDIT }
+    fun change(r: Routine) { draft = r; draftError = null }
+    fun choose() { words = ""; group = ""; draftError = null; screen = Screen.CHOOSE }
+    fun toggle(id: String) {
+        val items = draft.items
+        if (items.any { it.exercise == id }) change(draft.copy(items = items.filter { it.exercise != id }))
+        else if (items.size >= Routines.MOST) draftError = "A routine can have up to ${Routines.MOST} exercises."
+        else change(draft.copy(items = items + Pick(id)))
+    }
+    fun stay() { leaving = false }
+    fun leave() { leaving = false; screen = if (draft.id.isEmpty()) Screen.HOME else Screen.PLAN }
+
+    /** Saves first, so nothing on screen claims to be kept when it wasn't. */
+    private fun store(next: List<Routine>): Boolean {
+        val ok = settings.edit().putString("routines", Routines.write(next)).commit()
+        if (ok) { routines.clear(); routines.addAll(next) } else draftError = "This could not be saved. Check your phone's free storage."
+        return ok
+    }
+    fun keepRoutine() {
+        Routines.problem(draft, routines)?.let { draftError = it; return }
+        val r = draft.copy(id = draft.id.ifEmpty { UUID.randomUUID().toString() }, name = draft.name.trim())
+        if (store(if (draft.id.isEmpty()) routines + r else routines.map { if (it.id == r.id) r else it })) show(r)
+    }
+    fun deleteRoutine() { if (store(routines.filter { it.id != draft.id })) { active = null; use(builtIn); screen = Screen.HOME } }
+
+    /** One screen back. */
+    fun back() = when (screen) {
+        Screen.READY -> screen = if (alone) Screen.LIBRARY else Screen.PLAN
+        Screen.CHOOSE -> { draftError = null; screen = Screen.EDIT }
+        Screen.EDIT -> if (draft == before) leave() else leaving = true
+        else -> home()
+    }
 
     fun showHistory() { screen = Screen.HISTORY }
     fun clearHistory() { history.clear(); saved.clear() }

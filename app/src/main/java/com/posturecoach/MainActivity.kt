@@ -104,11 +104,14 @@ class MainActivity : ComponentActivity() {
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 }
                 Surface(Modifier.fillMaxSize(), color = Palette.bg, contentColor = Palette.text) {
-                    BackHandler(model.screen != Screen.HOME && model.screen != Screen.WELCOME) { model.home() }
+                    BackHandler(model.screen != Screen.HOME) { model.back() }
                     if (splash) Splash() else Box(Modifier.safeDrawingPadding().padding(horizontal = 16.dp)) {
                         when (model.screen) {
-                            Screen.WELCOME -> Welcome(model)
                             Screen.HOME -> Home(model)
+                            Screen.PLAN -> PlanScreen(model)
+                            Screen.LIBRARY -> Library(model, choosing = false)
+                            Screen.CHOOSE -> Library(model, choosing = true)
+                            Screen.EDIT -> EditRoutine(model)
                             Screen.READY -> Ready(model)
                             Screen.WORKING -> Working(model)
                             Screen.REST -> Rest(model)
@@ -126,19 +129,19 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() { camera.close(); super.onDestroy() }
 }
 
-@Composable private fun Big(text: String, onClick: () -> Unit) =
+@Composable internal fun Big(text: String, onClick: () -> Unit) =
     Button(
         onClick, Modifier.fillMaxWidth().height(60.dp).background(Palette.glow, CircleShape), shape = CircleShape,
         colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = Color.White),
     ) { Text(text, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
 
-@Composable private fun Pill(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
+@Composable internal fun Pill(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
     Button(
-        onClick, modifier.heightIn(min = 48.dp), shape = CircleShape, contentPadding = PaddingValues(horizontal = 18.dp),
+        onClick, modifier.heightIn(min = 48.dp), enabled, shape = CircleShape, contentPadding = PaddingValues(horizontal = 18.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Palette.tint, contentColor = Color(0xFFCFE0FF)),
     ) { Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
 
-@Composable private fun Back(text: String, onClick: () -> Unit) =
+@Composable internal fun Back(text: String, onClick: () -> Unit) =
     Button(
         onClick, Modifier.padding(top = 8.dp, bottom = 12.dp).heightIn(min = 48.dp), shape = CircleShape, contentPadding = PaddingValues(start = 12.dp, end = 20.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Palette.tint, contentColor = Color(0xFFCFE0FF)),
@@ -151,7 +154,7 @@ class MainActivity : ComponentActivity() {
     }
 
 private fun halo(color: Color) = Brush.radialGradient(listOf(color.copy(alpha = .26f), Color.Transparent))
-private fun Modifier.card() = fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.card)
+internal fun Modifier.card() = fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.card)
 
 /** A thick round progress ring with something in the middle. */
 @Composable private fun Ring(part: Float, size: Dp, thick: Dp, content: @Composable ColumnScope.() -> Unit) =
@@ -161,8 +164,8 @@ private fun Modifier.card() = fillMaxWidth().clip(RoundedCornerShape(28.dp)).bac
         if (part > 0f) drawArc(Brush.linearGradient(listOf(Color(0xFF7CC4FF), Color(0xFF2F6BFF))), -90f, 360f * part.coerceAtMost(1f), false, at, area, style = Stroke(w, cap = StrokeCap.Round))
     }, contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally, content = content) }
 
-@Composable private fun Quiet(text: String, modifier: Modifier = Modifier) = Text(text, modifier, color = Palette.quiet, fontSize = 15.sp, lineHeight = 21.sp)
-@Composable private fun Title(text: String) = Text(text, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
+@Composable internal fun Quiet(text: String, modifier: Modifier = Modifier) = Text(text, modifier, color = Palette.quiet, fontSize = 15.sp, lineHeight = 21.sp)
+@Composable internal fun Title(text: String) = Text(text, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
 
 /** The opening screen: the logo and name for just over a second. */
 @Composable
@@ -174,62 +177,13 @@ private fun Splash() = Column(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp
 }
 
 @Composable
-private fun Welcome(m: CoachModel) = Column(Modifier.fillMaxSize()) {
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-        Box(Modifier.padding(top = 16.dp, bottom = 20.dp).card().background(halo(Palette.accent))) { Figure(m.exercises.getValue(m.chosen[0]), null, true, Modifier.fillMaxWidth().height(280.dp).padding(16.dp), null) }
-        Title("Welcome to OneMore"); Spacer(Modifier.height(16.dp))
-        listOf(
-            "This is a trial version" to "It can miscount reps or miss a mistake. Use it as a guide, not as medical advice.",
-            "Upper body only, for now" to "There is one workout so far. More will be added based on your feedback.",
-        ).forEach { (title, text) ->
-            Column(Modifier.padding(bottom = 10.dp).card().padding(20.dp)) { Text(title, Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold); Quiet(text) }
-        }
-    }
-    Big("Get started") { m.welcomed() }; Spacer(Modifier.height(16.dp))
-}
-
-@Composable
-private fun Home(m: CoachModel) = Column(Modifier.fillMaxSize()) {
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("OneMore", Modifier.weight(1f).padding(start = 4.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            Pill("History") { m.showHistory() }
-        }
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Palette.glow).padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(vertical = 24.dp)) {
-                Text("Your workout", Modifier.padding(bottom = 4.dp), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium); Title(m.plan.name)
-            }
-            Still(m.exercises.getValue(m.chosen[0]), Modifier.size(120.dp, 168.dp).padding(vertical = 12.dp), Color.White)
-        }
-        Spacer(Modifier.height(16.dp))
-        m.plan.items.forEachIndexed { i, item ->
-            Row(
-                Modifier.padding(bottom = 10.dp).card()
-                    .clickable { m.results.clear(); m.open(i) }.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Still(m.exercises.getValue(m.chosen[i]), Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(Palette.tint).padding(6.dp))
-                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text(m.exercises.getValue(m.chosen[i]).name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    // The planned weight belongs to the planned exercise, not to a swap.
-                    Quiet("${item.sets} sets of ${item.reps}" + if (m.chosen[i] == item.options.first() && item.weight.isNotEmpty()) " · ${item.weight}" else "")
-                }
-                if (item.options.size > 1) Pill("Swap") { m.swap(i) }
-            }
-        }
-        Quiet("Version ${BuildConfig.VERSION_NAME}", Modifier.align(Alignment.CenterHorizontally).padding(8.dp))
-    }
-    Spacer(Modifier.height(12.dp)); Big("Start workout") { m.startWorkout() }; Spacer(Modifier.height(16.dp))
-}
-
-@Composable
 private fun Ready(m: CoachModel) {
     val context = LocalContext.current
     var denied by remember { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> denied = !ok; if (ok) m.startSet() }
     val ex = m.exercise
     Column(Modifier.fillMaxSize()) {
-        Back("Back to plan") { m.home() }
+        Back(if (m.alone) "Back to exercises" else "Back to routine") { m.back() }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Title(ex.name)
             Quiet("Set ${m.set} of ${m.item.sets} · target ${m.item.reps} reps" + if (m.side != null) " each side" else "")
@@ -258,6 +212,7 @@ private fun Ready(m: CoachModel) {
             }
             Spacer(Modifier.height(10.dp))
             Column(Modifier.card().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 14.dp)) { ex.steps.forEachIndexed { i, s -> Quiet("${i + 1}. $s", Modifier.padding(bottom = 6.dp)) } }
+            if (m.builtIn.items.none { ex.id in it.options }) Quiet("This one is new and not yet tested with real people. If the count looks wrong, trust your own.", Modifier.padding(horizontal = 4.dp, vertical = 12.dp))
             Spacer(Modifier.height(12.dp))
         }
         if (denied) Text("OneMore needs the camera to check your posture. It never records.", Modifier.padding(vertical = 8.dp), color = Palette.wrong)
@@ -373,7 +328,7 @@ private fun Done(m: CoachModel) = Column(Modifier.fillMaxSize()) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Spacer(Modifier.height(24.dp)); Title("Workout done"); Spacer(Modifier.height(16.dp)); m.results.forEach { Result(it) }
     }
-    Big("Back to plan") { m.home() }; Spacer(Modifier.height(16.dp))
+    Big("Back to home") { m.home() }; Spacer(Modifier.height(16.dp))
 }
 
 @Composable
@@ -382,7 +337,7 @@ private fun HistoryList(m: CoachModel) {
     var open by remember { mutableStateOf(false) }
     val day = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL) }
     Column(Modifier.fillMaxSize()) {
-        Back("Back to plan") { m.home() }
+        Back("Back to home") { m.back() }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Title("History")
             Column(Modifier.padding(top = 14.dp).card()) {
@@ -393,7 +348,7 @@ private fun HistoryList(m: CoachModel) {
                     Text("Saved only on this phone", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Quiet("Your sets and reps are kept here, never pictures or video. Nothing is sent anywhere or backed up, so removing the app deletes your history.")
                     Text("This is a trial version", Modifier.padding(top = 14.dp, bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Quiet("Counts can be wrong. It covers upper body only for now, and more will be added based on your feedback.")
+                    Quiet("Counts can be wrong. Exercises outside Upper Body Pull are new and less tested. More will be added based on your feedback.")
                 }
             }
             if (m.saved.isEmpty()) Quiet("Finish a set and it will show up here.", Modifier.padding(top = 16.dp))
@@ -412,10 +367,5 @@ private fun HistoryList(m: CoachModel) {
         }
         if (m.saved.isNotEmpty()) TextButton({ asking = true }, Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Text("Delete history", color = Palette.wrong) }
     }
-    if (asking) AlertDialog(
-        onDismissRequest = { asking = false }, title = { Text("Delete all history?") },
-        text = { Text("Every saved set on this phone will be removed. This can't be undone.") },
-        confirmButton = { TextButton({ asking = false; m.clearHistory() }) { Text("Delete", color = Palette.wrong) } },
-        dismissButton = { TextButton({ asking = false }) { Text("Keep") } },
-    )
+    if (asking) Ask("Delete all history?", "Every saved set on this phone will be removed. This can't be undone.", "Delete", "Keep", { asking = false }) { m.clearHistory() }
 }

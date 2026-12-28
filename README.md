@@ -21,11 +21,13 @@ Needs Android 9 or later on a 64-bit ARM phone, such as a Google Pixel.
 - Good posture shows blue. The part to correct turns red, and the app says what to change.
 - Reps are in the panel at the bottom. A set also ends by itself 10 seconds after your last rep.
 - The camera is off while you rest.
+- Tap **New routine** to make your own day, such as Leg day, from 69 exercises. Or browse the list and do a single exercise.
+- Exercises outside Upper Body Pull are new and less tested. If a count looks wrong, trust your own.
 - Every set is saved under History. During a set you see your target, the reps done, and what you did last time.
 - Tap **Show camera** to lay your live video over the figure. This uses more battery.
 
 ## Privacy
-Body tracking runs on the phone. The app has no internet permission, so it cannot upload anything, and it never saves pictures or video. It saves only your set history (date, exercise, reps, good reps and what to work on), on your phone. You can delete it from the History screen.
+Body tracking runs on the phone. The app has no internet permission, so it cannot upload anything, and it never saves pictures or video. It saves only your routines and set history (date, exercise, reps, good reps and what to work on), on your phone. You can delete both in the app.
 
 ## Add an exercise
 There are 69 exercises in `exercises/`. To add one, add a Markdown file there, and list it in `plans/` if it belongs in the workout. No code is needed. The checks are plain lines:
