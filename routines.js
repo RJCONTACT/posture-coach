@@ -1,0 +1,23 @@
+// People's own exercise days, such as "Leg day". Each is { id, name, items: [{ id, sets, reps }] }.
+export const NAMES = ["Upper body", "Lower body", "Leg day", "Push day", "Pull day", "Full body", "Core"];
+export const MOST = 20;
+const whole = (v, max) => Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= max;
+
+/** What stops this routine from being saved, or "" when nothing does. */
+export function problem(routine, others) {
+  if (!routine.name) return "Give the routine a name.";
+  if (others.some(r => r.id !== routine.id && r.name.toLowerCase() === routine.name.toLowerCase())) return "There is already a routine with that name.";
+  if (!routine.items.length) return "Add at least one exercise.";
+  if (!routine.items.every(i => whole(i.sets, 20))) return "Sets must be between 1 and 20.";
+  if (!routine.items.every(i => whole(i.reps, 100))) return "Reps must be between 1 and 100.";
+  return "";
+}
+/** The routine as a plan the workout can follow. An exercise that was deleted is left out. */
+export const asPlan = (routine, exercises) => ({ name: routine.name, items: routine.items.filter(i => exercises[i.id]).map(i => ({ options: [i.id], sets: Number(i.sets), reps: String(i.reps), weight: "" })) });
+/** Reads what was saved. Anything damaged is skipped. */
+export function read(text) {
+  let saved = null; try { saved = JSON.parse(text); } catch { /* nothing usable */ }
+  const rows = (Array.isArray(saved?.rows) ? saved.rows : []).filter(r => r && typeof r.id === "string" && typeof r.name === "string" && Array.isArray(r.items));
+  return { rows, active: rows.some(r => r.id === saved.active) ? saved.active : "" };
+}
+export const move = (items, i, by) => { const to = i + by; if (to < 0 || to >= items.length) return items; const next = [...items]; [next[i], next[to]] = [next[to], next[i]]; return next; };

@@ -29,6 +29,8 @@ export class Session {
   }
   get lastReps() { return this.lastTime.filter(r => r.set === this.set && r.side === (this.side || "")).pop()?.reps ?? null; }
 
+  /** Switches to another workout. */
+  use(plan) { this.plan = plan; this.chosen = plan.items.map(i => i.options[0]); this.picked = null; this.index = 0; }
   go(screen) { this.screen = screen; this.changed(); }
   swap(i) { const o = this.plan.items[i].options; this.chosen[i] = o[(o.indexOf(this.chosen[i]) + 1) % o.length]; this.changed(); }
   open(i) { clearInterval(this.timer); this.index = i; this.set = 1; this.side = this.exercise.eachSide ? "left" : null; this.error = null; this.go("ready"); }
