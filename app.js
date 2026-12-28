@@ -4,7 +4,7 @@ import { drawFigure } from "./figure.js";
 import { Session } from "./session.js";
 import { CATEGORIES, GROUPS, Teach, WANTED, bodyPart, checks, cleanName, without } from "./teach.js";
 
-const app = document.getElementById("app"), KEY = "posture-coach-history", OWN = "posture-coach-exercises", REST_KEY = "posture-coach-rest";
+const app = document.getElementById("app"), KEY = "posture-coach-history", OWN = "posture-coach-exercises", REST_KEY = "posture-coach-rest", WELCOME_KEY = "posture-coach-welcomed";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const cap = s => s[0].toUpperCase() + s.slice(1), $ = q => app.querySelector(q);
 const store = { load: () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }, save: rows => localStorage.setItem(KEY, JSON.stringify(rows)) };
@@ -37,6 +37,10 @@ const clock = n => n < 60 ? `${n} seconds` : `${Math.floor(n / 60)}:${String(n %
 const figure = (id, extra = "") => `<canvas data-ex="${id}" ${extra}></canvas>`;
 
 const screens = {
+  welcome: () => `<div class="card show" style="margin:8px 0 20px">${figure(s.chosen[0], 'data-play aria-hidden="true"')}</div><h1 style="margin-bottom:16px">Welcome to OneMore</h1>
+    <div class="card"><h2>This is a trial version</h2><p class="quiet">It can miscount reps or miss a mistake. Use it as a guide, not as medical advice.</p></div>
+    <div class="card"><h2>Upper body only, for now</h2><p class="quiet">There is one ready-made workout so far. You can try other exercises from the list, but they are new and less tested. More will be added based on your feedback.</p></div>
+    <div class="bottom">${button("welcomed", "Get started", "big")}</div>`,
   home: () => `<header class="row"><b class="grow">OneMore</b>${button("history", "History", "pill")}</header>
     <div class="hero row"><div class="grow"><p>Your workout</p><h1>${esc(s.plan.name)}</h1></div>${figure(s.chosen[0], 'data-tint aria-hidden="true"')}</div>
     ${s.plan.items.map(itemRow).join("")}
@@ -190,6 +194,7 @@ async function awake() {
 }
 
 const actions = {
+  welcomed: () => { try { localStorage.setItem(WELCOME_KEY, "1"); } catch { /* it shows again next time */ } s.go("home"); },
   history: () => s.go("history"), open: b => { s.results = []; s.open(+b.dataset.i); }, swap: b => { const i = b.dataset.i; s.swap(+i); $(`[data-act="swap"][data-i="${i}"]`).focus(); },
   workout: () => s.startWorkout(), home: () => { speechSynthesis?.cancel(); s.home(); }, set: () => { navigator.storage?.persist?.(); s.startSet(); }, begin: () => s.screen === "teach" ? teach.begin() : s.begin(),
   library: () => { if (s.screen === "home") find = { q: "", group: "" }; s.go("library"); }, pick: b => { const i = s.own.findIndex(o => o.id === b.dataset.id); if (i < 0) s.pick(b.dataset.id); else { s.results = []; s.open(s.plan.items.length + i); } }, group: b => { find.group = b.dataset.g; filter(); },
@@ -221,6 +226,7 @@ try {
   s = new Session(new WebPlan(await text(`data/plans/${list.plan}.md`)), exercises, { store, say, changed: () => render() });
   camera = new Camera((t, body, sign) => (s.screen === "teach" ? teach : s).onBody(t, body, sign), m => (s.screen === "teach" ? teach : s).onError(m));
   s.restSeconds = Math.min(600, Math.max(15, Number(localStorage.getItem(REST_KEY)) || s.restSeconds));
+  if (!localStorage.getItem(WELCOME_KEY)) s.screen = "welcome";
   loadOwn(); render(); requestAnimationFrame(animate);
   app.addEventListener("input", e => { if (e.target.id === "find") { find.q = e.target.value; filter(); } else if (e.target.closest("#new")) set($("#form-error"), formError = ""); });
   app.addEventListener("submit", e => { e.preventDefault(); startTeaching(); });
