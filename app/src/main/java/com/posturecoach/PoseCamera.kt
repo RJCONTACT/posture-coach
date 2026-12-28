@@ -33,10 +33,16 @@ import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
 /**
- * Reads the front camera without ever showing or saving a picture. Each frame is turned into
- * 33 body points in memory and then thrown away.
+ * Reads the front camera without ever saving a picture. Each frame is turned into 33 body points
+ * in memory and then thrown away. It reaches the screen only while the user has asked to see it.
  */
-class PoseCamera(private val context: Context, private val onBody: (Long, Body?) -> Unit, private val onError: (String) -> Unit) {
+class PoseCamera(
+    private val context: Context, private val onBody: (Long, Body?) -> Unit,
+    private val onPicture: (Bitmap) -> Unit, private val onError: (String) -> Unit,
+) {
+    /** Set while the user has the camera view open. The picture goes to the screen and nowhere else. */
+    @Volatile var showPicture = false
+
     // Work that arrives after the app closes is dropped instead of crashing it.
     private val worker = ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, LinkedBlockingQueue(), ThreadPoolExecutor.DiscardPolicy())
     private val main = Handler(Looper.getMainLooper())
@@ -102,9 +108,11 @@ class PoseCamera(private val context: Context, private val onBody: (Long, Body?)
                     pts.map { it.visibility().orElse(0f).toDouble() },
                 )
             }
-            if (upright !== raw) upright.recycle()
-            raw.recycle()
-            main.post { if (mine == session) onBody(now, body) }
+            if (upright !== raw) raw.recycle()
+            // A picture on screen is still being drawn, so the system clears it up instead.
+            val shown = showPicture
+            if (!shown) upright.recycle()
+            main.post { if (mine == session) { onBody(now, body); if (shown) onPicture(upright) } }
         } catch (e: Exception) {
             main.post { if (mine == session) onError("Posture tracking stopped working. Go back and start the set again.") }
         }

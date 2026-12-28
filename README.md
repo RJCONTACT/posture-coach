@@ -3,7 +3,7 @@
 ### ⬇️ [Download the app for Android](https://github.com/RJCONTACT/posture-coach/raw/download/PostureCoach.apk) (44 MB)
 ### ⬇️ [Download the algorithm](https://github.com/RJCONTACT/posture-coach/raw/download/posture-coach-core.jar) · [How to use it](core/README.md)
 
-An Android app that watches your exercise through the front camera, counts reps and tells you which body part to correct. An animated figure fills the screen. The camera picture is never shown, saved or sent.
+An Android app that watches your exercise through the front camera, counts reps and tells you which body part to correct. An animated figure fills the screen. The camera picture is hidden unless you ask to see it, and it is never saved or sent.
 
 **This is an early version. The posture checks have been tested with simulated movement, not yet with real people in a gym. It can miss mistakes, and it is not medical or injury advice.**
 
@@ -19,9 +19,11 @@ Needs Android 9 or later on a 64-bit ARM phone, such as a Google Pixel.
 - Good posture shows teal. The part to correct turns red, and the app says what to change.
 - Reps are in the panel at the bottom. A set ends by itself 10 seconds after your last rep.
 - The camera is off while you rest.
+- Every set is saved under History. During a set you see your target, the reps done, and what you did last time.
+- Tap **Show camera** to lay your live video over the figure. This uses more battery.
 
 ## Privacy
-Body tracking runs on the phone. The app has no internet permission, so it cannot upload anything, and it saves neither video nor results.
+Body tracking runs on the phone. The app has no internet permission, so it cannot upload anything, and it never saves pictures or video. It saves only your set history (date, exercise, reps, good reps and what to work on), on your phone. You can delete it from the History screen.
 
 ## Add an exercise
 Add a Markdown file to `exercises/` and list it in `plans/`. No code is needed. The checks are plain lines:

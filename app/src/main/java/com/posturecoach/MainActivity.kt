@@ -14,6 +14,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -27,6 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -36,6 +40,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 object Palette {
     val bg = Color.Black                 // black pixels are off on a Pixel's OLED screen
@@ -56,7 +62,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        camera = PoseCamera(applicationContext, model::onBody, model::onError)
+        camera = PoseCamera(applicationContext, model::onBody, model::onPicture, model::onError)
         setContent {
             MaterialTheme(darkColorScheme(primary = Palette.accent, onPrimary = Color(0xFF00251C), background = Palette.bg, surface = Palette.bg, onSurface = Palette.text)) {
                 val working = model.screen == Screen.WORKING
@@ -64,6 +70,8 @@ class MainActivity : ComponentActivity() {
                     if (working) camera.start(this@MainActivity)
                     onDispose { if (working) camera.stop() }
                 }
+                SideEffect { camera.showPicture = working && model.cameraShown }
+                LaunchedEffect(working) { if (!working) model.dropPicture() }
                 val awake = working || model.screen == Screen.REST
                 LaunchedEffect(awake) {
                     if (awake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -78,6 +86,7 @@ class MainActivity : ComponentActivity() {
                             Screen.WORKING -> Working(model)
                             Screen.REST -> Rest(model)
                             Screen.DONE -> Done(model)
+                            Screen.HISTORY -> HistoryList(model)
                         }
                     }
                 }
@@ -85,6 +94,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // So the camera picture is not left behind in the recent apps view.
+    override fun onPause() { model.dropPicture(); super.onPause() }
     override fun onDestroy() { camera.close(); super.onDestroy() }
 }
 
@@ -97,7 +108,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Home(m: CoachModel) = Column(Modifier.fillMaxSize()) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-        Spacer(Modifier.height(24.dp)); Title(m.plan.name); Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(24.dp)); Title(m.plan.name)
+        TextButton({ m.showHistory() }, contentPadding = PaddingValues(0.dp)) { Text("History") }
+        Spacer(Modifier.height(4.dp))
         m.plan.items.forEachIndexed { i, item ->
             Row(
                 Modifier.padding(bottom = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.card)
@@ -126,7 +139,9 @@ private fun Ready(m: CoachModel) {
         TextButton({ m.home() }, contentPadding = PaddingValues(0.dp)) { Text("Back to plan") }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Title(ex.name)
-            Quiet("Set ${m.set} of ${m.item.sets} · ${m.item.reps} reps")
+            Quiet("Set ${m.set} of ${m.item.sets} · target ${m.item.reps} reps")
+            val last = m.lastTime
+            Quiet(if (last.isEmpty()) "First time doing this one" else "Last time: " + last.joinToString(", ") { "${it.reps}" } + " reps")
             Figure(ex, null, true, Modifier.fillMaxWidth().height(260.dp).padding(vertical = 12.dp))
             Text("Phone position", fontWeight = FontWeight.Medium)
             val detail = ex.camera.substringAfter(',', "").trim()
@@ -157,7 +172,11 @@ private fun Working(m: CoachModel) {
             Box(Modifier.size(10.dp).background(if (live.seen) Palette.accent else Palette.quiet, CircleShape))
             Quiet(if (live.seen) "  Watching" else "  Looking for you")
         }
-        Figure(ex, fault?.part, true, Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp))
+        Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp)) {
+            Figure(ex, fault?.part, true, Modifier.fillMaxSize())
+            // Mirrored, the way a selfie view looks, and see-through so the figure stays readable.
+            m.picture?.let { Image(it.asImageBitmap(), "You, live", Modifier.fillMaxSize().graphicsLayer { scaleX = -1f; alpha = 0.5f }, contentScale = ContentScale.Fit) }
+        }
         val (cue, colour) = when {
             m.error != null -> m.error!! to Palette.wrong
             fault != null -> fault.cue to Palette.wrong
@@ -166,21 +185,35 @@ private fun Working(m: CoachModel) {
             else -> "Looking good" to Palette.accent
         }
         Text(
-            cue, Modifier.fillMaxWidth().heightIn(min = 84.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            cue, Modifier.fillMaxWidth().heightIn(min = 76.dp).semantics { liveRegion = LiveRegionMode.Polite },
             color = colour, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
         )
+        Progress(m, live.reps.size)
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.card)) {
             Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(16.dp)) {
-                Text("Reps and set details", Modifier.weight(1f)); Text(if (open) "Hide" else "Show", color = Palette.accent)
+                Text("Set details", Modifier.weight(1f)); Text(if (open) "Hide" else "Show", color = Palette.accent)
             }
             if (open) Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
                 Text("${live.reps.size} reps, ${live.reps.count { it.good }} good", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                Quiet("Aim for ${m.item.reps} · set ${m.set} of ${m.item.sets}")
+                Quiet("Set ${m.set} of ${m.item.sets}")
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("Spoken cues", Modifier.weight(1f)); Switch(m.sound, { m.sound = it }) }
             }
         }
-        TextButton({ if (live.reps.isEmpty()) m.home() else m.finishSet() }, Modifier.fillMaxWidth().padding(vertical = 8.dp).height(48.dp)) {
-            Text(if (live.reps.isEmpty()) "Stop" else "Finish set", fontSize = 17.sp)
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            TextButton({ m.toggleCamera() }, Modifier.weight(1f).height(48.dp)) { Text(if (m.cameraShown) "Hide camera" else "Show camera", fontSize = 17.sp) }
+            TextButton({ if (live.reps.isEmpty()) m.home() else m.finishSet() }, Modifier.weight(1f).height(48.dp)) {
+                Text(if (live.reps.isEmpty()) "Stop" else "Finish set", fontSize = 17.sp)
+            }
+        }
+    }
+}
+
+/** For information only: nothing here can be tapped or needs setting. The target comes from the plan. */
+@Composable
+private fun Progress(m: CoachModel, done: Int?) = Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+    listOf("Target" to m.item.reps, "Done" to done?.toString(), "Last time" to (m.lastReps?.toString() ?: "–")).forEach { (label, value) ->
+        if (value != null) Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(value, fontSize = 24.sp, fontWeight = FontWeight.SemiBold); Quiet(label)
         }
     }
 }
@@ -197,6 +230,7 @@ private fun Rest(m: CoachModel) = Column(Modifier.fillMaxSize(), horizontalAlign
         Text("Rest", fontSize = 22.sp, color = Palette.quiet)
         Text("${m.restLeft}", fontSize = 96.sp, fontWeight = FontWeight.SemiBold)
         Quiet("Camera is off. Set ${m.set} of ${m.item.sets} starts by itself.")
+        Progress(m, null)
         Spacer(Modifier.height(24.dp)); m.results.lastOrNull()?.let { Result(it) }
     }
     Big("Start next set") { m.startSet() }
@@ -209,4 +243,36 @@ private fun Done(m: CoachModel) = Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.height(24.dp)); Title("Workout done"); Spacer(Modifier.height(8.dp)); m.results.forEach { Result(it) }
     }
     Big("Back to plan") { m.home() }; Spacer(Modifier.height(16.dp))
+}
+
+@Composable
+private fun HistoryList(m: CoachModel) {
+    var asking by remember { mutableStateOf(false) }
+    val day = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL) }
+    Column(Modifier.fillMaxSize()) {
+        TextButton({ m.home() }, contentPadding = PaddingValues(0.dp)) { Text("Back to plan") }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Title("History")
+            if (m.saved.isEmpty()) Quiet("Finish a set and it will show up here.", Modifier.padding(top = 8.dp))
+            m.saved.groupBy { it.time.toLocalDate() }.toSortedMap(reverseOrder()).forEach { (date, sets) ->
+                Text(date.format(day), Modifier.padding(top = 20.dp, bottom = 8.dp), color = Palette.quiet)
+                sets.groupBy { it.exercise }.forEach { (name, rows) ->
+                    Column(Modifier.padding(bottom = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.card).padding(16.dp)) {
+                        Text(name, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                        rows.forEach { r ->
+                            Text("Set ${r.set}: ${r.reps} reps, ${r.good} good", Modifier.padding(top = 6.dp))
+                            if (r.fix.isNotEmpty()) Quiet("Work on: ${r.fix}")
+                        }
+                    }
+                }
+            }
+        }
+        if (m.saved.isNotEmpty()) TextButton({ asking = true }, Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Text("Delete history", color = Palette.wrong) }
+    }
+    if (asking) AlertDialog(
+        onDismissRequest = { asking = false }, title = { Text("Delete all history?") },
+        text = { Text("Every saved set on this phone will be removed. This can't be undone.") },
+        confirmButton = { TextButton({ asking = false; m.clearHistory() }) { Text("Delete", color = Palette.wrong) } },
+        dismissButton = { TextButton({ asking = false }) { Text("Keep") } },
+    )
 }

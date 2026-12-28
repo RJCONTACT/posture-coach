@@ -1,6 +1,7 @@
 package com.posturecoach
 
 import android.app.Application
+import android.graphics.Bitmap
 import android.speech.tts.TextToSpeech
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -13,9 +14,12 @@ import com.posturecoach.core.*
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.Locale
 
-enum class Screen { HOME, READY, WORKING, REST, DONE }
+enum class Screen { HOME, READY, WORKING, REST, DONE, HISTORY }
 data class SetResult(val exercise: String, val reps: Int, val good: Int, val worst: Rule?)
 
 class CoachModel(app: Application) : AndroidViewModel(app) {
@@ -33,10 +37,23 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     var error by mutableStateOf<String?>(null)
     var restLeft by mutableIntStateOf(0); private set
     var sound by mutableStateOf(true)
+    var cameraShown by mutableStateOf(false); private set
+    var picture by mutableStateOf<Bitmap?>(null); private set
     val results = mutableStateListOf<SetResult>()
+    private val history = History(File(app.filesDir, "history.tsv"))
+    val saved = mutableStateListOf<SavedSet>().apply { addAll(history.all()) }
 
     val item get() = plan.items[index]
     val exercise get() = exercises.getValue(chosen[index])
+
+    /** One day is one session. These are the sets from the last earlier day with this exercise. */
+    val lastTime: List<SavedSet> get() {
+        val earlier = saved.filter { it.exercise == exercise.name && it.time.toLocalDate() < LocalDate.now() }
+        val day = earlier.maxOfOrNull { it.time.toLocalDate() }
+        return earlier.filter { it.time.toLocalDate() == day }
+    }
+    /** Reps in this same set last time, or null if it was never done. */
+    val lastReps get() = lastTime.lastOrNull { it.set == set }?.reps
 
     private var coach: Coach? = null
     private var rest: Job? = null
@@ -52,7 +69,23 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     fun swap(i: Int) { val o = plan.items[i].options; chosen[i] = o[(o.indexOf(chosen[i]) + 1) % o.size] }
     fun open(i: Int) { rest?.cancel(); index = i; set = 1; error = null; screen = Screen.READY }
     fun startWorkout() { results.clear(); open(0) }
-    fun home() { rest?.cancel(); coach = null; tts.stop(); screen = Screen.HOME }
+    fun home() { rest?.cancel(); if (coach != null) keepSet(); coach = null; tts.stop(); screen = Screen.HOME }
+
+    fun showHistory() { screen = Screen.HISTORY }
+    fun clearHistory() { history.clear(); saved.clear() }
+
+    /** Adds the current set to the results and saves it on the phone. */
+    private fun keepSet(): SetResult? {
+        val reps = live.reps
+        if (reps.isEmpty()) return null
+        val worst = reps.flatMap { it.faults }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+        val result = SetResult(exercise.name, reps.size, reps.count { it.good }, worst)
+        results += result
+        val row = SavedSet(LocalDateTime.now(), result.exercise, set, result.reps, result.good, worst?.cue.orEmpty())
+        saved += row
+        runCatching { history.add(row) }.onFailure { error = "This set could not be saved. Check your phone's free storage." }
+        return result
+    }
 
     fun startSet() {
         rest?.cancel(); coach = Coach(exercise); live = Live(); error = null; spokenCue = null; unseenSince = 0
@@ -72,16 +105,17 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         if (live.setDone) finishSet()
     }
 
+    fun toggleCamera() { cameraShown = !cameraShown; picture = null }
+    fun onPicture(b: Bitmap) { if (cameraShown && screen == Screen.WORKING) picture = b }
+    fun dropPicture() { picture = null }
+
     fun onError(message: String) { if (screen == Screen.WORKING) { error = message; say(message) } }
 
     fun finishSet() {
-        val reps = live.reps
+        val result = keepSet()
         coach = null
-        if (reps.isEmpty()) { screen = Screen.READY; return }
-        val good = reps.count { it.good }
-        val worst = reps.flatMap { it.faults }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
-        results += SetResult(exercise.name, reps.size, good, worst)
-        say("Set done. ${reps.size} reps, $good good." + (worst?.let { " Next time: ${it.cue}." } ?: ""))
+        if (result == null) { screen = Screen.READY; return }
+        say("Set done. ${result.reps} reps, ${result.good} good." + (result.worst?.let { " Next time: ${it.cue}." } ?: ""))
         when {
             set < item.sets -> { set++; screen = Screen.REST; countDown() }
             index < plan.items.lastIndex -> open(index + 1)
