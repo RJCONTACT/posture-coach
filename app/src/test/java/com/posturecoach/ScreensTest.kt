@@ -50,6 +50,15 @@ class ScreensTest {
         return Body(pts.map { V(it.z, -it.y, 0.0) }, pts.map { V(it.x, -it.y, -it.z) }, List(33) { 1.0 })
     }
 
+    @Test fun iconDraws() {
+        val icon = ui.activity.getDrawable(R.mipmap.ic_launcher)!!
+        assertEquals("fills the launcher's own shape", true, icon is android.graphics.drawable.AdaptiveIconDrawable)
+        val bitmap = Bitmap.createBitmap(432, 432, Bitmap.Config.ARGB_8888)
+        icon.setBounds(0, 0, 432, 432)
+        Canvas(bitmap).apply { clipPath(android.graphics.Path().apply { addCircle(216f, 216f, 216f, android.graphics.Path.Direction.CW) }) }.let { icon.draw(it) }
+        File("build/screens").apply { mkdirs() }.let { d -> File(d, "0-icon.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+    }
+
     @Test fun oneSetFromStartToRest() {
         shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.CAMERA)
         ui.mainClock.autoAdvance = false

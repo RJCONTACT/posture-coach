@@ -23,7 +23,7 @@ import kotlin.math.sin
 private class Dot(val at: Offset, val depth: Double, val scale: Float)
 private class Limb(val a: Dot, val b: Dot, val ra: Double, val rb: Double, val color: Color) { val depth = (a.depth + b.depth) / 2 }
 
-/** The 3D exercise figure. Working muscles are teal; the part that needs fixing turns red. */
+/** The 3D exercise figure. Working muscles are blue; the part that needs fixing turns red. */
 @Composable
 fun Figure(ex: Exercise, wrong: Part?, playing: Boolean, modifier: Modifier = Modifier, side: Side? = null) {
     val motion = remember(ex.id) { Motion.of(ex.animation) }
@@ -38,6 +38,15 @@ fun Figure(ex: Exercise, wrong: Part?, playing: Boolean, modifier: Modifier = Mo
         drawFigure(motion, p, yaw) { part ->
             when { part == wrong -> Palette.wrong; part in ex.works -> Palette.accent; else -> Palette.body }
         }
+    }
+}
+
+/** One still picture of the exercise, for lists. It is decoration, so screen readers skip it. */
+@Composable
+fun Still(ex: Exercise, modifier: Modifier, tint: Color? = null) {
+    val motion = remember(ex.id) { Motion.of(ex.animation) }
+    Canvas(modifier) {
+        drawFigure(motion, .6, Math.toRadians(motion.yaw.toDouble())) { part -> if (tint == null) (if (part in ex.works) Palette.accent else Palette.body) else if (part in ex.works) tint else mix(tint, Color(0xFF2B5BE0), .45f) }
     }
 }
 

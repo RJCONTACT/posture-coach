@@ -1,6 +1,6 @@
 # Posture Coach
 
-### ⬇️ [Download the app for Android](https://github.com/RJCONTACT/posture-coach/raw/download/PostureCoach-0.3.apk) (version 0.3, 44 MB)
+### ⬇️ [Download the app for Android](https://github.com/RJCONTACT/posture-coach/raw/download/PostureCoach-0.4.apk) (version 0.4, 44 MB)
 ### ⬇️ [Download the algorithm](https://github.com/RJCONTACT/posture-coach/raw/download/posture-coach-core.jar) · [How to use it](core/README.md)
 
 An Android app that watches your exercise through the front camera, counts reps and tells you which body part to correct. An animated figure fills the screen. The camera picture is hidden unless you ask to see it, and it is never saved or sent.
@@ -8,7 +8,7 @@ An Android app that watches your exercise through the front camera, counts reps 
 **This is an early version. The posture checks have been tested with simulated movement, not yet with real people in a gym. It can miss mistakes, and it is not medical or injury advice.**
 
 ## Install on your phone
-1. On your Android phone, download [PostureCoach-0.3.apk](https://github.com/RJCONTACT/posture-coach/raw/download/PostureCoach-0.3.apk).
+1. On your Android phone, download [PostureCoach-0.4.apk](https://github.com/RJCONTACT/posture-coach/raw/download/PostureCoach-0.4.apk).
 2. Open it, and allow your browser to install apps if asked.
 3. Allow the camera when you start your first set.
 
@@ -16,7 +16,7 @@ Needs Android 9 or later on a 64-bit ARM phone, such as a Google Pixel.
 
 ## Use it
 - Stand the phone upright, 2 to 3 metres away, with the screen facing you.
-- Good posture shows teal. The part to correct turns red, and the app says what to change.
+- Good posture shows blue. The part to correct turns red, and the app says what to change.
 - Reps are in the panel at the bottom. A set ends by itself 10 seconds after your last rep.
 - The camera is off while you rest.
 - Every set is saved under History. During a set you see your target, the reps done, and what you did last time.

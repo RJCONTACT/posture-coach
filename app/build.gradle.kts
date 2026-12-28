@@ -10,8 +10,8 @@ android {
         applicationId = "com.posturecoach"
         minSdk = 28
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 4
+        versionName = "0.4"
         ndk { abiFilters += "arm64-v8a" }
     }
     // Signed with this computer's debug key: fine for installing directly, not for the Play Store.
