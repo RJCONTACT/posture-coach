@@ -111,8 +111,10 @@ class ScreensTest {
         val picture = Bitmap.createBitmap(480, 640, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF4060A0.toInt()) }
         ui.runOnUiThread { model.onPicture(picture) }
         assertEquals("hidden unless asked for", null, model.picture)
-        ui.onNodeWithText("Show camera").performClick(); ui.runOnUiThread { model.onPicture(picture) }; tick(); shot("3b-camera")
-        ui.onNodeWithText("Hide camera").performClick(); tick(); assertEquals(null, model.picture)
+        assertEquals(false, ui.activity.camera.showPicture)
+        ui.onNodeWithText("Show camera").performClick(); tick(); assertEquals("the camera is told to show its picture", true, ui.activity.camera.showPicture)
+        ui.runOnUiThread { model.onPicture(picture) }; tick(); shot("3b-camera")
+        ui.onNodeWithText("Hide camera").performClick(); tick(); assertEquals(null, model.picture); assertEquals("and to stop", false, ui.activity.camera.showPicture)
         ui.onNodeWithText("Set details").performClick(); tick()
         ui.onNodeWithText("2 reps, 1 good").assertIsDisplayed(); shot("4-good")
         repeat(100) { feed(0.0) }

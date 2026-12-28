@@ -68,7 +68,7 @@ object Palette {
 
 class MainActivity : ComponentActivity() {
     private val model: CoachModel by viewModels()
-    private lateinit var camera: PoseCamera
+    internal lateinit var camera: PoseCamera
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -84,7 +84,9 @@ class MainActivity : ComponentActivity() {
                     if (working) camera.start(this@MainActivity)
                     onDispose { if (working) camera.stop() }
                 }
-                SideEffect { camera.showPicture = working && model.cameraShown }
+                // Read here, not inside SideEffect, or the button would not reach the camera.
+                val showPicture = working && model.cameraShown
+                SideEffect { camera.showPicture = showPicture }
                 LaunchedEffect(working) { if (!working) model.dropPicture() }
                 val awake = working || model.screen == Screen.REST
                 LaunchedEffect(awake) {
