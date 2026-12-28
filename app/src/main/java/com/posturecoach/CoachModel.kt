@@ -20,6 +20,8 @@ import java.time.LocalDateTime
 import java.util.Locale
 
 enum class Screen { HOME, READY, WORKING, REST, DONE, HISTORY }
+/** A set waits for a thumbs up, gives time to take hold of the weight, then counts. */
+enum class Phase { WAITING, GET_READY, COUNTING }
 data class SetResult(val exercise: String, val reps: Int, val good: Int, val worst: Rule?)
 
 class CoachModel(app: Application) : AndroidViewModel(app) {
@@ -36,6 +38,11 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     /** The arm or leg being worked, or null when both work together. */
     var side by mutableStateOf<Side?>(null); private set
     var live by mutableStateOf(Live()); private set
+    var phase by mutableStateOf(Phase.WAITING); private set
+    /** Seconds until counting begins, while getting ready. */
+    var startsIn by mutableIntStateOf(0); private set
+    /** True while a hand sign is being held but not yet long enough. */
+    var holding by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null)
     var restLeft by mutableIntStateOf(0); private set
     var sound by mutableStateOf(true)
@@ -58,6 +65,10 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     val lastReps get() = lastTime.lastOrNull { it.set == set && it.side == side?.label.orEmpty() }?.reps
 
     private var coach: Coach? = null
+    private var thumb = Hold(Sign.THUMB_UP)
+    private var palm = Hold(Sign.OPEN_PALM)
+    private var goAt = -1L
+    private val repEnds = mutableListOf<Long>()
     private var rest: Job? = null
     private var spokenCue: Rule? = null
     private var spokenAt = 0L
@@ -91,15 +102,40 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
 
     fun startSet() {
         rest?.cancel(); coach = Coach(exercise, side); live = Live(); error = null; spokenCue = null; unseenSince = 0
+        phase = Phase.WAITING; thumb = Hold(Sign.THUMB_UP); palm = Hold(Sign.OPEN_PALM); holding = false; repEnds.clear()
         screen = Screen.WORKING
-        say("${exercise.name}, set $set${side?.let { ", ${it.label} side" } ?: ""}. I'm watching.")
+        say("${exercise.name}, set $set${side?.let { ", ${it.label} side" } ?: ""}. Thumbs up to start.")
     }
 
-    fun onBody(t: Long, body: Body?) {
+    /** Starts the short countdown, after a thumbs up or a tap. */
+    fun begin() {
+        if (screen != Screen.WORKING || phase != Phase.WAITING) return
+        phase = Phase.GET_READY; goAt = -1; startsIn = READY_SECONDS; holding = false
+        say("Get ready. Three, two, one.")
+    }
+
+    fun onBody(t: Long, body: Body?, sign: Sign? = null) {
         if (screen != Screen.WORKING) return
-        live = coach?.frame(t, body) ?: return
+        if (phase == Phase.GET_READY) {
+            if (goAt < 0) goAt = t + READY_SECONDS * 1000
+            startsIn = ((goAt - t + 999) / 1000).toInt().coerceAtLeast(0)
+            // Whatever moved before now was not part of the set.
+            if (t >= goAt) { phase = Phase.COUNTING; coach = Coach(exercise, side); say("Go") }
+        }
+        val now = coach?.frame(t, body) ?: return
+        live = if (phase == Phase.COUNTING) now else Live(now.seen, now.missing)
+        if (phase == Phase.WAITING) { val start = thumb.see(t, sign); holding = thumb.holding; if (start) begin() }
+        if (phase == Phase.COUNTING) {
+            while (repEnds.size < live.reps.size) repEnds += t
+            val stop = palm.see(t, sign); holding = palm.holding
+            if (stop) {
+                // Letting go and lifting the hand can look like one more rep.
+                live = live.copy(reps = live.reps.take(repEnds.count { it <= palm.since - LIFT_MS }))
+                finishSet(); return
+            }
+        }
         val fault = live.fault
-        if (fault == null) spokenCue = null
+        if (fault == null || holding) spokenCue = null
         else if (fault != spokenCue && t - spokenAt > 2500) { say(fault.cue); spokenCue = fault; spokenAt = t }
         if (live.seen) unseenSince = 0
         else if (unseenSince == 0L) unseenSince = t
@@ -115,8 +151,8 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
 
     fun finishSet() {
         val result = keepSet()
-        coach = null
-        if (result == null) { screen = Screen.READY; return }
+        coach = null; holding = false
+        if (result == null) { say("No reps counted"); screen = Screen.READY; return }
         say("Set done. ${result.reps} reps, ${result.good} good." + (result.worst?.let { " Next time: ${it.cue}." } ?: ""))
         when {
             side == Side.LEFT -> { side = Side.RIGHT; screen = Screen.REST; countDown(SWITCH_SECONDS) }
@@ -135,5 +171,5 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() { tts.shutdown() }
-    companion object { const val REST_SECONDS = 75; const val SWITCH_SECONDS = 20 }
+    companion object { const val REST_SECONDS = 75; const val SWITCH_SECONDS = 20; const val READY_SECONDS = 3; const val LIFT_MS = 700L }
 }

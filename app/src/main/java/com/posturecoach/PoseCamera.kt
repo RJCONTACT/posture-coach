@@ -25,9 +25,12 @@ import androidx.lifecycle.LifecycleOwner
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
+import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizer
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
 import com.posturecoach.core.Body
+import com.posturecoach.core.Sign
 import com.posturecoach.core.V
+import com.posturecoach.core.handAreas
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -37,7 +40,7 @@ import java.util.concurrent.TimeUnit
  * in memory and then thrown away. It reaches the screen only while the user has asked to see it.
  */
 class PoseCamera(
-    private val context: Context, private val onBody: (Long, Body?) -> Unit,
+    private val context: Context, private val onBody: (Long, Body?, Sign?) -> Unit,
     private val onPicture: (Bitmap) -> Unit, private val onError: (String) -> Unit,
 ) {
     /** Set while the user has the camera view open. The picture goes to the screen and nowhere else. */
@@ -48,6 +51,9 @@ class PoseCamera(
     private val main = Handler(Looper.getMainLooper())
     private var provider: ProcessCameraProvider? = null
     private var landmarker: PoseLandmarker? = null   // used on [worker] only
+    private var signs: GestureRecognizer? = null     // used on [worker] only
+    private var signsBroken = false
+    private var turnOf = 0
     private var lastRun = 0L
     @Volatile private var session = 0
 
@@ -63,7 +69,7 @@ class PoseCamera(
     fun stop() {
         session++
         provider?.unbindAll()
-        worker.execute { landmarker?.close(); landmarker = null }
+        worker.execute { landmarker?.close(); landmarker = null; signs?.close(); signs = null }
     }
 
     fun close() { stop(); worker.shutdown() }
@@ -108,15 +114,39 @@ class PoseCamera(
                     pts.map { it.visibility().orElse(0f).toDouble() },
                 )
             }
+            val sign = body?.let { findSign(upright, it) }
             if (upright !== raw) raw.recycle()
             // A picture on screen is still being drawn, so the system clears it up instead.
             val shown = showPicture
             if (!shown) upright.recycle()
-            main.post { if (mine == session) { onBody(now, body); if (shown) onPicture(upright) } }
+            main.post { if (mine == session) { onBody(now, body, sign); if (shown) onPicture(upright) } }
         } catch (e: Exception) {
             main.post { if (mine == session) onError("Posture tracking stopped working. Go back and start the set again.") }
         }
     }
+
+    /** Looks at one raised hand per frame, cut out of the picture and enlarged. The cut-out is thrown away at once. */
+    private fun findSign(picture: Bitmap, body: Body): Sign? {
+        val areas = handAreas(body)
+        if (areas.isEmpty() || signsBroken) return null
+        val a = areas[turnOf++ % areas.size]
+        val size = (a.size * picture.height).toInt().coerceAtMost(minOf(picture.width, picture.height))
+        if (size < 24) return null
+        val x = (a.x * picture.height).toInt().coerceIn(0, picture.width - size)
+        val y = (a.y * picture.height).toInt().coerceIn(0, picture.height - size)
+        return try {
+            val zoom = Matrix().apply { postScale(256f / size, 256f / size) }
+            val hand = Bitmap.createBitmap(picture, x, y, size, size, zoom, true)
+            val finder = signs ?: createSigns().also { signs = it }
+            val best = finder.recognize(BitmapImageBuilder(hand).build()).gestures().firstOrNull()?.firstOrNull()
+            if (hand !== picture) hand.recycle()
+            when { best == null || best.score() < 0.5f -> null; best.categoryName() == "Thumb_Up" -> Sign.THUMB_UP; best.categoryName() == "Open_Palm" -> Sign.OPEN_PALM; else -> null }
+        } catch (e: Exception) { signsBroken = true; null }   // posture checks and the buttons still work without it
+    }
+
+    private fun createSigns() = GestureRecognizer.createFromOptions(context, GestureRecognizer.GestureRecognizerOptions.builder()
+        .setBaseOptions(BaseOptions.builder().setModelAssetPath("gesture_recognizer.task").build())
+        .setRunningMode(RunningMode.IMAGE).setNumHands(1).build())
 
     private fun create() = PoseLandmarker.createFromOptions(context, PoseLandmarker.PoseLandmarkerOptions.builder()
         .setBaseOptions(BaseOptions.builder().setModelAssetPath("pose_landmarker_lite.task").build())

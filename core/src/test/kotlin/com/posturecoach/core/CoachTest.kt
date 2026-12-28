@@ -98,6 +98,30 @@ class CoachTest {
         assertEquals(3, reps(Side.RIGHT)); assertEquals(0, reps(Side.LEFT))
     }
 
+    @Test fun aSignMustBeHeld() {
+        fun held(sign: Sign?, ms: Long, every: Long = 90): Boolean { val h = Hold(Sign.THUMB_UP); return (0..ms step every).any { h.see(it, sign) } }
+        assertTrue(held(Sign.THUMB_UP, 1600)); assertFalse(held(Sign.THUMB_UP, 1300))
+        assertFalse(held(Sign.OPEN_PALM, 5000)); assertFalse(held(null, 5000))
+        assertFalse("seen too rarely", held(Sign.THUMB_UP, 9000, 1000))
+        val h = Hold(Sign.THUMB_UP)
+        assertTrue("every third look is missed", (0..20).any { h.see(it * 90L, if (it % 3 == 2) null else Sign.THUMB_UP) })
+        val other = Hold(Sign.OPEN_PALM)
+        for (i in 0..14) other.see(i * 90L, Sign.OPEN_PALM)
+        other.see(1350, Sign.THUMB_UP); assertFalse(other.see(1530, Sign.OPEN_PALM))
+    }
+
+    @Test fun onlyRaisedHandsAreLookedAt() {
+        fun areas(p: Double) = Motion.of("curl").pose(p).let { q ->
+            val b = body(q); val pts = b.flat.toMutableList()
+            for (i in listOf(17, 19)) { pts[i] = pts[15]; pts[i + 1] = pts[16] }
+            q to handAreas(Body(pts, b.world, b.visibility))
+        }
+        assertEquals("arms hanging", 0, areas(0.0).second.size)
+        val (q, up) = areas(1.0); assertEquals(2, up.size)
+        // About 40 cm around the hand.
+        up.forEach { assertEquals(.45, it.size, .06); assertEquals(q.hand[0].z, it.x + it.size / 2, .02); assertEquals(-q.hand[0].y, it.y + it.size / 2, .02) }
+    }
+
     @Test fun planMatchesTheCalendar() {
         val plan = Plan.parse(File(root, "plans/upper-body-pull.md").readText())
         assertEquals(listOf("lat-pulldown", "seated-cable-row", "face-pull", "dumbbell-bicep-curl", "hammer-curl"), plan.items.map { it.options.first() })

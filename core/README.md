@@ -22,11 +22,12 @@ live.setDone                             // true 10 seconds after the last rep
 - `world`: estimated 3D positions, y pointing down. Used for front views.
 - `visibility`: 0 to 1 for each point.
 
-Another body tracker works too if you put its joints in the same order. Only shoulders, elbows, wrists, hips, knees and ankles are read (points 11-16 and 23-28).
+Another body tracker works too if you put its joints in the same order. Only shoulders, elbows, wrists, hips, knees and ankles are read (points 11-16 and 23-28), plus the little and index fingers (17-20) for `handAreas`.
 
 ## What's inside
 - `Exercise.kt`: reads exercise and plan files
 - `Coach.kt`: rep counting and posture checks
+- `Gesture.kt`: where to look for a hand sign, and whether it was held long enough (optional)
 - `Motion.kt`: 3D poses for the animated figure (optional)
 
 The posture limits are drafts, tested with simulated movement only.

@@ -193,6 +193,11 @@ private fun Ready(m: CoachModel) {
             Quiet("Stand it upright 2 to 3 metres away. " + (if (ex.sideView) "Turn your side to it" else "Face it") + (if (detail.isEmpty()) "." else ", $detail."))
             }
             Spacer(Modifier.height(10.dp))
+            Column(Modifier.card().padding(20.dp)) {
+                Text("Hand signs", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Quiet("Hold a thumbs up to start counting. Hold up an open palm, fingers pointing up, to finish the set.")
+            }
+            Spacer(Modifier.height(10.dp))
             Column(Modifier.card().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 14.dp)) { ex.steps.forEachIndexed { i, s -> Quiet("${i + 1}. $s", Modifier.padding(bottom = 6.dp)) } }
             Spacer(Modifier.height(12.dp))
         }
@@ -231,17 +236,22 @@ private fun Working(m: CoachModel) {
         }
         val (cue, colour) = when {
             m.error != null -> m.error!! to Palette.wrong
+            m.holding -> "Keep holding" to Palette.accent
+            m.phase == Phase.GET_READY -> "Get ready: ${m.startsIn}" to Palette.accent
             fault != null -> fault.cue to Palette.wrong
             !live.seen -> (live.missing?.let { "Can't see your $it" } ?: "Step into view") to Palette.quiet
-            live.reps.isEmpty() -> "Ready when you are" to Palette.text
+            m.phase == Phase.WAITING -> "Thumbs up to start" to Palette.text
+            live.reps.isEmpty() -> "Go" to Palette.text
             else -> "Looking good" to Palette.accent
         }
         Text(
-            cue, Modifier.fillMaxWidth().heightIn(min = 76.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            cue, Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics { liveRegion = LiveRegionMode.Polite },
             color = colour, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
         )
+        Text(when (m.phase) { Phase.WAITING -> "Hold it until the countdown starts"; Phase.GET_READY -> "Get into position"; Phase.COUNTING -> "Hold up your open palm to finish" }, Modifier.fillMaxWidth().padding(top = 4.dp), color = Palette.quiet, fontSize = 15.sp, textAlign = TextAlign.Center)
         Progress(m, live.reps.size)
-        Column(Modifier.card()) {
+        if (m.phase == Phase.WAITING) Big("Start now") { m.begin() }
+        else Column(Modifier.card()) {
             Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 20.dp, vertical = 16.dp)) {
                 Text("Set details", Modifier.weight(1f)); Text(if (open) "Hide" else "Show", color = Palette.accent)
             }
@@ -287,7 +297,7 @@ private fun Rest(m: CoachModel) = Column(Modifier.fillMaxSize(), horizontalAlign
             Text("${m.restLeft}", fontSize = 88.sp, lineHeight = 92.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(20.dp))
-        Quiet("Camera is off. Set ${m.set} of ${m.item.sets}${m.side?.let { ", ${it.label} side," } ?: ""} starts by itself.")
+        Quiet("Camera is off. Set ${m.set} of ${m.item.sets}${m.side?.let { ", ${it.label} side," } ?: ""} comes next.")
         if (m.side != null && m.exercise.sideView) Quiet("Turn so your ${m.side!!.label} side is nearest the phone.")
         Progress(m, null)
         m.results.lastOrNull()?.let { Result(it) }
