@@ -7,3 +7,4 @@ kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
 tasks.processResources { from(rootProject.file("exercises")) { into("exercises") } }
 tasks.test { inputs.dir(rootProject.file("exercises")); inputs.dir(rootProject.file("plans")) }
 dependencies { testImplementation("junit:junit:4.13.2") }
+tasks.jar { from(rootProject.file("LICENSE")) { into("META-INF") } }

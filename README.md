@@ -51,3 +51,6 @@ With JDK 17 and the Android SDK installed:
 ```
 
 Body tracking uses Google's [MediaPipe Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker) (lite model).
+
+## Licence
+[MIT](LICENSE): use the app code and the algorithm anywhere, including commercially, as long as you keep the copyright notice. MediaPipe and its body tracking model are made by Google and have their own licence.
