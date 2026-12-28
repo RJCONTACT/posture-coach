@@ -6,7 +6,7 @@ OneMore is Posture Coach for the browser, with the same look and hand signs as t
 
 ## Routines
 
-People can make their own exercise days, such as Leg day, from any exercise in the library or ones they taught. They set the order, sets and reps, and choose the day on the home page. Routines are saved only in the browser.
+People can make their own exercise days, such as Leg day, from any exercise in the library or ones they taught. The home page lists every routine with its own Start button. People set the order, sets and reps. Routines are saved only in the browser.
 
 ## Exercise library
 **Browse all exercises** lists 69 exercises, with search and body part filters. Any of them can be done on its own or added to My exercises. Rest length can be set, and each rest can be made 15 seconds longer or shorter.
