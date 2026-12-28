@@ -38,6 +38,7 @@ const activeRoutine = () => routines.rows.find(r => r.id === routines.active);
 const useActive = () => { const r = activeRoutine(); s.use(r ? asPlan(r, s.exercises) : builtIn); };
 /** Saves first, so nothing on screen claims to be kept when it wasn't. */
 function saveRoutines(next) { localStorage.setItem(ROUTINES_KEY, JSON.stringify(next)); routines = next; useActive(); }
+const routineRow = ({ id, plan }) => { const n = plan.items.length; return `<div class="item routine"><button type="button" class="open" data-act="show" data-id="${esc(id)}">${n ? figure(plan.items[0].options[0], 'aria-hidden="true"') : ""}<span class="grow"><b>${esc(plan.name)}</b><span class="quiet">${n ? `${n} exercise${n === 1 ? "" : "s"}` : "No exercises left"}</span></span></button>${n ? button("go", "Start", "pill go", `data-id="${esc(id)}" aria-label="Start ${esc(plan.name)}"`) : ""}</div>`; };
 const exerciseRow = (e, act) => `<div class="item" data-find="${esc(`${e.name} ${partOf(e)} ${categoryOf(e)} ${e.equipment}`.toLowerCase())}" data-g="${partOf(e)}"><button type="button" class="open" data-act="${act}" data-id="${e.id}" ${act === "toggle" ? `aria-pressed="${routine.items.some(i => i.id === e.id)}"` : ""}>${figure(e.id, 'aria-hidden="true"')}<span class="grow"><b>${esc(e.name)}</b><span class="quiet">${esc(cap(categoryOf(e)))} · ${!e.group ? "taught by you" : e.equipment === "none" ? "no equipment" : esc(e.equipment)}</span></span></button></div>`;
 const finder = () => `<label class="field" style="margin:12px 0">Search<input type="search" id="find" autocomplete="off" value="${esc(find.q)}" placeholder="Squat, dumbbell, chest"></label>
     <div class="chips" role="group" aria-label="Body part">${["", ...GROUPS, ...(library().some(e => partOf(e) === "other") ? ["other"] : [])].map(g => `<button type="button" class="chip" data-act="group" data-g="${g}" aria-pressed="${g === find.group}">${g ? cap(g) : "All"}</button>`).join("")}</div>
@@ -52,16 +53,19 @@ const screens = {
     <div class="card"><h2>Upper body only, for now</h2><p class="quiet">There is one ready-made workout so far. You can make your own exercise days from the list, but those exercises are new and less tested. More will be added based on your feedback.</p></div>
     <div class="bottom">${button("welcomed", "Get started", "big")}</div>`,
   home: () => `<header class="row"><b class="grow">OneMore</b>${button("history", "History", "pill")}</header>
-    <div class="hero row"><div class="grow"><p>Your workout</p><h1>${esc(s.plan.name)}</h1></div>${s.chosen.length ? figure(s.chosen[0], 'data-tint aria-hidden="true"') : ""}</div>
-    <div class="chips" role="group" aria-label="Choose a routine">${[{ id: "", name: builtIn.name }, ...routines.rows].map(r => `<button type="button" class="chip" data-act="choose" data-id="${esc(r.id)}" aria-pressed="${r.id === routines.active}">${esc(r.name)}</button>`).join("")}${button("routine", "+ New routine", "chip add")}</div>
+    <h1 style="margin:10px 0 14px">Your routines</h1>
+    ${[{ id: "", plan: builtIn }, ...routines.rows.map(r => ({ id: r.id, plan: asPlan(r, s.exercises) }))].map(routineRow).join("")}
+    ${button("routine", "+ New routine", "pill wide")}
+    <h2 class="day">My exercises</h2>${s.own.map((o, i) => itemRow(o.item, i + s.plan.items.length)).join("")}
+    ${button("library", `Browse all ${library().length} exercises`, "pill wide")}
+    ${button("new", "Teach a new exercise", "pill wide")}
+    <p class="quiet center">Proof of concept, not medical advice. Your camera picture stays on this device and is never saved.</p>`,
+  plan: () => `${button("home", "All routines", "link")}
+    <div class="hero row"><div class="grow"><p>Your routine</p><h1>${esc(s.plan.name)}</h1></div>${s.chosen.length ? figure(s.chosen[0], 'data-tint aria-hidden="true"') : ""}</div>
     ${s.plan.items.length ? s.plan.items.map(itemRow).join("") : `<p class="quiet day">The exercises in this routine were deleted. Edit it to add others.</p>`}
     ${activeRoutine() ? button("edit", "Edit this routine", "pill wide") : ""}
-    ${button("library", `Browse all ${library().length} exercises`, "pill wide")}
-    <h2 class="day">My exercises</h2>${s.own.map((o, i) => itemRow(o.item, i + s.plan.items.length)).join("")}
-    ${button("new", "Teach a new exercise", "pill wide")}
-    <p class="quiet center">Proof of concept, not medical advice. Your camera picture stays on this device and is never saved.</p>
     ${s.plan.items.length ? `<div class="bottom">${button("workout", "Start workout", "big")}</div>` : ""}`,
-  routine: () => `${button("home", "Back without saving", "link")}<h1 style="margin-bottom:14px">${routine.id ? "Edit routine" : "New routine"}</h1>
+  routine: () => `${button(routine.id ? "plan" : "home", "Back without saving", "link")}<h1 style="margin-bottom:14px">${routine.id ? "Edit routine" : "New routine"}</h1>
     <form id="routine" novalidate><label class="field">Name<input name="name" list="routine-names" maxlength="30" autocomplete="off" value="${esc(routine.name)}" placeholder="Leg day, Upper body or your own"></label><datalist id="routine-names">${NAMES.map(n => `<option value="${n}">`).join("")}</datalist>
     ${routine.items.map((it, i) => { const name = esc(s.exercises[it.id].name), last = routine.items.length - 1; return `<div class="card"><h2>${i + 1}. ${name}</h2><div class="pair"><label class="field">Sets<input name="sets" type="number" inputmode="numeric" min="1" max="20" value="${esc(it.sets)}"></label><label class="field">Reps<input name="reps" type="number" inputmode="numeric" min="1" max="100" value="${esc(it.reps)}"></label></div>
       <div class="pair" style="margin-top:0">${button("up", "Up", "pill", `data-i="${i}" aria-label="Move ${name} up" ${i ? "" : "disabled"}`)}${button("down", "Down", "pill", `data-i="${i}" aria-label="Move ${name} down" ${i < last ? "" : "disabled"}`)}${button("drop", "Remove", "pill", `data-i="${i}" aria-label="Remove ${name}"`)}</div></div>`; }).join("")}</form>
@@ -72,12 +76,12 @@ const screens = {
   choosing: () => `${button("chosen", "Back to routine", "link")}<h1>Choose exercises</h1>${finder()}
     ${library().map(e => exerciseRow(e, "toggle")).join("")}
     <div class="bottom">${button("chosen", "", "big", 'id="chosen"')}</div>`,
-  library: () => `${button("home", "Back to plan", "link")}<h1>Exercises</h1>
+  library: () => `${button("home", "Back to home", "link")}<h1>Exercises</h1>
     ${finder()}
     ${library().map(e => exerciseRow(e, "pick")).join("")}
     ${button("new", "Can't find it? Teach a new exercise", "pill wide")}`,
   ready: () => { const ex = s.exercise, last = s.lastTime, detail = ex.camera.split(",").slice(1).join(",").trim(), sides = [...new Set(last.map(r => r.side))];
-    return `${fromLibrary() ? button("library", "Back to exercises", "link") : button("home", "Back to plan", "link")}<h1>${esc(ex.name)}</h1>
+    return `${fromLibrary() ? button("library", "Back to exercises", "link") : ownAt(s.index) ? button("home", "Back to home", "link") : button("plan", "Back to routine", "link")}<h1>${esc(ex.name)}</h1>
     <p class="quiet">Set ${s.set} of ${s.item.sets} · target ${esc(s.item.reps)} reps${s.side ? " each side" : ""}</p>${s.side ? `<p style="color:var(--accent)">${cap(s.side)} side first</p>` : ""}
     <p class="quiet">${last.length ? `Last time: ${sides.map(k => `${k} ${last.filter(r => r.side === k).map(r => r.reps).join(", ")}`.trim()).join("; ")} reps` : "First time doing this one"}</p>
     ${s.error ? `<p class="danger">${esc(s.error)}</p>` : ""}
@@ -89,7 +93,7 @@ const screens = {
     <div class="card row"><div class="grow"><h2>Rest between sets</h2><p class="quiet" id="rest-length" role="status">${clock(s.restSeconds)}</p></div>${button("less", "−15", "pill", 'aria-label="15 seconds less rest"')}${button("more", "+15", "pill", 'aria-label="15 seconds more rest"')}</div>
     ${ownAt(s.index) ? `<div class="pair">${ownAt(s.index).text ? button("reteach", "Teach it again", "pill") + button("remove", "Delete exercise", "pill danger") : button("remove", "Remove from my exercises", "pill")}</div>` : fromLibrary() && !s.own.some(o => o.id === ex.id) ? button("add", "Add to my exercises", "pill wide") : ""}
     <div class="bottom">${button("set", "Start set", "big")}</div>`; },
-  new: () => `${button("home", "Back to plan", "link")}<h1>Teach a new exercise</h1>
+  new: () => `${button("home", "Back to home", "link")}<h1>Teach a new exercise</h1>
     <p class="quiet" style="margin:6px 0 14px">Show the app ${WANTED} good reps and it learns the movement. It remembers joint angles, not video.</p>
     <form class="card" id="new" novalidate><label class="field">Name<input name="name" maxlength="40" autocomplete="off" value="${esc(draft.name)}" ${draft.id ? "readonly" : ""} placeholder="For example, Cable Fly"></label>
     <label class="field">Category<input name="category" list="categories" maxlength="30" autocomplete="off" value="${esc(draft.category || "")}" placeholder="Legs, Upper chest or your own"></label><datalist id="categories">${CATEGORIES.map(c => `<option value="${c}">`).join("")}</datalist>
@@ -120,9 +124,9 @@ const screens = {
     <div class="pair" style="margin:0 0 14px">${button("shorter", "−15 s", "pill", 'aria-label="15 seconds less"')}${button("longer", "+15 s", "pill", 'aria-label="15 seconds more"')}</div>
     <p class="quiet">Camera is off. Set ${s.set} of ${s.item.sets}${s.side ? `, ${s.side} side,` : ""} comes next.${s.side && s.exercise.sideView ? ` Turn so your ${s.side} side is nearest the phone.` : ""}</p>${stats(null)}${s.results.length ? result(s.results.at(-1)) : ""}</div>
     ${button("set", "Start next set", "big")}${button("home", "End workout", "link center")}`,
-  done: () => `<h1 style="margin:24px 0 16px">Workout done</h1>${s.results.map(result).join("")}<div class="bottom">${button("home", "Back to plan", "big")}</div>`,
+  done: () => `<h1 style="margin:24px 0 16px">Workout done</h1>${s.results.map(result).join("")}<div class="bottom">${button("home", "Back to home", "big")}</div>`,
   history: () => { const days = {}; s.saved.forEach(r => { const d = new Date(r.time).toLocaleDateString(undefined, { dateStyle: "full" }); (days[d] ||= []).push(r); });
-    return `${button("home", "Back to plan", "link")}<h1 style="margin-bottom:14px">History</h1><div class="card"><h2>Saved only in this browser</h2><p class="quiet">Your sets and reps are kept on this device, never pictures or video. Clearing this site's data deletes your history. ${navigator.standalone || matchMedia("(display-mode: standalone)").matches ? "" : "On iPhone, use Share, then Add to Home Screen, or Safari may clear it after a week away."}</p>
+    return `${button("home", "Back to home", "link")}<h1 style="margin-bottom:14px">History</h1><div class="card"><h2>Saved only in this browser</h2><p class="quiet">Your sets and reps are kept on this device, never pictures or video. Clearing this site's data deletes your history. ${navigator.standalone || matchMedia("(display-mode: standalone)").matches ? "" : "On iPhone, use Share, then Add to Home Screen, or Safari may clear it after a week away."}</p>
     <h2 style="margin-top:14px">This is a trial version</h2><p class="quiet">Counts can be wrong. The ready-made workout is upper body only for now, and more will be added based on your feedback.</p></div>
     ${s.saved.length ? "" : `<p style="margin-top:14px">Finish a set and it will show up here.</p>`}
     ${Object.entries(days).reverse().map(([d, rows]) => `<p class="quiet day">${esc(d)}</p>${[...new Set(rows.map(r => r.exercise))].map(n => `<div class="card"><h2>${esc(n)}</h2>${rows.filter(r => r.exercise === n).map(r => `<p>Set ${r.set}${r.side ? `, ${esc(r.side)}` : ""}: ${r.reps} reps, ${r.good} good</p>${r.fix ? `<p class="quiet">Work on: ${esc(r.fix)}</p>` : ""}`).join("")}</div>`).join("")}`).join("")}
@@ -189,6 +193,7 @@ function keepLesson() {
   try { saveOwn(old ? s.own.map(o => o === old ? row : o) : [...s.own, row]); } catch { formError = "This exercise could not be saved. Your browser may be in private mode."; return set($("#form-error"), formError); }
   s.open(s.plan.items.length + s.own.findIndex(o => o.id === row.id));
 }
+function choose(id) { if (id === routines.active) return; try { saveRoutines({ ...routines, active: id }); } catch { routines.active = id; useActive(); } }
 /** Copies what was typed into the routine being edited. */
 function readRoutine() {
   const form = $("#routine"); if (!form) return;
@@ -201,7 +206,7 @@ function saveRoutine() {
   readRoutine(); formError = problem(routine, [{ id: "built-in", name: builtIn.name }, ...routines.rows]);
   if (!formError) try {
     const row = { id: routine.id || `routine-${Date.now()}`, name: routine.name, items: routine.items.map(i => ({ id: i.id, sets: Number(i.sets), reps: Number(i.reps) })) };
-    saveRoutines({ active: row.id, rows: routine.id ? routines.rows.map(r => r.id === row.id ? row : r) : [...routines.rows, row] }); return s.home();
+    saveRoutines({ active: row.id, rows: routine.id ? routines.rows.map(r => r.id === row.id ? row : r) : [...routines.rows, row] }); return s.go(routine.id ? "plan" : "home");
   } catch { formError = "This routine could not be saved. Your browser may be in private mode."; }
   set($("#form-error"), formError); $("#form-error").scrollIntoView({ block: "center" });
 }
@@ -210,7 +215,7 @@ const stills = () => app.querySelectorAll("canvas[data-ex]:not([data-play])").fo
 
 function render() {
   // Rebuild the page only when the screen itself changes; otherwise just refresh the numbers.
-  const key = [s.screen, s.index, s.set, s.side, s.screen === "home" ? s.chosen : "", s.own.length, routines.active, s.screen === "routine" ? routine.items.map(i => i.id).join("|") : "", s.picked?.options[0], s.screen === "history" ? s.saved.length : ""].join();
+  const key = [s.screen, s.index, s.set, s.side, s.screen === "plan" ? s.chosen : "", s.own.length, routines.active, s.screen === "routine" ? routine.items.map(i => i.id).join("|") : "", s.picked?.options[0], s.screen === "history" ? s.saved.length : ""].join();
   if (key !== drawn) {
     const moved = drawn.split(",")[0] !== s.screen; drawn = key;
     if (!filming()) camera.stop();
@@ -232,7 +237,7 @@ async function awake() {
 }
 
 const actions = {
-  choose: b => { try { saveRoutines({ ...routines, active: b.dataset.id }); } catch { routines.active = b.dataset.id; useActive(); } s.go("home"); app.querySelector('.chip[aria-pressed="true"]').focus(); },
+  show: b => { choose(b.dataset.id); s.go("plan"); }, go: b => { choose(b.dataset.id); s.startWorkout(); }, plan: () => s.go("plan"),
   routine: () => { routine = { id: "", name: "", items: [] }; formError = ""; s.go("routine"); },
   edit: () => { const r = activeRoutine(); routine = { ...r, items: r.items.filter(i => s.exercises[i.id]).map(i => ({ ...i })) }; formError = ""; s.go("routine"); },
   up: b => reorder(+b.dataset.i, -1), down: b => reorder(+b.dataset.i, 1),
