@@ -30,6 +30,8 @@ Needs Android 9 or later on a 64-bit ARM phone, such as a Google Pixel.
 ## Privacy
 Body tracking runs on the phone. The app has no internet permission, so it cannot upload anything, and it never saves pictures or video. It saves only your routines and set history (date, exercise, reps, good reps and what to work on), on your phone. You can delete both in the app.
 
+The website keeps your camera picture, routines and history on your device too. It counts visits with Cloudflare Web Analytics, without cookies.
+
 ## Add an exercise
 There are 69 exercises in `exercises/`. To add one, add a Markdown file there, and list it in `plans/` if it belongs in the workout. No code is needed. The checks are plain lines:
 

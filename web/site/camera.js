@@ -1,5 +1,5 @@
 // Reads the front camera and turns each picture into 33 body points, all inside the browser.
-// Pictures are never saved, and the site's security rules stop the page from sending them anywhere else.
+// Pictures are never saved or sent. The site's security rules let the page contact only itself and Cloudflare's visit counter.
 import { FilesetResolver, PoseLandmarker, GestureRecognizer } from "./vendor/mediapipe-1.5.0/vision_bundle.mjs";
 import { WebBody } from "./algorithm/algorithm.mjs";
 
