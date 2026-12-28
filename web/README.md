@@ -4,6 +4,10 @@ OneMore is Posture Coach for the browser, with the same look and hand signs as t
 
 **Proof of concept.** Tested with simulated movement in a desktop browser. Not yet tested on a real iPhone.
 
+## Routines
+
+People can make their own exercise days, such as Leg day, from any exercise in the library or ones they taught. They set the order, sets and reps, and choose the day on the home page. Routines are saved only in the browser.
+
 ## Exercise library
 **Browse all exercises** lists 69 exercises, with search and body part filters. Any of them can be done on its own or added to My exercises. Rest length can be set, and each rest can be made 15 seconds longer or shorter.
 
@@ -26,7 +30,7 @@ With JDK 17, the Android SDK and Node installed, from the main folder:
 ./gradlew :web:algorithm:compileProductionLibraryKotlinJs
 npm install --prefix web
 node web/build.mjs
-node --test web/test/session.test.mjs web/test/teach.test.mjs
+node --test web/test/session.test.mjs web/test/teach.test.mjs web/test/routines.test.mjs
 node web/serve.mjs
 ```
 

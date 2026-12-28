@@ -49,3 +49,5 @@ fieldset { border:0; padding:0; margin-bottom:8px } legend { color:var(--quiet);
 .stage video.solo { opacity:.85 }
 @media (min-width:900px) { main.work { max-width:1100px; display:grid; grid-template-columns:1.2fr 1fr; grid-template-rows:auto 1fr auto auto auto auto 1fr; column-gap:40px } .work > header { grid-column:1/-1 } .work .stage { grid-row:2/-1; grid-column:1 } .work > :not(header):not(.stage) { grid-column:2 } .work .cue { align-self:end } }
 @media (max-height:600px) { .work .ring { width:80px; height:80px } .work .ring b { font-size:25px } .stat { padding:8px 14px } .stats { margin:8px 0 } .big { min-height:50px } summary { min-height:44px } .stage { margin:4px 0 } .pair { margin-top:8px } .pair button { min-height:44px } }
+.chip.add { background:none; border:1px solid var(--tint); color:var(--accent) } button[disabled] { opacity:.4; cursor:default }
+.open[aria-pressed]::after { content:"+"; flex:none; width:32px; height:32px; border-radius:99px; background:var(--tint); display:grid; place-content:center; font-weight:700 } .open[aria-pressed=true]::after { content:"✓"; background:var(--accent); color:#06122b }
