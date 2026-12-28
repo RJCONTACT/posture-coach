@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
 import com.posturecoach.core.*
 import org.junit.Assert.assertEquals
@@ -80,10 +81,16 @@ class ScreensTest {
             fun past(days: Long, set: Int, reps: Int) = SavedSet(LocalDateTime.now().minusDays(days), "Dumbbell Bicep Curl", set, reps, reps, "")
             model.saved.addAll(listOf(past(14, 1, 7), past(7, 1, 11), past(7, 2, 9)))
         }
+        tick(1500); ui.onNodeWithText("This is a trial version").assertIsDisplayed(); shot("0-welcome")
+        ui.onNodeWithText("Get started").performClick(); tick()
+        assertEquals("shown only once", Screen.HOME, CoachModel(model.getApplication()).screen)
         ui.onNodeWithText("Upper Body Pull").assertIsDisplayed(); shot("1-plan")
         ui.onNodeWithText("Dumbbell Bicep Curl").performClick(); tick(1500)
         ui.onNodeWithText("Last time: 11, 9 reps").assertIsDisplayed()
         ui.onNodeWithText("Start set").assertIsDisplayed(); shot("2-ready")
+        ui.onNodeWithText("1:15").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("+15").performScrollTo().performClick(); tick(); ui.onNodeWithText("1:30").assertIsDisplayed(); shot("2a-rest-length")
+        assertEquals("kept after a restart", 90, CoachModel(model.getApplication()).restSeconds)
         ui.onNodeWithText("Start set").performClick(); tick()
         assertEquals(Screen.WORKING, model.screen); skipCamera(model)
 
@@ -111,16 +118,24 @@ class ScreensTest {
         val picture = Bitmap.createBitmap(480, 640, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF4060A0.toInt()) }
         ui.runOnUiThread { model.onPicture(picture) }
         assertEquals("hidden unless asked for", null, model.picture)
-        ui.onNodeWithText("Show camera").performClick(); ui.runOnUiThread { model.onPicture(picture) }; tick(); shot("3b-camera")
-        ui.onNodeWithText("Hide camera").performClick(); tick(); assertEquals(null, model.picture)
+        assertEquals(false, ui.activity.camera.showPicture)
+        ui.onNodeWithText("Show camera").performClick(); tick(); assertEquals("the camera is told to show its picture", true, ui.activity.camera.showPicture)
+        ui.runOnUiThread { model.onPicture(picture) }; tick(); shot("3b-camera")
+        ui.onNodeWithText("Hide camera").performClick(); tick(); assertEquals(null, model.picture); assertEquals("and to stop", false, ui.activity.camera.showPicture)
         ui.onNodeWithText("Set details").performClick(); tick()
         ui.onNodeWithText("2 reps, 1 good").assertIsDisplayed(); shot("4-good")
         repeat(100) { feed(0.0) }
         tick(); assertEquals(Screen.REST, model.screen); assertEquals("next set", 9, model.lastReps)
         ui.onNodeWithText("Dumbbell Bicep Curl: 1 of 2 good").assertIsDisplayed(); shot("5-rest")
+        assertEquals("rests for the chosen time", 90, model.restTotal)
+        val left = model.restLeft
+        model.addRest(15); assertEquals(left + 15, model.restLeft); model.addRest(-15); assertEquals(left, model.restLeft)
+        ui.onNodeWithText("+15 s").assertIsDisplayed()
 
         ui.onNodeWithText("End workout").performClick(); tick()
         ui.onNodeWithText("History").performClick(); tick()
+        ui.onNodeWithText("Saved only on this phone").assertDoesNotExist(); shot("6a-history-closed")
+        ui.onNodeWithText("About your data and this trial").performClick(); tick(); ui.onNodeWithText("Saved only on this phone").assertIsDisplayed()
         ui.onNodeWithText("Set 1: 2 reps, 1 good").assertExists(); shot("6-history")
         assertEquals("kept after a restart", 2, CoachModel(model.getApplication()).saved.single().reps)
 

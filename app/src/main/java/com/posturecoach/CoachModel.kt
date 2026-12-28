@@ -1,6 +1,7 @@
 package com.posturecoach
 
 import android.app.Application
+import android.content.Context
 import android.graphics.Bitmap
 import android.speech.tts.TextToSpeech
 import androidx.compose.runtime.getValue
@@ -19,7 +20,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
 
-enum class Screen { HOME, READY, WORKING, REST, DONE, HISTORY }
+enum class Screen { WELCOME, HOME, READY, WORKING, REST, DONE, HISTORY }
 /** A set waits for a thumbs up, gives time to take hold of the weight, then counts. */
 enum class Phase { WAITING, GET_READY, COUNTING }
 data class SetResult(val exercise: String, val reps: Int, val good: Int, val worst: Rule?)
@@ -32,7 +33,10 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     val plan = Plan.parse(text("plans/" + assets.list("plans")!!.first { it.endsWith(".md") }))
     val chosen = mutableStateListOf<String>().apply { addAll(plan.items.map { it.options.first() }) }
 
-    var screen by mutableStateOf(Screen.HOME); private set
+    private val settings = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    /** The welcome shows until it has been read once. */
+    var screen by mutableStateOf(if (settings.getBoolean("welcomed", false)) Screen.HOME else Screen.WELCOME); private set
+    fun welcomed() { settings.edit().putBoolean("welcomed", true).apply(); screen = Screen.HOME }
     var index by mutableIntStateOf(0); private set
     var set by mutableIntStateOf(1); private set
     /** The arm or leg being worked, or null when both work together. */
@@ -45,12 +49,17 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     var holding by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null)
     var restLeft by mutableIntStateOf(0); private set
+    var restTotal by mutableIntStateOf(REST_SECONDS); private set
     var sound by mutableStateOf(true)
     var cameraShown by mutableStateOf(false); private set
     var picture by mutableStateOf<Bitmap?>(null); private set
     val results = mutableStateListOf<SetResult>()
     private val history = History(File(app.filesDir, "history.tsv"))
     val saved = mutableStateListOf<SavedSet>().apply { addAll(history.all()) }
+
+    /** The usual rest between sets, kept on the phone. */
+    var restSeconds by mutableIntStateOf(settings.getInt("rest", REST_SECONDS)); private set
+    fun changeRest(seconds: Int) { restSeconds = (restSeconds + seconds).coerceIn(15, 600); settings.edit().putInt("rest", restSeconds).apply() }
 
     val item get() = plan.items[index]
     val exercise get() = exercises.getValue(chosen[index])
@@ -156,18 +165,24 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         say("Set done. ${result.reps} reps, ${result.good} good." + (result.worst?.let { " Next time: ${it.cue}." } ?: ""))
         when {
             side == Side.LEFT -> { side = Side.RIGHT; screen = Screen.REST; countDown(SWITCH_SECONDS) }
-            set < item.sets -> { set++; if (side != null) side = Side.LEFT; screen = Screen.REST; countDown(REST_SECONDS) }
+            set < item.sets -> { set++; if (side != null) side = Side.LEFT; screen = Screen.REST; countDown(restSeconds) }
             index < plan.items.lastIndex -> open(index + 1)
             else -> screen = Screen.DONE
         }
     }
 
     private fun countDown(seconds: Int) {
-        restLeft = seconds
+        restLeft = seconds; restTotal = seconds
         rest = viewModelScope.launch {
-            for (s in seconds downTo 1) { restLeft = s; if (s == 10) say("Ten seconds"); delay(1000) }
+            while (restLeft > 0) { if (restLeft == 10) say("Ten seconds"); delay(1000); restLeft-- }
             startSet()
         }
+    }
+    /** Makes this one rest longer or shorter. Taking off more than is left starts the next set. */
+    fun addRest(seconds: Int) {
+        if (screen != Screen.REST) return
+        restLeft = (restLeft + seconds).coerceAtLeast(0); restTotal = maxOf(restTotal, restLeft)
+        if (restLeft == 0) startSet()
     }
 
     override fun onCleared() { tts.shutdown() }

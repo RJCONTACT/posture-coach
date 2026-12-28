@@ -32,13 +32,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -67,7 +70,7 @@ object Palette {
 
 class MainActivity : ComponentActivity() {
     private val model: CoachModel by viewModels()
-    private lateinit var camera: PoseCamera
+    internal lateinit var camera: PoseCamera
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -83,7 +86,9 @@ class MainActivity : ComponentActivity() {
                     if (working) camera.start(this@MainActivity)
                     onDispose { if (working) camera.stop() }
                 }
-                SideEffect { camera.showPicture = working && model.cameraShown }
+                // Read here, not inside SideEffect, or the button would not reach the camera.
+                val showPicture = working && model.cameraShown
+                SideEffect { camera.showPicture = showPicture }
                 LaunchedEffect(working) { if (!working) model.dropPicture() }
                 val awake = working || model.screen == Screen.REST
                 LaunchedEffect(awake) {
@@ -91,9 +96,10 @@ class MainActivity : ComponentActivity() {
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 }
                 Surface(Modifier.fillMaxSize(), color = Palette.bg, contentColor = Palette.text) {
-                    BackHandler(model.screen != Screen.HOME) { model.home() }
+                    BackHandler(model.screen != Screen.HOME && model.screen != Screen.WELCOME) { model.home() }
                     Box(Modifier.safeDrawingPadding().padding(horizontal = 16.dp)) {
                         when (model.screen) {
+                            Screen.WELCOME -> Welcome(model)
                             Screen.HOME -> Home(model)
                             Screen.READY -> Ready(model)
                             Screen.WORKING -> Working(model)
@@ -124,6 +130,18 @@ class MainActivity : ComponentActivity() {
         colors = ButtonDefaults.buttonColors(containerColor = Palette.tint, contentColor = Color(0xFFCFE0FF)),
     ) { Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
 
+@Composable private fun Back(text: String, onClick: () -> Unit) =
+    Button(
+        onClick, Modifier.padding(top = 8.dp, bottom = 12.dp).heightIn(min = 48.dp), shape = CircleShape, contentPadding = PaddingValues(start = 12.dp, end = 20.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Palette.tint, contentColor = Color(0xFFCFE0FF)),
+    ) {
+        Box(Modifier.padding(end = 6.dp).size(24.dp).drawBehind {
+            val u = size.width / 24
+            drawPath(Path().apply { moveTo(15 * u, 5 * u); lineTo(8 * u, 12 * u); lineTo(15 * u, 19 * u) }, Color(0xFFCFE0FF), style = Stroke(2.6f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        })
+        Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
+
 private fun halo(color: Color) = Brush.radialGradient(listOf(color.copy(alpha = .26f), Color.Transparent))
 private fun Modifier.card() = fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.card)
 
@@ -137,6 +155,21 @@ private fun Modifier.card() = fillMaxWidth().clip(RoundedCornerShape(28.dp)).bac
 
 @Composable private fun Quiet(text: String, modifier: Modifier = Modifier) = Text(text, modifier, color = Palette.quiet, fontSize = 15.sp, lineHeight = 21.sp)
 @Composable private fun Title(text: String) = Text(text, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
+
+@Composable
+private fun Welcome(m: CoachModel) = Column(Modifier.fillMaxSize()) {
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Box(Modifier.padding(top = 16.dp, bottom = 20.dp).card().background(halo(Palette.accent))) { Figure(m.exercises.getValue(m.chosen[0]), null, true, Modifier.fillMaxWidth().height(280.dp).padding(16.dp), null) }
+        Title("Welcome to Posture Coach"); Spacer(Modifier.height(16.dp))
+        listOf(
+            "This is a trial version" to "It can miscount reps or miss a mistake. Use it as a guide, not as medical advice.",
+            "Upper body only, for now" to "There is one workout so far. More will be added based on your feedback.",
+        ).forEach { (title, text) ->
+            Column(Modifier.padding(bottom = 10.dp).card().padding(20.dp)) { Text(title, Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold); Quiet(text) }
+        }
+    }
+    Big("Get started") { m.welcomed() }; Spacer(Modifier.height(16.dp))
+}
 
 @Composable
 private fun Home(m: CoachModel) = Column(Modifier.fillMaxSize()) {
@@ -179,7 +212,7 @@ private fun Ready(m: CoachModel) {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> denied = !ok; if (ok) m.startSet() }
     val ex = m.exercise
     Column(Modifier.fillMaxSize()) {
-        TextButton({ m.home() }, contentPadding = PaddingValues(0.dp)) { Text("Back to plan") }
+        Back("Back to plan") { m.home() }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Title(ex.name)
             Quiet("Set ${m.set} of ${m.item.sets} · target ${m.item.reps} reps" + if (m.side != null) " each side" else "")
@@ -196,6 +229,15 @@ private fun Ready(m: CoachModel) {
             Column(Modifier.card().padding(20.dp)) {
                 Text("Hand signs", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Quiet("Hold a thumbs up to start counting. Hold up an open palm, fingers pointing up, to finish the set.")
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.card().padding(20.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Rest between sets", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Quiet("%d:%02d".format(m.restSeconds / 60, m.restSeconds % 60), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
+                Pill("−15", Modifier.semantics { contentDescription = "15 seconds less rest" }) { m.changeRest(-15) }
+                Pill("+15", Modifier.semantics { contentDescription = "15 seconds more rest" }) { m.changeRest(15) }
             }
             Spacer(Modifier.height(10.dp))
             Column(Modifier.card().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 14.dp)) { ex.steps.forEachIndexed { i, s -> Quiet("${i + 1}. $s", Modifier.padding(bottom = 6.dp)) } }
@@ -293,10 +335,13 @@ private fun Result(r: SetResult) = Column(Modifier.padding(bottom = 10.dp).card(
 private fun Rest(m: CoachModel) = Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (m.side == Side.RIGHT) "Switch to your right side" else "Rest", Modifier.padding(bottom = 20.dp), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = if (m.side == Side.RIGHT) Palette.accent else Palette.text)
-        Ring(m.restLeft / (if (m.side == Side.RIGHT) CoachModel.SWITCH_SECONDS else CoachModel.REST_SECONDS).toFloat(), 232.dp, 20.dp) {
+        Ring(m.restLeft / m.restTotal.toFloat(), 232.dp, 20.dp) {
             Text("${m.restLeft}", fontSize = 88.sp, lineHeight = 92.sp, fontWeight = FontWeight.Bold)
         }
-        Spacer(Modifier.height(20.dp))
+        Row(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Pill("−15 s", Modifier.semantics { contentDescription = "15 seconds less" }) { m.addRest(-15) }
+            Pill("+15 s", Modifier.semantics { contentDescription = "15 seconds more" }) { m.addRest(15) }
+        }
         Quiet("Camera is off. Set ${m.set} of ${m.item.sets}${m.side?.let { ", ${it.label} side," } ?: ""} comes next.")
         if (m.side != null && m.exercise.sideView) Quiet("Turn so your ${m.side!!.label} side is nearest the phone.")
         Progress(m, null)
@@ -317,12 +362,24 @@ private fun Done(m: CoachModel) = Column(Modifier.fillMaxSize()) {
 @Composable
 private fun HistoryList(m: CoachModel) {
     var asking by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf(false) }
     val day = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL) }
     Column(Modifier.fillMaxSize()) {
-        TextButton({ m.home() }, contentPadding = PaddingValues(0.dp)) { Text("Back to plan") }
+        Back("Back to plan") { m.home() }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Title("History")
-            if (m.saved.isEmpty()) Quiet("Finish a set and it will show up here.", Modifier.padding(top = 8.dp))
+            Column(Modifier.padding(top = 14.dp).card()) {
+                Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 20.dp, vertical = 16.dp)) {
+                    Text("About your data and this trial", Modifier.weight(1f)); Text(if (open) "Hide" else "Show", color = Palette.accent)
+                }
+                if (open) Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) {
+                    Text("Saved only on this phone", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Quiet("Your sets and reps are kept here, never pictures or video. Nothing is sent anywhere or backed up, so removing the app deletes your history.")
+                    Text("This is a trial version", Modifier.padding(top = 14.dp, bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Quiet("Counts can be wrong. It covers upper body only for now, and more will be added based on your feedback.")
+                }
+            }
+            if (m.saved.isEmpty()) Quiet("Finish a set and it will show up here.", Modifier.padding(top = 16.dp))
             m.saved.groupBy { it.time.toLocalDate() }.toSortedMap(reverseOrder()).forEach { (date, sets) ->
                 Text(date.format(day), Modifier.padding(top = 20.dp, bottom = 8.dp), color = Palette.quiet)
                 sets.groupBy { it.exercise }.forEach { (name, rows) ->
