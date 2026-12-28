@@ -1,5 +1,8 @@
 # Posture Coach
 
+### ⬇️ [Download the app for Android](https://github.com/RJCONTACT/posture-coach/raw/download/PostureCoach.apk) (44 MB)
+### ⬇️ [Download the algorithm](https://github.com/RJCONTACT/posture-coach/raw/download/posture-coach-core.jar) · [How to use it](core/README.md)
+
 An Android app that watches your exercise through the front camera, counts reps and tells you which body part to correct. An animated figure fills the screen. The camera picture is never shown, saved or sent.
 
 **This is an early version. The posture checks have been tested with simulated movement, not yet with real people in a gym. It can miss mistakes, and it is not medical or injury advice.**
