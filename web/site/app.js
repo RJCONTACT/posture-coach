@@ -49,7 +49,7 @@ const clock = n => n < 60 ? `${n} seconds` : `${Math.floor(n / 60)}:${String(n %
 const figure = (id, extra = "") => `<canvas data-ex="${id}" ${extra}></canvas>`;
 
 const screens = {
-  home: () => `<header class="row"><b class="grow">OneMore</b>${button("history", "History", "pill")}</header>
+  home: () => `<header class="row" style="gap:10px"><img class="logo" src="icon.svg" alt=""><b class="grow">OneMore</b>${button("history", "History", "pill")}</header>
     <h1 style="margin:10px 0 14px">Your routines</h1>
     ${[{ id: "", plan: builtIn }, ...routines.rows.map(r => ({ id: r.id, plan: asPlan(r, s.exercises) }))].map(routineRow).join("")}
     ${button("routine", "+ New routine", "pill wide")}
@@ -279,3 +279,6 @@ try {
   app.addEventListener("input", e => { if (e.target.id === "find") { find.q = e.target.value; filter(); } else if (e.target.closest("#new, #routine")) set($("#form-error"), formError = ""); });
   app.addEventListener("submit", e => { e.preventDefault(); if (e.target.id === "routine") saveRoutine(); else startTeaching(); });
 } catch (e) { console.error(e); app.textContent = "OneMore couldn't load. Check your connection and reload the page."; }
+// The logo stays just long enough to be seen.
+const splash = document.getElementById("splash");
+setTimeout(() => { splash.className = "done"; setTimeout(() => splash.remove(), 350); }, Math.max(0, 1200 - performance.now()));

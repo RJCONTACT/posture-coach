@@ -54,3 +54,10 @@ button[disabled] { opacity:.4; cursor:default }
 .routine .go { background:var(--glow); color:#fff; flex:none }
 .back { align-self:flex-start; display:inline-flex; align-items:center; gap:6px; min-height:48px; padding:0 20px 0 12px; margin:4px 0 12px; border-radius:99px; background:var(--tint); color:#cfe0ff; font-size:16px; font-weight:600 } .back svg { width:24px; height:24px; flex:none; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round }
 .note { margin-bottom:10px }
+/* The opening screen. It leaves by itself if the page is slow, so nobody is stuck on it. */
+#splash { position:fixed; inset:0; z-index:9; background:#000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; animation:leave .3s 6s forwards } #splash.done { animation:leave .3s forwards }
+#splash svg { width:132px; height:132px; border-radius:32px } #splash b { font-size:36px; letter-spacing:-.02em } #splash span { color:var(--accent) }
+#splash .r { stroke-dasharray:100 200; animation:draw .7s ease-out both } #splash .l { animation:pop .25s .7s both } #splash .o { animation:pop .3s .25s both }
+@keyframes draw { from { stroke-dashoffset:100 } to { stroke-dashoffset:0 } } @keyframes pop { from { opacity:0 } to { opacity:1 } } @keyframes leave { to { opacity:0; visibility:hidden } }
+@media (prefers-reduced-motion:reduce) { #splash .r, #splash .l, #splash .o { animation:none } }
+.logo { width:32px; height:32px; border-radius:9px; display:block }

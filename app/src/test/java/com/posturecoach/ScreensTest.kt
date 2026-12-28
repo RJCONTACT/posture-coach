@@ -81,6 +81,7 @@ class ScreensTest {
             fun past(days: Long, set: Int, reps: Int) = SavedSet(LocalDateTime.now().minusDays(days), "Dumbbell Bicep Curl", set, reps, reps, "")
             model.saved.addAll(listOf(past(14, 1, 7), past(7, 1, 11), past(7, 2, 9)))
         }
+        tick(100); ui.onNodeWithText("OneMore").assertIsDisplayed(); shot("0-splash")
         tick(1500); ui.onNodeWithText("This is a trial version").assertIsDisplayed(); shot("0-welcome")
         ui.onNodeWithText("Get started").performClick(); tick()
         assertEquals("shown only once", Screen.HOME, CoachModel(model.getApplication()).screen)
