@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
 import com.posturecoach.core.*
 import org.junit.Assert.assertEquals
@@ -84,6 +85,9 @@ class ScreensTest {
         ui.onNodeWithText("Dumbbell Bicep Curl").performClick(); tick(1500)
         ui.onNodeWithText("Last time: 11, 9 reps").assertIsDisplayed()
         ui.onNodeWithText("Start set").assertIsDisplayed(); shot("2-ready")
+        ui.onNodeWithText("1:15").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("+15").performScrollTo().performClick(); tick(); ui.onNodeWithText("1:30").assertIsDisplayed(); shot("2a-rest-length")
+        assertEquals("kept after a restart", 90, CoachModel(model.getApplication()).restSeconds)
         ui.onNodeWithText("Start set").performClick(); tick()
         assertEquals(Screen.WORKING, model.screen); skipCamera(model)
 
@@ -120,6 +124,7 @@ class ScreensTest {
         repeat(100) { feed(0.0) }
         tick(); assertEquals(Screen.REST, model.screen); assertEquals("next set", 9, model.lastReps)
         ui.onNodeWithText("Dumbbell Bicep Curl: 1 of 2 good").assertIsDisplayed(); shot("5-rest")
+        assertEquals("rests for the chosen time", 90, model.restTotal)
         val left = model.restLeft
         model.addRest(15); assertEquals(left + 15, model.restLeft); model.addRest(-15); assertEquals(left, model.restLeft)
         ui.onNodeWithText("+15 s").assertIsDisplayed()

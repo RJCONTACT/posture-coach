@@ -1,6 +1,7 @@
 package com.posturecoach
 
 import android.app.Application
+import android.content.Context
 import android.graphics.Bitmap
 import android.speech.tts.TextToSpeech
 import androidx.compose.runtime.getValue
@@ -52,6 +53,11 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     val results = mutableStateListOf<SetResult>()
     private val history = History(File(app.filesDir, "history.tsv"))
     val saved = mutableStateListOf<SavedSet>().apply { addAll(history.all()) }
+
+    private val settings = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    /** The usual rest between sets, kept on the phone. */
+    var restSeconds by mutableIntStateOf(settings.getInt("rest", REST_SECONDS)); private set
+    fun changeRest(seconds: Int) { restSeconds = (restSeconds + seconds).coerceIn(15, 600); settings.edit().putInt("rest", restSeconds).apply() }
 
     val item get() = plan.items[index]
     val exercise get() = exercises.getValue(chosen[index])
@@ -157,7 +163,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         say("Set done. ${result.reps} reps, ${result.good} good." + (result.worst?.let { " Next time: ${it.cue}." } ?: ""))
         when {
             side == Side.LEFT -> { side = Side.RIGHT; screen = Screen.REST; countDown(SWITCH_SECONDS) }
-            set < item.sets -> { set++; if (side != null) side = Side.LEFT; screen = Screen.REST; countDown(REST_SECONDS) }
+            set < item.sets -> { set++; if (side != null) side = Side.LEFT; screen = Screen.REST; countDown(restSeconds) }
             index < plan.items.lastIndex -> open(index + 1)
             else -> screen = Screen.DONE
         }
