@@ -1,0 +1,16 @@
+# One-Arm Dumbbell Row
+Works: back, arms
+Camera: side, with the working arm nearest
+Animation: one-arm row
+
+1. Support yourself on a bench with one hand, back flat.
+2. Pull the dumbbell towards your hip.
+3. Lower slowly until your arm is nearly straight.
+
+## Rep
+elbow 150 to 100
+
+## Watch for
+- back: lean moves over 18 | Keep your chest down
+- arms: short pull | Pull your elbow higher
+- arms: short return | Lower all the way

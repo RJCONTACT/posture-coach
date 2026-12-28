@@ -1,0 +1,175 @@
+package com.posturecoach.core
+
+import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
+
+data class V(val x: Double, val y: Double, val z: Double) {
+    operator fun plus(o: V) = V(x + o.x, y + o.y, z + o.z)
+    operator fun minus(o: V) = V(x - o.x, y - o.y, z - o.z)
+    operator fun times(k: Double) = V(x * k, y * k, z * k)
+    infix fun dot(o: V) = x * o.x + y * o.y + z * o.z
+    val len get() = sqrt(this dot this)
+    fun unit() = if (len < 1e-9) V(0.0, 0.0, 0.0) else this * (1 / len)
+}
+
+fun angle(a: V, b: V) = Math.toDegrees(acos((a.unit() dot b.unit()).coerceIn(-1.0, 1.0)))
+
+/** MediaPipe's 33 body points, y pointing down. [flat] is the picture plane, [world] is estimated 3D. */
+class Body(val flat: List<V>, val world: List<V>, val visibility: List<Double>)
+
+data class RepResult(val faults: List<Rule>) { val good get() = faults.isEmpty() }
+
+data class Live(
+    val seen: Boolean = false, val missing: String? = null,
+    val reps: List<RepResult> = emptyList(), val fault: Rule? = null, val setDone: Boolean = false,
+)
+
+/** Watches one set: counts reps and says which body part is off. Keeps angles only, never pictures. */
+class Coach(private val ex: Exercise) {
+    private enum class State { WAIT, REST, MOVING }
+
+    private var state = State.WAIT
+    private var restSince = -1L
+    private var repStart = 0L
+    private var peak = 0.0
+    private var valley = 1.0
+    private var restLow = 1.0
+    private var torso: V? = null       // direction from hips to shoulders, smoothed
+    private var torsoAtRest: V? = null
+    private val smooth = mutableMapOf<Metric, Double>()
+    private var baseline = mapOf<Metric, Double>()
+    private val since = mutableMapOf<Rule, Long>()
+    private val repFaults = linkedSetOf<Rule>()
+    private val reps = mutableListOf<RepResult>()
+    private var shown: Rule? = null
+    private var shownUntil = 0L
+    private var lastFrame = -1L
+    private var lastSeen = -1L
+    private var idle = 0L
+    private var leftSide = true
+
+    private val metrics = (ex.rules.mapNotNull { it.metric } + ex.repMetric).toSet()
+
+    fun frame(t: Long, body: Body?): Live {
+        if (lastFrame >= 0) idle += min(t - lastFrame, 500)
+        lastFrame = t
+        val (values, missing) = if (body == null) null to null else measure(body)
+        if (values == null) {
+            if (t - lastSeen > 1500) { state = State.WAIT; restSince = -1; smooth.clear(); torso = null; since.clear(); repFaults.clear() }
+        } else {
+            lastSeen = t
+            values.forEach { (m, v) -> smooth[m] = smooth[m]?.let { it + 0.6 * (v - it) } ?: v }
+            step(t)
+        }
+        if (t > shownUntil) shown = null
+        return Live(values != null, missing, reps.toList(), shown, reps.isNotEmpty() && state != State.MOVING && idle > IDLE_MS)
+    }
+
+    private fun step(t: Long) {
+        val p = (smooth.getValue(ex.repMetric) - ex.repFrom) / (ex.repTo - ex.repFrom)
+        when (state) {
+            State.WAIT -> if (p < REST) {
+                if (restSince < 0) restSince = t
+                if (t - restSince >= 400) { state = State.REST; restLow = 1.0 }
+            } else restSince = -1
+            State.REST -> {
+                // Compare with the stillest point, not with a body already moving into the rep.
+                if (p <= restLow + 0.03) { restLow = min(restLow, p); remember() }
+                if (p > START) begin(t, p)
+            }
+            State.MOVING -> {
+                if (p >= peak) { peak = p; valley = p }
+                valley = min(valley, p)
+                check(t, p)
+                if (p < REST) { finish(t, null); state = State.REST; restLow = 1.0 }
+                else if (peak >= FULL && valley < 0.55 && p > valley + 0.25) {
+                    finish(t, Kind.SHORT_RETURN); begin(t, p)
+                }
+            }
+        }
+    }
+
+    private fun begin(t: Long, p: Double) {
+        state = State.MOVING; repStart = t; peak = p; valley = p; repFaults.clear(); since.clear(); idle = 0
+        if (baseline.isEmpty()) remember()
+    }
+
+    private fun remember() { baseline = smooth.toMap(); torsoAtRest = torso }
+
+    private fun check(t: Long, p: Double) {
+        for (r in ex.rules) {
+            val m = r.metric ?: continue
+            val from = torsoAtRest; val now = torso
+            // Direction, not tilt: swinging from leaning forward to leaning back is a big movement.
+            val v = if (r.moves && m == Metric.LEAN && from != null && now != null) angle(from, now)
+                else if (r.moves) abs(smooth.getValue(m) - baseline.getValue(m)) else smooth.getValue(m)
+            val wrong = (if (r.over) v > r.limit else v < r.limit) && (!r.atEnd || p >= 0.8)
+            if (!wrong) { since.remove(r); continue }
+            if (t - since.getOrPut(r) { t } >= 250) { repFaults += r; show(r, t) }
+        }
+    }
+
+    private fun finish(t: Long, short: Kind?) {
+        idle = 0
+        if (t - repStart < 600) return
+        val kind = short ?: if (peak < FULL) Kind.SHORT_PULL else null
+        if (kind != null) (ex.rules.firstOrNull { it.kind == kind }
+            ?: if (kind == Kind.SHORT_PULL) Rule(Part.ARMS, "Use the full movement", kind) else null
+        )?.let { repFaults += it; show(it, t) }
+        reps += RepResult(repFaults.toList())
+    }
+
+    private fun show(r: Rule, t: Long) { shown = r; shownUntil = max(shownUntil, t + 1800) }
+
+    private fun measure(b: Body): Pair<Map<Metric, Double>?, String?> {
+        val pts = if (ex.sideView) b.flat else b.world
+        val sides = if (ex.sideView) {
+            fun score(o: Int) = listOf(11, 13, 15, 23).sumOf { b.visibility[it + o] }
+            val diff = score(0) - score(1)
+            if (diff > 0.4) leftSide = true else if (diff < -0.4) leftSide = false
+            listOf(if (leftSide) 0 else 1)
+        } else listOf(0, 1)
+        val need = metrics.flatMap { points(it) }.toSet()
+        val hidden = need.filter { n -> sides.any { b.visibility[n + it] < 0.5 } }
+        if (hidden.isNotEmpty()) return null to hidden.map { NAMES.getValue(it) }.distinct().joinToString(" and ")
+        val lean = sides.map { (pts[11 + it] - pts[23 + it]).unit() }.reduce { a, b -> a + b }.unit()
+        if (Metric.LEAN in metrics) torso = torso?.let { it + (lean - it) * 0.6 } ?: lean
+        return metrics.associateWith { m ->
+            val each = sides.map { value(if (m == Metric.ARM_GAP) Metric.RAISE else m, pts, it) }
+            if (m == Metric.ARM_GAP) abs(each.first() - each.last()) else each.average()
+        } to null
+    }
+
+    private fun points(m: Metric) = when (m) {
+        Metric.ELBOW -> listOf(11, 13, 15)
+        Metric.UPPER_ARM -> listOf(11, 13, 23)
+        Metric.RAISE, Metric.ARM_GAP -> listOf(11, 13)
+        Metric.LEAN -> listOf(11, 23)
+        Metric.HIP -> listOf(11, 23, 25)
+        Metric.KNEE -> listOf(23, 25, 27)
+    }
+
+    private fun value(m: Metric, p: List<V>, s: Int): Double {
+        fun at(i: Int) = p[i + s]
+        fun joint(a: Int, b: Int, c: Int) = angle(at(a) - at(b), at(c) - at(b))
+        return when (m) {
+            Metric.ELBOW -> joint(11, 13, 15)
+            Metric.UPPER_ARM -> joint(13, 11, 23)
+            Metric.RAISE, Metric.ARM_GAP -> angle(at(13) - at(11), V(0.0, 1.0, 0.0))
+            Metric.LEAN -> angle(at(11) - at(23), V(0.0, -1.0, 0.0))
+            Metric.HIP -> joint(11, 23, 25)
+            Metric.KNEE -> joint(23, 25, 27)
+        }
+    }
+
+    companion object {
+        private const val REST = 0.2
+        private const val START = 0.35
+        private const val FULL = 0.85
+        const val IDLE_MS = 10_000L
+        private val NAMES = mapOf(11 to "shoulders", 13 to "elbows", 15 to "hands", 23 to "hips", 25 to "knees", 27 to "feet")
+    }
+}
