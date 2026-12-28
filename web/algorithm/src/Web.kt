@@ -13,6 +13,7 @@ class WebExercise(val id: String, text: String) {
     val camera = ex.camera
     val sideView = ex.sideView
     val eachSide = ex.eachSide
+    val rep = "${ex.repMetric.label} ${ex.repFrom.toInt()}° to ${ex.repTo.toInt()}°"
     val works = ex.works.map { it.name }.toTypedArray()
 }
 
@@ -52,9 +53,19 @@ class WebHold(sign: String) {
     fun see(ms: Double, seen: String?): Boolean = hold.see(ms.toLong(), seen?.let { Sign.valueOf(it) })
 }
 
+/** Learns an exercise from a few good reps. Give it frames, then ask for [learn]. */
+class WebLearner(sideView: Boolean) {
+    private val learner = Learner(sideView)
+    fun frame(ms: Double, body: WebBody?) = learner.frame(ms.toLong(), body?.body)
+    fun forgetAfter(ms: Double) = learner.forgetAfter(ms.toLong())
+    fun reps(): Int = learner.reps()
+    fun learn(name: String): WebLesson = learner.learn(name).let { WebLesson(it.text, it.reps, it.problem) }
+}
+class WebLesson(val text: String?, val reps: Int, val problem: String?)
+
 /** The figure's joints as x, y, z triples, in this order: head, chest, pelvis, then left and right of shoulder, elbow, hand, hip, knee, foot. */
 class WebMotion(exercise: WebExercise) {
-    private val m = Motion.of(exercise.ex.animation)
+    private val m = Motion.of(exercise.ex)
     val yaw = m.yaw
     val prop = m.prop.name
     val seat = m.seat

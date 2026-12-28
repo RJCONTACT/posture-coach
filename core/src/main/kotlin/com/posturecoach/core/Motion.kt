@@ -4,6 +4,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -16,7 +17,16 @@ class Pose(
 
 enum class Prop { NONE, DUMBBELL, HAMMER, BAR, HANDLE, ROPE }
 
-class Key(val hip: V, val lean: Double, val hand: V, val hint: V, val foot: V)
+class Key(val hip: V, val lean: Double, val hand: V, val hint: V, val foot: V) {
+    override fun toString() = listOf(hip.x, hip.y, hip.z, lean, hand.x, hand.y, hand.z, hint.x, hint.y, hint.z, foot.x, foot.y, foot.z)
+        .joinToString(" ") { "${(it * 100).roundToInt() / 100.0}" }
+    companion object {
+        fun parse(s: String): Key? {
+            val n = s.split(' ').mapNotNull { it.toDoubleOrNull() }
+            return if (n.size != 13) null else Key(V(n[0], n[1], n[2]), n[3], V(n[4], n[5], n[6]), V(n[7], n[8], n[9]), V(n[10], n[11], n[12]))
+        }
+    }
+}
 
 /** A looping movement between two key poses. New exercises can reuse any of these by name. */
 class Motion(
@@ -121,6 +131,7 @@ class Motion(
             },
         )
         val names get() = all.keys
+        fun of(ex: Exercise): Motion = ex.poses?.let { (a, b) -> Motion(a, b, Prop.NONE, if (ex.sideView) 55.0 else 25.0) } ?: of(ex.animation)
         fun of(name: String): Motion = all[name] ?: all.getValue("curl")
     }
 }

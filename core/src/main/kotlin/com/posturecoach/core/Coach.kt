@@ -151,33 +151,34 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
         } to null
     }
 
-    private fun points(m: Metric) = when (m) {
-        Metric.ELBOW -> listOf(11, 13, 15)
-        Metric.UPPER_ARM -> listOf(11, 13, 23)
-        Metric.RAISE, Metric.ARM_GAP -> listOf(11, 13)
-        Metric.LEAN -> listOf(11, 23)
-        Metric.HIP -> listOf(11, 23, 25)
-        Metric.KNEE -> listOf(23, 25, 27)
-    }
-
-    private fun value(m: Metric, p: List<V>, s: Int): Double {
-        fun at(i: Int) = p[i + s]
-        fun joint(a: Int, b: Int, c: Int) = angle(at(a) - at(b), at(c) - at(b))
-        return when (m) {
-            Metric.ELBOW -> joint(11, 13, 15)
-            Metric.UPPER_ARM -> joint(13, 11, 23)
-            Metric.RAISE, Metric.ARM_GAP -> angle(at(13) - at(11), V(0.0, 1.0, 0.0))
-            Metric.LEAN -> angle(at(11) - at(23), V(0.0, -1.0, 0.0))
-            Metric.HIP -> joint(11, 23, 25)
-            Metric.KNEE -> joint(23, 25, 27)
-        }
-    }
-
     companion object {
         private const val REST = 0.2
         private const val START = 0.35
         private const val FULL = 0.85
         const val IDLE_MS = 10_000L
         private val NAMES = mapOf(11 to "shoulders", 13 to "elbows", 15 to "hands", 23 to "hips", 25 to "knees", 27 to "feet")
+    }
+}
+
+/** The body points an angle needs, for the left side; the right side is one higher. */
+internal fun points(m: Metric) = when (m) {
+    Metric.ELBOW -> listOf(11, 13, 15)
+    Metric.UPPER_ARM -> listOf(11, 13, 23)
+    Metric.RAISE, Metric.ARM_GAP -> listOf(11, 13)
+    Metric.LEAN -> listOf(11, 23)
+    Metric.HIP -> listOf(11, 23, 25)
+    Metric.KNEE -> listOf(23, 25, 27)
+}
+
+internal fun value(m: Metric, p: List<V>, s: Int): Double {
+    fun at(i: Int) = p[i + s]
+    fun joint(a: Int, b: Int, c: Int) = angle(at(a) - at(b), at(c) - at(b))
+    return when (m) {
+        Metric.ELBOW -> joint(11, 13, 15)
+        Metric.UPPER_ARM -> joint(13, 11, 23)
+        Metric.RAISE, Metric.ARM_GAP -> angle(at(13) - at(11), V(0.0, 1.0, 0.0))
+        Metric.LEAN -> angle(at(11) - at(23), V(0.0, -1.0, 0.0))
+        Metric.HIP -> joint(11, 23, 25)
+        Metric.KNEE -> joint(23, 25, 27)
     }
 }

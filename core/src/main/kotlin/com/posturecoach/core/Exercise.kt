@@ -31,6 +31,8 @@ data class Exercise(
     val repMetric: Metric, val repFrom: Double, val repTo: Double, val rules: List<Rule>,
     /** True when a set is done once per arm or leg, written as "Sides: each". */
     val eachSide: Boolean = false,
+    /** The figure's own start and end pose, for exercises that were taught rather than drawn. */
+    val poses: Pair<Key, Key>? = null,
 ) {
     val sideView get() = camera.startsWith("side", true)
 
@@ -63,6 +65,7 @@ data class Exercise(
                 field("Camera").ifEmpty { "side" }, field("Animation"),
                 lines.filter { it.matches(Regex("\\d+\\. .*")) }.map { it.substringAfter(". ") },
                 metric(r.groupValues[1]), r.groupValues[2].toDouble(), r.groupValues[3].toDouble(), rules, field("Sides").equals("each", true),
+                Key.parse(field("Start pose"))?.let { a -> Key.parse(field("End pose"))?.let { b -> a to b } },
             )
         }
     }

@@ -12,10 +12,14 @@ export class Session {
     Object.assign(this, { plan, exercises, store, now, changed, sound: true });
     this.say = s => { if (this.sound) say(s); };
     this.chosen = plan.items.map(i => i.options[0]); this.saved = store.load(); this.results = [];
+    this.own = [];   // exercises people taught, each { id, text, item }
     this.screen = "home"; this.index = 0; this.set = 1; this.side = null; this.live = nobody; this.phase = "waiting"; this.error = null; this.restLeft = 0; this.startsIn = 0; this.holding = false;
   }
-  get item() { return this.plan.items[this.index]; }
-  get exercise() { return this.exercises[this.chosen[this.index]]; }
+  /** The planned workout, then people's own exercises, which are done one at a time. */
+  get items() { return [...this.plan.items, ...this.own.map(o => o.item)]; }
+  get item() { return this.items[this.index]; }
+  idAt(i) { return this.chosen[i] ?? this.own[i - this.plan.items.length]?.id; }
+  get exercise() { return this.exercises[this.idAt(this.index)]; }
   /** One day is one session. These are the sets from the last earlier day with this exercise. */
   get lastTime() {
     const earlier = this.saved.filter(r => r.exercise === this.exercise.name && day(r.time) < day(this.now())), last = earlier.map(r => day(r.time)).sort().pop();

@@ -41,5 +41,9 @@ details { background:var(--card); border-radius:26px; padding:0 20px } summary {
 label { display:flex; justify-content:space-between; align-items:center; min-height:44px } input[type=checkbox] { width:24px; height:24px; accent-color:var(--accent) }
 .rest { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center } .rest .stats, .rest .card { align-self:stretch; text-align:left }
 .day { margin:18px 0 8px }
+.wide { width:100%; margin-bottom:12px } [hidden] { display:none !important }
+.field { display:block; color:var(--quiet); font-size:15px; margin-bottom:14px; flex:1 } .field input { display:block; width:100%; min-height:50px; margin-top:6px; padding:0 14px; font:inherit; font-size:17px; color:var(--text); background:var(--tint); border:0; border-radius:14px } .field input::placeholder { color:#93a3c4 } .field input:focus-visible, input:focus-visible { outline:3px solid #fff; outline-offset:2px }
+fieldset { border:0; padding:0; margin-bottom:8px } legend { color:var(--quiet); font-size:15px } fieldset label { min-height:54px } small { display:block; color:var(--quiet); font-size:14px } input[type=radio] { width:24px; height:24px; accent-color:var(--accent) }
+.stage video.solo { opacity:.85 }
 @media (min-width:900px) { main.work { max-width:1100px; display:grid; grid-template-columns:1.2fr 1fr; grid-template-rows:auto 1fr auto auto auto auto 1fr; column-gap:40px } .work > header { grid-column:1/-1 } .work .stage { grid-row:2/-1; grid-column:1 } .work > :not(header):not(.stage) { grid-column:2 } .work .cue { align-self:end } }
 @media (max-height:600px) { .work .ring { width:80px; height:80px } .work .ring b { font-size:25px } .stat { padding:8px 14px } .stats { margin:8px 0 } .big { min-height:50px } summary { min-height:44px } .stage { margin:4px 0 } .pair { margin-top:8px } .pair button { min-height:44px } }

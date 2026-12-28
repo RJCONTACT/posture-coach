@@ -122,6 +122,46 @@ class CoachTest {
         up.forEach { assertEquals(.45, it.size, .06); assertEquals(q.hand[0].z, it.x + it.size / 2, .02); assertEquals(-q.hand[0].y, it.y + it.size / 2, .02) }
     }
 
+    /** Plays reps of a known movement, as [run] does, but hands the frames to [use]. */
+    private fun play(ex: Exercise, reps: Int, high: Double = 1.0, lean: Double = 0.0, shake: Double = 0.0, use: (Long, Body) -> Unit) {
+        val m = Motion.of(ex.animation); var t = 0L; val noise = java.util.Random(3)
+        fun feed(p: Double, l: Double) {
+            val b = body(m.pose(p, l)); fun jog(v: V) = V(v.x + noise.nextGaussian() * shake, v.y + noise.nextGaussian() * shake, v.z + noise.nextGaussian() * shake)
+            use(t, if (shake == 0.0) b else Body(b.flat.map { jog(it) }, b.world.map { jog(it) }, b.visibility)); t += 90
+        }
+        repeat(14) { feed(0.0, 0.0) }
+        repeat(reps) { for (i in 0..33) { val w = (1 - cos(2 * PI * i / 33)) / 2; feed(high * w, lean * w) }; repeat(3) { feed(0.0, 0.0) } }
+        repeat(6) { feed(0.0, 0.0) }
+    }
+
+    @Test fun anExerciseCanBeLearntFromFiveReps() = all.forEach { ex ->
+        for (shake in listOf(0.0, 0.006)) {
+            val learner = Learner(ex.sideView); play(ex, 5, shake = shake) { t, b -> learner.frame(t, b) }
+            assertEquals("${ex.id} $shake", 5, learner.reps())
+            val lesson = learner.learn("Mine"); assertNull("${ex.id} $shake ${lesson.problem}", lesson.problem)
+            val mine = Exercise.parse("mine", lesson.text!!)
+            assertEquals("Mine", mine.name); assertNotNull(mine.poses)
+            fun reps(n: Int, high: Double = 1.0, lean: Double = 0.0): List<RepResult> { val c = Coach(mine); var live = Live(); play(ex, n, high, lean, shake) { t, b -> live = c.frame(t, b) }; return live.reps }
+            assertEquals("${ex.id} $shake ${lesson.text} ${reps(6)}", listOf(6, 6), reps(6).let { r -> listOf(r.size, r.count { it.good }) })
+            assertTrue("${ex.id} $shake half reps ${lesson.text}", reps(4, high = at(ex, .6)).none { it.good })
+            if (mine.rules.any { it.cue == "Don't swing your body" }) assertTrue("${ex.id} swing", reps(3, lean = -40.0).let { r -> r.isNotEmpty() && r.none { it.good } })
+        }
+    }
+
+    @Test fun aLessonNeedsRealReps() {
+        val curl = all.first { it.id == "dumbbell-bicep-curl" }
+        fun lesson(use: (Learner) -> Unit) = Learner(true).also(use).learn("X")
+        assertNotNull(lesson { }.problem); assertNull(lesson { }.text)
+        assertNotNull("two reps", lesson { l -> play(curl, 2) { t, b -> l.frame(t, b) } }.problem)
+        assertNotNull("standing still", lesson { l -> play(curl, 5, high = 0.0) { t, b -> l.frame(t, b) } }.problem)
+        // One odd movement among good reps, such as putting a weight down, is left out.
+        val l = Learner(true); var end = 0L
+        play(curl, 4) { t, b -> l.frame(t, b); end = t }
+        play(curl, 1, high = .6) { t, b -> l.frame(end + 90 + t, b) }
+        assertEquals(4, l.learn("X").reps)
+        l.forgetAfter(3000); assertNotNull(l.learn("X").problem)
+    }
+
     @Test fun planMatchesTheCalendar() {
         val plan = Plan.parse(File(root, "plans/upper-body-pull.md").readText())
         assertEquals(listOf("lat-pulldown", "seated-cable-row", "face-pull", "dumbbell-bicep-curl", "hammer-curl"), plan.items.map { it.options.first() })

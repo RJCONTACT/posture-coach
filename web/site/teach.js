@@ -1,0 +1,46 @@
+// Teaching the app a new exercise: a thumbs up, a few good reps, an open palm. Learning itself is in /core.
+import { WebHold, WebLearner } from "./algorithm/algorithm.mjs";
+import { LIFT_MS, READY } from "./session.js";
+
+export const WANTED = 5;
+export class Teach {
+  /** [plan] is { name, side, sets, reps, id }. */
+  constructor(plan, { say, changed, done }) {
+    Object.assign(this, { plan, changed, done, say, phase: "waiting", reps: 0, seen: false, holding: false, startsIn: 0, error: null, checked: 0 });
+    this.thumb = new WebHold("THUMB_UP"); this.palm = new WebHold("OPEN_PALM");
+    say("Thumbs up when you're in the starting position.");
+  }
+  begin() { if (this.phase !== "waiting") return; this.phase = "getready"; this.goAt = -1; this.startsIn = READY; this.holding = false; this.say("Hold still. Three, two, one."); this.changed(); }
+  onBody(t, body, sign = null) {
+    this.seen = !!body; this.last = t;
+    if (this.phase === "waiting") { const go = this.thumb.see(t, sign); this.holding = this.thumb.holding; if (go) this.begin(); }
+    else if (this.phase === "getready") {
+      if (this.goAt < 0) this.goAt = t + READY * 1000;
+      this.startsIn = Math.max(0, Math.ceil((this.goAt - t) / 1000));
+      if (t >= this.goAt) { this.phase = "learning"; this.learner = new WebLearner(this.plan.side); this.say(`Go. Do ${WANTED} slow, full reps.`); }
+    }
+    if (this.phase === "learning") {
+      this.learner.frame(t, body);
+      if (t - this.checked > 500) {
+        this.checked = t; const n = this.learner.reps();
+        if (n !== this.reps) { this.reps = n; if (n === WANTED) this.say("That's enough. Show your palm to finish."); }
+      }
+      const stop = this.palm.see(t, sign); this.holding = this.palm.holding;
+      if (stop) { this.learner.forgetAfter(this.palm.since - LIFT_MS); return this.finish(); }
+    }
+    this.changed();
+  }
+  finish() {
+    if (this.phase !== "learning") return;
+    this.phase = "over"; this.holding = false;
+    const r = this.learner.learn(this.plan.name); this.learner = null;
+    this.say(r.problem || `Learnt from ${r.reps} reps.`); this.done(r);
+  }
+  onError(message) { this.error = message; this.say(message); this.changed(); }
+}
+
+/** The checks in an exercise file, so they can be switched off one by one. */
+export const checks = text => text.split("\n").filter(l => l.startsWith("- ") && l.includes("|")).map(line => ({ line, cue: line.split("|")[1].trim() }));
+export const without = (text, lines) => text.split("\n").filter(l => !lines.includes(l)).join("\n");
+/** Names go into a one-line title, so anything that would break the file is taken out. */
+export const cleanName = s => s.replace(/[\r\n|#]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
