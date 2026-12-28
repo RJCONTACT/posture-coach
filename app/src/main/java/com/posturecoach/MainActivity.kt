@@ -1,5 +1,11 @@
 package com.posturecoach
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.res.painterResource
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -81,6 +87,8 @@ class MainActivity : ComponentActivity() {
                 primary = Palette.accent, onPrimary = Color(0xFF00183D), background = Palette.bg, surface = Palette.bg, onSurface = Palette.text,
                 onSurfaceVariant = Palette.quiet, surfaceContainerHigh = Palette.card, surfaceContainerHighest = Palette.tint, outline = Palette.quiet,
             )) {
+                var splash by rememberSaveable { mutableStateOf(true) }
+                LaunchedEffect(Unit) { delay(1200); splash = false }
                 val working = model.screen == Screen.WORKING
                 DisposableEffect(working) {
                     if (working) camera.start(this@MainActivity)
@@ -97,7 +105,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Surface(Modifier.fillMaxSize(), color = Palette.bg, contentColor = Palette.text) {
                     BackHandler(model.screen != Screen.HOME && model.screen != Screen.WELCOME) { model.home() }
-                    Box(Modifier.safeDrawingPadding().padding(horizontal = 16.dp)) {
+                    if (splash) Splash() else Box(Modifier.safeDrawingPadding().padding(horizontal = 16.dp)) {
                         when (model.screen) {
                             Screen.WELCOME -> Welcome(model)
                             Screen.HOME -> Home(model)
@@ -156,11 +164,20 @@ private fun Modifier.card() = fillMaxWidth().clip(RoundedCornerShape(28.dp)).bac
 @Composable private fun Quiet(text: String, modifier: Modifier = Modifier) = Text(text, modifier, color = Palette.quiet, fontSize = 15.sp, lineHeight = 21.sp)
 @Composable private fun Title(text: String) = Text(text, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
 
+/** The opening screen: the logo and name for just over a second. */
+@Composable
+private fun Splash() = Column(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+    Box(Modifier.size(132.dp).clip(RoundedCornerShape(32.dp)).background(Brush.linearGradient(listOf(Color(0xFF2B45D4), Color(0xFF2F8BFF)), Offset(0f, Float.POSITIVE_INFINITY), Offset(Float.POSITIVE_INFINITY, 0f))), contentAlignment = Alignment.Center) {
+        Image(painterResource(R.drawable.ic_launcher), null, Modifier.requiredSize(198.dp))
+    }
+    Text(buildAnnotatedString { append("One"); withStyle(SpanStyle(color = Palette.accent)) { append("More") } }, fontSize = 36.sp, fontWeight = FontWeight.Bold)
+}
+
 @Composable
 private fun Welcome(m: CoachModel) = Column(Modifier.fillMaxSize()) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Box(Modifier.padding(top = 16.dp, bottom = 20.dp).card().background(halo(Palette.accent))) { Figure(m.exercises.getValue(m.chosen[0]), null, true, Modifier.fillMaxWidth().height(280.dp).padding(16.dp), null) }
-        Title("Welcome to Posture Coach"); Spacer(Modifier.height(16.dp))
+        Title("Welcome to OneMore"); Spacer(Modifier.height(16.dp))
         listOf(
             "This is a trial version" to "It can miscount reps or miss a mistake. Use it as a guide, not as medical advice.",
             "Upper body only, for now" to "There is one workout so far. More will be added based on your feedback.",
@@ -175,7 +192,7 @@ private fun Welcome(m: CoachModel) = Column(Modifier.fillMaxSize()) {
 private fun Home(m: CoachModel) = Column(Modifier.fillMaxSize()) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Posture Coach", Modifier.weight(1f).padding(start = 4.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text("OneMore", Modifier.weight(1f).padding(start = 4.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Pill("History") { m.showHistory() }
         }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Palette.glow).padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -243,7 +260,7 @@ private fun Ready(m: CoachModel) {
             Column(Modifier.card().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 14.dp)) { ex.steps.forEachIndexed { i, s -> Quiet("${i + 1}. $s", Modifier.padding(bottom = 6.dp)) } }
             Spacer(Modifier.height(12.dp))
         }
-        if (denied) Text("Posture Coach needs the camera to check your posture. It never records.", Modifier.padding(vertical = 8.dp), color = Palette.wrong)
+        if (denied) Text("OneMore needs the camera to check your posture. It never records.", Modifier.padding(vertical = 8.dp), color = Palette.wrong)
         Big(if (denied) "Open settings" else "Start set") {
             val ok = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
             when {
