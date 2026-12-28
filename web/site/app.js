@@ -37,7 +37,7 @@ const clock = n => n < 60 ? `${n} seconds` : `${Math.floor(n / 60)}:${String(n %
 const figure = (id, extra = "") => `<canvas data-ex="${id}" ${extra}></canvas>`;
 
 const screens = {
-  home: () => `<header class="row"><b class="grow">Posture Coach</b>${button("history", "History", "pill")}</header>
+  home: () => `<header class="row"><b class="grow">OneMore</b>${button("history", "History", "pill")}</header>
     <div class="hero row"><div class="grow"><p>Your workout</p><h1>${esc(s.plan.name)}</h1></div>${figure(s.chosen[0], 'data-tint aria-hidden="true"')}</div>
     ${s.plan.items.map(itemRow).join("")}
     ${button("library", `Browse all ${library().length} exercises`, "pill wide")}
@@ -70,7 +70,7 @@ const screens = {
     <label class="field">Category<input name="category" list="categories" maxlength="30" autocomplete="off" value="${esc(draft.category || "")}" placeholder="Legs, Upper chest or your own"></label><datalist id="categories">${CATEGORIES.map(c => `<option value="${c}">`).join("")}</datalist>
     <fieldset><legend>Which way will you face?</legend><label><span>Side to the camera<small>Curls, rows, squats, push-ups</small></span><input type="radio" name="side" value="1" ${draft.side ? "checked" : ""}></label><label><span>Facing the camera<small>Lateral raises, overhead press</small></span><input type="radio" name="side" value="" ${draft.side ? "" : "checked"}></label></fieldset>
     <div class="pair"><label class="field">Sets<input name="sets" type="number" inputmode="numeric" min="1" max="20" value="${draft.sets}"></label><label class="field">Target reps<input name="reps" type="number" inputmode="numeric" min="1" max="100" value="${draft.reps}"></label></div>
-    <div class="warn"><h2>Check the movement first</h2><p>The app copies whatever you show it and can't tell if it's safe. Learn the correct form from a qualified trainer or another source you trust before you add it. You teach and use your own exercises at your own risk, and Posture Coach isn't responsible if the movement you teach is wrong.</p>
+    <div class="warn"><h2>Check the movement first</h2><p>The app copies whatever you show it and can't tell if it's safe. Learn the correct form from a qualified trainer or another source you trust before you add it. You teach and use your own exercises at your own risk, and OneMore isn't responsible if the movement you teach is wrong.</p>
     <label><span>I've checked the correct form and accept this</span><input type="checkbox" name="agree" ${draft.agree ? "checked" : ""}></label></div>
     <p class="danger" role="alert" id="form-error">${esc(formError)}</p></form>
     <div class="card"><h2>For a good result</h2><p class="quiet">Use a light weight. Keep your whole body in view, and if one arm or leg works alone, put it nearest the camera.</p></div>
@@ -224,4 +224,4 @@ try {
   loadOwn(); render(); requestAnimationFrame(animate);
   app.addEventListener("input", e => { if (e.target.id === "find") { find.q = e.target.value; filter(); } else if (e.target.closest("#new")) set($("#form-error"), formError = ""); });
   app.addEventListener("submit", e => { e.preventDefault(); startTeaching(); });
-} catch (e) { console.error(e); app.textContent = "Posture Coach couldn't load. Check your connection and reload the page."; }
+} catch (e) { console.error(e); app.textContent = "OneMore couldn't load. Check your connection and reload the page."; }

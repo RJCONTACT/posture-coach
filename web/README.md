@@ -1,6 +1,6 @@
-# Posture Coach for the web
+# OneMore, the web app
 
-The same workout, look and hand signs as the Android app, in a browser: iPhone, iPad, Android or a computer with a webcam. It uses the same algorithm from [`core/`](../core/), turned into JavaScript, and the same Markdown exercise files.
+OneMore is Posture Coach for the browser, with the same look and hand signs as the Android app. It runs on iPhone, iPad, Android or a computer with a webcam. It uses the same algorithm from [`core/`](../core/), turned into JavaScript, and the same Markdown exercise files.
 
 **Proof of concept.** Tested with simulated movement in a desktop browser. Not yet tested on a real iPhone.
 
