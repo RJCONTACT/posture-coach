@@ -32,7 +32,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -128,6 +130,18 @@ class MainActivity : ComponentActivity() {
         colors = ButtonDefaults.buttonColors(containerColor = Palette.tint, contentColor = Color(0xFFCFE0FF)),
     ) { Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
 
+@Composable private fun Back(text: String, onClick: () -> Unit) =
+    Button(
+        onClick, Modifier.padding(top = 8.dp, bottom = 12.dp).heightIn(min = 48.dp), shape = CircleShape, contentPadding = PaddingValues(start = 12.dp, end = 20.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Palette.tint, contentColor = Color(0xFFCFE0FF)),
+    ) {
+        Box(Modifier.padding(end = 6.dp).size(24.dp).drawBehind {
+            val u = size.width / 24
+            drawPath(Path().apply { moveTo(15 * u, 5 * u); lineTo(8 * u, 12 * u); lineTo(15 * u, 19 * u) }, Color(0xFFCFE0FF), style = Stroke(2.6f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        })
+        Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
+
 private fun halo(color: Color) = Brush.radialGradient(listOf(color.copy(alpha = .26f), Color.Transparent))
 private fun Modifier.card() = fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.card)
 
@@ -198,7 +212,7 @@ private fun Ready(m: CoachModel) {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> denied = !ok; if (ok) m.startSet() }
     val ex = m.exercise
     Column(Modifier.fillMaxSize()) {
-        TextButton({ m.home() }, contentPadding = PaddingValues(0.dp)) { Text("Back to plan") }
+        Back("Back to plan") { m.home() }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Title(ex.name)
             Quiet("Set ${m.set} of ${m.item.sets} · target ${m.item.reps} reps" + if (m.side != null) " each side" else "")
@@ -348,16 +362,22 @@ private fun Done(m: CoachModel) = Column(Modifier.fillMaxSize()) {
 @Composable
 private fun HistoryList(m: CoachModel) {
     var asking by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf(false) }
     val day = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL) }
     Column(Modifier.fillMaxSize()) {
-        TextButton({ m.home() }, contentPadding = PaddingValues(0.dp)) { Text("Back to plan") }
+        Back("Back to plan") { m.home() }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Title("History")
-            Column(Modifier.padding(top = 14.dp).card().padding(20.dp)) {
-                Text("Saved only on this phone", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                Quiet("Your sets and reps are kept here, never pictures or video. Nothing is sent anywhere or backed up, so removing the app deletes your history.")
-                Text("This is a trial version", Modifier.padding(top = 14.dp, bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                Quiet("Counts can be wrong. It covers upper body only for now, and more will be added based on your feedback.")
+            Column(Modifier.padding(top = 14.dp).card()) {
+                Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 20.dp, vertical = 16.dp)) {
+                    Text("About your data and this trial", Modifier.weight(1f)); Text(if (open) "Hide" else "Show", color = Palette.accent)
+                }
+                if (open) Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) {
+                    Text("Saved only on this phone", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Quiet("Your sets and reps are kept here, never pictures or video. Nothing is sent anywhere or backed up, so removing the app deletes your history.")
+                    Text("This is a trial version", Modifier.padding(top = 14.dp, bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Quiet("Counts can be wrong. It covers upper body only for now, and more will be added based on your feedback.")
+                }
             }
             if (m.saved.isEmpty()) Quiet("Finish a set and it will show up here.", Modifier.padding(top = 16.dp))
             m.saved.groupBy { it.time.toLocalDate() }.toSortedMap(reverseOrder()).forEach { (date, sets) ->
