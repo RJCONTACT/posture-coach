@@ -3,6 +3,7 @@ package com.posturecoach
 import android.Manifest
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -30,17 +31,22 @@ import kotlin.math.cos
 class ScreensTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
-    private fun tick(ms: Long = 200) { ui.mainClock.advanceTimeBy(ms) }
+    private fun tick(ms: Long = 200) { ui.mainClock.advanceTimeBy(ms); shadowOf(Looper.getMainLooper()).idle(); ui.mainClock.advanceTimeByFrame() }
+    /** There is no camera here, so the app reports that once. Wait for it, then carry on with simulated movement. */
+    private fun skipCamera(model: CoachModel) {
+        for (i in 0..100) { tick(20); if (model.error != null) break; Thread.sleep(50) }
+        ui.runOnUiThread { model.error = null }
+    }
     private fun shot(name: String) {
         val view = ui.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         ui.runOnUiThread { view.draw(Canvas(bitmap)) }
         File("build/screens").apply { mkdirs() }.let { d -> File(d, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
     }
-    private fun body(p: Pose): Body {
+    private fun body(p: Pose, flip: Boolean = false): Body {
         val pts = MutableList(33) { p.head }
         listOf(p.shoulder, p.elbow, p.hand, p.hip, p.knee, p.foot).zip(listOf(11, 13, 15, 23, 25, 27))
-            .forEach { (pair, i) -> pts[i] = pair[1]; pts[i + 1] = pair[0] }
+            .forEach { (pair, i) -> pts[i] = pair[if (flip) 0 else 1]; pts[i + 1] = pair[if (flip) 1 else 0] }
         return Body(pts.map { V(it.z, -it.y, 0.0) }, pts.map { V(it.x, -it.y, -it.z) }, List(33) { 1.0 })
     }
 
@@ -58,7 +64,7 @@ class ScreensTest {
         ui.onNodeWithText("Last time: 11, 9 reps").assertIsDisplayed()
         ui.onNodeWithText("Start set").assertIsDisplayed(); shot("2-ready")
         ui.onNodeWithText("Start set").performClick(); tick()
-        assertEquals(Screen.WORKING, model.screen)
+        assertEquals(Screen.WORKING, model.screen); skipCamera(model)
 
         val motion = Motion.of("curl"); var t = 1000L
         fun feed(p: Double, lean: Double = 0.0) = ui.runOnUiThread { model.error = null; model.onBody(t, body(motion.pose(p, lean))); t += 90 }
@@ -84,7 +90,7 @@ class ScreensTest {
         ui.onNodeWithText("End workout").performClick(); tick()
         ui.onNodeWithText("History").performClick(); tick()
         ui.onNodeWithText("Set 1: 2 reps, 1 good").assertExists(); shot("6-history")
-        assertEquals("kept after a restart", 2, CoachModel(RuntimeEnvironment.getApplication()).saved.single().reps)
+        assertEquals("kept after a restart", 2, CoachModel(model.getApplication()).saved.single().reps)
 
         // Leaving in the middle of a set keeps the reps done so far.
         ui.runOnUiThread { model.open(3); model.startSet() }
@@ -92,8 +98,37 @@ class ScreensTest {
         repeat(10) { feed(0.0) }
         for (i in 0..33) feed((1 - cos(2 * PI * i / 33)) / 2)
         ui.runOnUiThread { model.home() }
-        assertEquals(listOf(2, 1), CoachModel(RuntimeEnvironment.getApplication()).saved.map { it.reps })
+        assertEquals(listOf(2, 1), CoachModel(model.getApplication()).saved.map { it.reps })
         ui.runOnUiThread { model.clearHistory() }
-        assertEquals(0, CoachModel(RuntimeEnvironment.getApplication()).saved.size)
+        assertEquals(0, CoachModel(model.getApplication()).saved.size)
+    }
+
+    @Test fun oneSidedExerciseDoesLeftThenRight() {
+        ui.mainClock.autoAdvance = false
+        val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
+        val row = model.plan.items.indexOfFirst { "one-arm-dumbbell-row" in it.options }
+        ui.runOnUiThread {
+            while (model.chosen[row] != "one-arm-dumbbell-row") model.swap(row)
+            model.saved.add(SavedSet(LocalDateTime.now().minusDays(7), "One-Arm Dumbbell Row", 1, 10, 9, "", "left"))
+            model.saved.add(SavedSet(LocalDateTime.now().minusDays(7), "One-Arm Dumbbell Row", 1, 8, 8, "", "right"))
+            model.open(row)
+        }
+        tick(1500); shot("7a-ready"); ui.onNodeWithText("Left side first").assertIsDisplayed(); ui.onNodeWithText("Last time: left 10; right 8 reps").assertIsDisplayed()
+        val motion = Motion.of("one-arm row"); var t = 1000L
+        fun oneSide(reps: Int, flip: Boolean) = ui.runOnUiThread {
+            model.startSet(); model.error = null
+            for (i in 0..(10 + 33 * reps)) { model.onBody(t, body(motion.pose(if (i < 10) 0.0 else (1 - cos(2 * PI * (i - 10) / 33)) / 2), flip)); t += 90 }
+        }
+        oneSide(2, flip = true)
+        ui.runOnUiThread { model.error = null }; tick(); assertEquals(10, model.lastReps); assertEquals(2, model.live.reps.size); shot("7-left")
+        ui.runOnUiThread { model.finishSet() }
+        tick()
+        ui.onNodeWithText("Switch to your right side").assertIsDisplayed(); assertEquals(1, model.set); assertEquals(8, model.lastReps); shot("8-switch")
+        oneSide(3, flip = false)
+        ui.runOnUiThread { model.finishSet() }
+        assertEquals(2, model.set); assertEquals(Side.LEFT, model.side)
+        val kept = CoachModel(model.getApplication()).saved
+        assertEquals(listOf("left" to 2, "right" to 3), kept.map { it.side to it.reps })
+        ui.runOnUiThread { model.home() }
     }
 }

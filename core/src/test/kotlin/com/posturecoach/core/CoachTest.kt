@@ -86,6 +86,18 @@ class CoachTest {
         assertFalse(Coach(ex).frame(0, null).seen)
     }
 
+    @Test fun eachSideIsCountedOnItsOwn() {
+        val ex = all.first { it.id == "one-arm-dumbbell-row" }
+        assertTrue(ex.eachSide); assertEquals(1, all.count { it.eachSide })
+        // The figure pulls with its right arm while the left one rests on the bench.
+        fun reps(side: Side): Int {
+            val coach = Coach(ex, side); val m = Motion.of(ex.animation); var t = 0L; var live = Live()
+            for (i in 0..120) { live = coach.frame(t, body(m.pose(if (i < 10) 0.0 else (1 - cos(2 * PI * (i - 10) / 33)) / 2))); t += 90 }
+            return live.reps.size
+        }
+        assertEquals(3, reps(Side.RIGHT)); assertEquals(0, reps(Side.LEFT))
+    }
+
     @Test fun planMatchesTheCalendar() {
         val plan = Plan.parse(File(root, "plans/tuesday-pull.md").readText())
         assertEquals(listOf("lat-pulldown", "seated-cable-row", "face-pull", "dumbbell-bicep-curl", "hammer-curl"), plan.items.map { it.options.first() })

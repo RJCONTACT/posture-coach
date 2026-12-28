@@ -5,6 +5,7 @@ The algorithm without the app. Give it body joint positions; it counts reps and 
 ```kotlin
 val exercise = Exercise.parse("dumbbell-bicep-curl", markdownText)
 val coach = Coach(exercise)              // one per set
+// Coach(exercise, Side.LEFT) follows only that arm or leg
 
 // For every camera frame, about 10 times a second:
 val live = coach.frame(timeInMs, body)   // body = null when nobody is in view

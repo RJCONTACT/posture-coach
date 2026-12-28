@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.posturecoach.core.Side
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -109,7 +110,10 @@ class MainActivity : ComponentActivity() {
 private fun Home(m: CoachModel) = Column(Modifier.fillMaxSize()) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Spacer(Modifier.height(24.dp)); Title(m.plan.name)
-        TextButton({ m.showHistory() }, contentPadding = PaddingValues(0.dp)) { Text("History") }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton({ m.showHistory() }, contentPadding = PaddingValues(0.dp)) { Text("History") }
+            Spacer(Modifier.weight(1f)); Quiet("Version ${BuildConfig.VERSION_NAME}")
+        }
         Spacer(Modifier.height(4.dp))
         m.plan.items.forEachIndexed { i, item ->
             Row(
@@ -139,10 +143,11 @@ private fun Ready(m: CoachModel) {
         TextButton({ m.home() }, contentPadding = PaddingValues(0.dp)) { Text("Back to plan") }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Title(ex.name)
-            Quiet("Set ${m.set} of ${m.item.sets} · target ${m.item.reps} reps")
+            Quiet("Set ${m.set} of ${m.item.sets} · target ${m.item.reps} reps" + if (m.side != null) " each side" else "")
+            m.side?.let { Text("${it.label.replaceFirstChar(Char::uppercase)} side first", Modifier.padding(vertical = 4.dp), color = Palette.accent, fontSize = 18.sp) }
             val last = m.lastTime
-            Quiet(if (last.isEmpty()) "First time doing this one" else "Last time: " + last.joinToString(", ") { "${it.reps}" } + " reps")
-            Figure(ex, null, true, Modifier.fillMaxWidth().height(260.dp).padding(vertical = 12.dp))
+            Quiet(if (last.isEmpty()) "First time doing this one" else "Last time: " + last.groupBy { it.side }.entries.joinToString("; ") { (s, sets) -> "$s ".trimStart() + sets.joinToString(", ") { "${it.reps}" } } + " reps")
+            Figure(ex, null, true, Modifier.fillMaxWidth().height(260.dp).padding(vertical = 12.dp), m.side)
             Text("Phone position", fontWeight = FontWeight.Medium)
             val detail = ex.camera.substringAfter(',', "").trim()
             Quiet("Stand it upright 2 to 3 metres away. " + (if (ex.sideView) "Turn your side to it" else "Face it") + (if (detail.isEmpty()) "." else ", $detail."))
@@ -168,12 +173,15 @@ private fun Working(m: CoachModel) {
     var open by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(ex.name, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Column(Modifier.weight(1f)) {
+                Text(ex.name, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                m.side?.let { Text("${it.label.replaceFirstChar(Char::uppercase)} side", color = Palette.accent, fontSize = 17.sp) }
+            }
             Box(Modifier.size(10.dp).background(if (live.seen) Palette.accent else Palette.quiet, CircleShape))
             Quiet(if (live.seen) "  Watching" else "  Looking for you")
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp)) {
-            Figure(ex, fault?.part, true, Modifier.fillMaxSize())
+            Figure(ex, fault?.part, true, Modifier.fillMaxSize(), m.side)
             // Mirrored, the way a selfie view looks, and see-through so the figure stays readable.
             m.picture?.let { Image(it.asImageBitmap(), "You, live", Modifier.fillMaxSize().graphicsLayer { scaleX = -1f; alpha = 0.5f }, contentScale = ContentScale.Fit) }
         }
@@ -227,9 +235,10 @@ private fun Result(r: SetResult) = Column(Modifier.fillMaxWidth().padding(vertic
 @Composable
 private fun Rest(m: CoachModel) = Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Rest", fontSize = 22.sp, color = Palette.quiet)
+        Text(if (m.side == Side.RIGHT) "Switch to your right side" else "Rest", fontSize = 22.sp, color = if (m.side == Side.RIGHT) Palette.accent else Palette.quiet)
         Text("${m.restLeft}", fontSize = 96.sp, fontWeight = FontWeight.SemiBold)
-        Quiet("Camera is off. Set ${m.set} of ${m.item.sets} starts by itself.")
+        Quiet("Camera is off. Set ${m.set} of ${m.item.sets}${m.side?.let { ", ${it.label} side," } ?: ""} starts by itself.")
+        if (m.side != null && m.exercise.sideView) Quiet("Turn so your ${m.side!!.label} side is nearest the phone.")
         Progress(m, null)
         Spacer(Modifier.height(24.dp)); m.results.lastOrNull()?.let { Result(it) }
     }
@@ -260,7 +269,7 @@ private fun HistoryList(m: CoachModel) {
                     Column(Modifier.padding(bottom = 8.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.card).padding(16.dp)) {
                         Text(name, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                         rows.forEach { r ->
-                            Text("Set ${r.set}: ${r.reps} reps, ${r.good} good", Modifier.padding(top = 6.dp))
+                            Text("Set ${r.set}${if (r.side.isEmpty()) "" else ", ${r.side}"}: ${r.reps} reps, ${r.good} good", Modifier.padding(top = 6.dp))
                             if (r.fix.isNotEmpty()) Quiet("Work on: ${r.fix}")
                         }
                     }

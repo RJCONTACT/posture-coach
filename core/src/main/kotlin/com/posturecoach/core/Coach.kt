@@ -27,8 +27,11 @@ data class Live(
     val reps: List<RepResult> = emptyList(), val fault: Rule? = null, val setDone: Boolean = false,
 )
 
-/** Watches one set: counts reps and says which body part is off. Keeps angles only, never pictures. */
-class Coach(private val ex: Exercise) {
+/**
+ * Watches one set: counts reps and says which body part is off. Keeps angles only, never pictures.
+ * Give a [side] to follow just that arm or leg.
+ */
+class Coach(private val ex: Exercise, private val side: Side? = null) {
     private enum class State { WAIT, REST, MOVING }
 
     private var state = State.WAIT
@@ -126,7 +129,7 @@ class Coach(private val ex: Exercise) {
 
     private fun measure(b: Body): Pair<Map<Metric, Double>?, String?> {
         val pts = if (ex.sideView) b.flat else b.world
-        val sides = if (ex.sideView) {
+        val sides = if (side != null) listOf(side.ordinal) else if (ex.sideView) {
             fun score(o: Int) = listOf(11, 13, 15, 23).sumOf { b.visibility[it + o] }
             val diff = score(0) - score(1)
             if (diff > 0.4) leftSide = true else if (diff < -0.4) leftSide = false

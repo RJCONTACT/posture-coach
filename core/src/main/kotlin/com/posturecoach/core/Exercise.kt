@@ -14,6 +14,9 @@ enum class Metric(val label: String) {
     ARM_GAP("arm gap");      // difference in raise between left and right
 }
 
+/** The body's own left and right, whichever way the camera faces. */
+enum class Side(val label: String) { LEFT("left"), RIGHT("right") }
+
 enum class Kind { CHECK, SHORT_PULL, SHORT_RETURN }
 
 data class Rule(
@@ -26,6 +29,8 @@ data class Exercise(
     val id: String, val name: String, val works: Set<Part>, val camera: String,
     val animation: String, val steps: List<String>,
     val repMetric: Metric, val repFrom: Double, val repTo: Double, val rules: List<Rule>,
+    /** True when a set is done once per arm or leg, written as "Sides: each". */
+    val eachSide: Boolean = false,
 ) {
     val sideView get() = camera.startsWith("side", true)
 
@@ -57,7 +62,7 @@ data class Exercise(
                 field("Works").split(',').mapNotNull { Part.of(it) }.toSet(),
                 field("Camera").ifEmpty { "side" }, field("Animation"),
                 lines.filter { it.matches(Regex("\\d+\\. .*")) }.map { it.substringAfter(". ") },
-                metric(r.groupValues[1]), r.groupValues[2].toDouble(), r.groupValues[3].toDouble(), rules,
+                metric(r.groupValues[1]), r.groupValues[2].toDouble(), r.groupValues[3].toDouble(), rules, field("Sides").equals("each", true),
             )
         }
     }

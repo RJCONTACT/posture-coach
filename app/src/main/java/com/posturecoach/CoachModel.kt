@@ -33,6 +33,8 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     var screen by mutableStateOf(Screen.HOME); private set
     var index by mutableIntStateOf(0); private set
     var set by mutableIntStateOf(1); private set
+    /** The arm or leg being worked, or null when both work together. */
+    var side by mutableStateOf<Side?>(null); private set
     var live by mutableStateOf(Live()); private set
     var error by mutableStateOf<String?>(null)
     var restLeft by mutableIntStateOf(0); private set
@@ -53,7 +55,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         return earlier.filter { it.time.toLocalDate() == day }
     }
     /** Reps in this same set last time, or null if it was never done. */
-    val lastReps get() = lastTime.lastOrNull { it.set == set }?.reps
+    val lastReps get() = lastTime.lastOrNull { it.set == set && it.side == side?.label.orEmpty() }?.reps
 
     private var coach: Coach? = null
     private var rest: Job? = null
@@ -67,7 +69,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     private fun say(s: String) { if (sound && ttsReady) tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, s) }
 
     fun swap(i: Int) { val o = plan.items[i].options; chosen[i] = o[(o.indexOf(chosen[i]) + 1) % o.size] }
-    fun open(i: Int) { rest?.cancel(); index = i; set = 1; error = null; screen = Screen.READY }
+    fun open(i: Int) { rest?.cancel(); index = i; set = 1; side = if (exercise.eachSide) Side.LEFT else null; error = null; screen = Screen.READY }
     fun startWorkout() { results.clear(); open(0) }
     fun home() { rest?.cancel(); if (coach != null) keepSet(); coach = null; tts.stop(); screen = Screen.HOME }
 
@@ -79,18 +81,18 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         val reps = live.reps
         if (reps.isEmpty()) return null
         val worst = reps.flatMap { it.faults }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
-        val result = SetResult(exercise.name, reps.size, reps.count { it.good }, worst)
+        val result = SetResult(exercise.name + (side?.let { ", ${it.label}" } ?: ""), reps.size, reps.count { it.good }, worst)
         results += result
-        val row = SavedSet(LocalDateTime.now(), result.exercise, set, result.reps, result.good, worst?.cue.orEmpty())
+        val row = SavedSet(LocalDateTime.now(), exercise.name, set, result.reps, result.good, worst?.cue.orEmpty(), side?.label.orEmpty())
         saved += row
         runCatching { history.add(row) }.onFailure { error = "This set could not be saved. Check your phone's free storage." }
         return result
     }
 
     fun startSet() {
-        rest?.cancel(); coach = Coach(exercise); live = Live(); error = null; spokenCue = null; unseenSince = 0
+        rest?.cancel(); coach = Coach(exercise, side); live = Live(); error = null; spokenCue = null; unseenSince = 0
         screen = Screen.WORKING
-        say("${exercise.name}, set $set. I'm watching.")
+        say("${exercise.name}, set $set${side?.let { ", ${it.label} side" } ?: ""}. I'm watching.")
     }
 
     fun onBody(t: Long, body: Body?) {
@@ -117,19 +119,21 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         if (result == null) { screen = Screen.READY; return }
         say("Set done. ${result.reps} reps, ${result.good} good." + (result.worst?.let { " Next time: ${it.cue}." } ?: ""))
         when {
-            set < item.sets -> { set++; screen = Screen.REST; countDown() }
+            side == Side.LEFT -> { side = Side.RIGHT; screen = Screen.REST; countDown(SWITCH_SECONDS) }
+            set < item.sets -> { set++; if (side != null) side = Side.LEFT; screen = Screen.REST; countDown(REST_SECONDS) }
             index < plan.items.lastIndex -> open(index + 1)
             else -> screen = Screen.DONE
         }
     }
 
-    private fun countDown() {
+    private fun countDown(seconds: Int) {
+        restLeft = seconds
         rest = viewModelScope.launch {
-            for (s in REST_SECONDS downTo 1) { restLeft = s; if (s == 10) say("Ten seconds"); delay(1000) }
+            for (s in seconds downTo 1) { restLeft = s; if (s == 10) say("Ten seconds"); delay(1000) }
             startSet()
         }
     }
 
     override fun onCleared() { tts.shutdown() }
-    companion object { const val REST_SECONDS = 75 }
+    companion object { const val REST_SECONDS = 75; const val SWITCH_SECONDS = 20 }
 }

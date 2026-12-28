@@ -1,6 +1,7 @@
 # One-Arm Dumbbell Row
 Works: back, arms
 Camera: side, with the working arm nearest
+Sides: each
 Animation: one-arm row
 
 1. Support yourself on a bench with one hand, back flat.

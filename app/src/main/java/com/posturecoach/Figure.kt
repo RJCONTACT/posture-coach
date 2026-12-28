@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.posturecoach.core.*
@@ -24,12 +25,13 @@ private class Limb(val a: Dot, val b: Dot, val ra: Double, val rb: Double, val c
 
 /** The 3D exercise figure. Working muscles are teal; the part that needs fixing turns red. */
 @Composable
-fun Figure(ex: Exercise, wrong: Part?, playing: Boolean, modifier: Modifier = Modifier) {
+fun Figure(ex: Exercise, wrong: Part?, playing: Boolean, modifier: Modifier = Modifier, side: Side? = null) {
     val motion = remember(ex.id) { Motion.of(ex.animation) }
     var ms by remember { mutableLongStateOf(0L) }
     // About 24 pictures a second is smooth enough and easier on the battery than 60 or 120.
     LaunchedEffect(playing) { while (playing) { delay(42); ms += 42 } }
-    Canvas(modifier.semantics { contentDescription = "Animation of ${ex.name}" }) {
+    // The figure works its left side, nearest the viewer; flipping it shows the right.
+    Canvas(modifier.graphicsLayer { if (side == Side.RIGHT) scaleX = -1f }.semantics { contentDescription = "Animation of ${ex.name}" }) {
         val turn = (ms % 3600) / 3600.0
         val p = ((1 - cos(2 * PI * turn)) / 2)
         val yaw = Math.toRadians(motion.yaw + 8 * sin(2 * PI * ms / 14_000.0))

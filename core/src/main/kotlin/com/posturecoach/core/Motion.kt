@@ -7,7 +7,7 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** Joint positions of the 3D figure in metres: x to the side, y up, z forward. Index 0 = right, 1 = left. */
+/** Joint positions of the 3D figure in metres: x to the side, y up, z forward. Index 0 = the figure's left, 1 = its right. */
 class Pose(
     val head: V, val chest: V, val pelvis: V,
     val shoulder: List<V>, val elbow: List<V>, val hand: List<V>,
@@ -97,7 +97,7 @@ class Motion(
                 Motion(
                     Key(V(0.0, 0.86, -0.15), 72.0, V(0.20, 0.45, 0.34), V(0.1, 0.5, -1.0), f),
                     Key(V(0.0, 0.86, -0.15), 72.0, V(0.20, 0.84, 0.10), V(0.1, 0.6, -1.0), f),
-                    Prop.HAMMER, 62.0, support = V(-0.22, 0.47, 0.42),
+                    Prop.HAMMER, -62.0, support = V(-0.22, 0.47, 0.42),
                 )
             },
             "bent-over row" to V(0.13, 0.06, 0.0).let { f ->
