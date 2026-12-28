@@ -5,7 +5,7 @@ import { Session } from "./session.js";
 import { MOST, NAMES, asPlan, move, problem, read } from "./routines.js";
 import { CATEGORIES, GROUPS, Teach, WANTED, bodyPart, checks, cleanName, without } from "./teach.js";
 
-const app = document.getElementById("app"), KEY = "posture-coach-history", OWN = "posture-coach-exercises", REST_KEY = "posture-coach-rest", WELCOME_KEY = "posture-coach-welcomed", ROUTINES_KEY = "posture-coach-routines";
+const app = document.getElementById("app"), KEY = "posture-coach-history", OWN = "posture-coach-exercises", REST_KEY = "posture-coach-rest", ROUTINES_KEY = "posture-coach-routines";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const cap = s => s[0].toUpperCase() + s.slice(1), $ = q => app.querySelector(q);
 const store = { load: () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }, save: rows => localStorage.setItem(KEY, JSON.stringify(rows)) };
@@ -20,6 +20,7 @@ let s, camera, motions = {}, drawn = "", showCamera = false, loaded = false, loc
 const motion = ex => motions[ex.id] ||= new WebMotion(ex);
 const button = (act, label, cls, extra = "") => `<button type="button" class="${cls}" data-act="${act}" ${extra}>${esc(label)}</button>`;
 const ring = (part, inner, cls = "") => `<div class="ring ${cls}"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="blue" x2="1" y2="1"><stop stop-color="#7cc4ff"/><stop offset="1" stop-color="#2f6bff"/></linearGradient></defs><circle cx="50" cy="50" r="44"/><circle class="p" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${Math.min(part, 1) * 100} 200" ${part > 0 ? "" : 'visibility="hidden"'}/></svg>${inner}</div>`;
+const back = (act, label) => `<button type="button" class="back" data-act="${act}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${esc(label)}</button>`;
 const goal = () => parseInt(s.item.reps, 10) || 0;
 const stats = done => `<div class="stats">${done == null ? "" : ring(0, `<b data-k="done">0</b><span>Done</span>`)}<div class="stat"><b>${esc(s.item.reps)}</b><span>Target</span></div><div class="stat"><b>${s.lastReps ?? "–"}</b><span>Last time</span></div></div>`;
 const result = r => `<div class="card"><h2>${esc(r.exercise)}: ${r.good} of ${r.reps} good</h2><p class="quiet">${r.fix ? `Work on: ${esc(r.fix)}` : "No problems spotted"}</p></div>`;
@@ -48,10 +49,6 @@ const clock = n => n < 60 ? `${n} seconds` : `${Math.floor(n / 60)}:${String(n %
 const figure = (id, extra = "") => `<canvas data-ex="${id}" ${extra}></canvas>`;
 
 const screens = {
-  welcome: () => `<div class="card show" style="margin:8px 0 20px">${figure(s.chosen[0], 'data-play aria-hidden="true"')}</div><h1 style="margin-bottom:16px">Welcome to OneMore</h1>
-    <div class="card"><h2>This is a trial version</h2><p class="quiet">It can miscount reps or miss a mistake. Use it as a guide, not as medical advice.</p></div>
-    <div class="card"><h2>Upper body only, for now</h2><p class="quiet">There is one ready-made workout so far. You can make your own exercise days from the list, but those exercises are new and less tested. More will be added based on your feedback.</p></div>
-    <div class="bottom">${button("welcomed", "Get started", "big")}</div>`,
   home: () => `<header class="row"><b class="grow">OneMore</b>${button("history", "History", "pill")}</header>
     <h1 style="margin:10px 0 14px">Your routines</h1>
     ${[{ id: "", plan: builtIn }, ...routines.rows.map(r => ({ id: r.id, plan: asPlan(r, s.exercises) }))].map(routineRow).join("")}
@@ -59,13 +56,13 @@ const screens = {
     <h2 class="day">My exercises</h2>${s.own.map((o, i) => itemRow(o.item, i + s.plan.items.length)).join("")}
     ${button("library", `Browse all ${library().length} exercises`, "pill wide")}
     ${button("new", "Teach a new exercise", "pill wide")}
-    <p class="quiet center">Proof of concept, not medical advice. Your camera picture stays on this device and is never saved.</p>`,
-  plan: () => `${button("home", "All routines", "link")}
+    <p class="quiet center">This is a trial version, not medical advice. Your camera picture stays on this device and is never saved.</p>`,
+  plan: () => `${back("home", "All routines")}
     <div class="hero row"><div class="grow"><p>Your routine</p><h1>${esc(s.plan.name)}</h1></div>${s.chosen.length ? figure(s.chosen[0], 'data-tint aria-hidden="true"') : ""}</div>
     ${s.plan.items.length ? s.plan.items.map(itemRow).join("") : `<p class="quiet day">The exercises in this routine were deleted. Edit it to add others.</p>`}
     ${activeRoutine() ? button("edit", "Edit this routine", "pill wide") : ""}
     ${s.plan.items.length ? `<div class="bottom">${button("workout", "Start workout", "big")}</div>` : ""}`,
-  routine: () => `${button(routine.id ? "plan" : "home", "Back without saving", "link")}<h1 style="margin-bottom:14px">${routine.id ? "Edit routine" : "New routine"}</h1>
+  routine: () => `${back(routine.id ? "plan" : "home", "Back without saving")}<h1 style="margin-bottom:14px">${routine.id ? "Edit routine" : "New routine"}</h1>
     <form id="routine" novalidate><label class="field">Name<input name="name" list="routine-names" maxlength="30" autocomplete="off" value="${esc(routine.name)}" placeholder="Leg day, Upper body or your own"></label><datalist id="routine-names">${NAMES.map(n => `<option value="${n}">`).join("")}</datalist>
     ${routine.items.map((it, i) => { const name = esc(s.exercises[it.id].name), last = routine.items.length - 1; return `<div class="card"><h2>${i + 1}. ${name}</h2><div class="pair"><label class="field">Sets<input name="sets" type="number" inputmode="numeric" min="1" max="20" value="${esc(it.sets)}"></label><label class="field">Reps<input name="reps" type="number" inputmode="numeric" min="1" max="100" value="${esc(it.reps)}"></label></div>
       <div class="pair" style="margin-top:0">${button("up", "Up", "pill", `data-i="${i}" aria-label="Move ${name} up" ${i ? "" : "disabled"}`)}${button("down", "Down", "pill", `data-i="${i}" aria-label="Move ${name} down" ${i < last ? "" : "disabled"}`)}${button("drop", "Remove", "pill", `data-i="${i}" aria-label="Remove ${name}"`)}</div></div>`; }).join("")}</form>
@@ -73,15 +70,15 @@ const screens = {
     <p class="danger" role="alert" id="form-error">${esc(formError)}</p>
     ${routine.id ? button("unroutine", "Delete routine", "link danger center") : ""}
     <div class="bottom">${button("keeproutine", "Save routine", "big")}</div>`,
-  choosing: () => `${button("chosen", "Back to routine", "link")}<h1>Choose exercises</h1>${finder()}
+  choosing: () => `${back("chosen", "Back to routine")}<h1>Choose exercises</h1>${finder()}
     ${library().map(e => exerciseRow(e, "toggle")).join("")}
     <div class="bottom">${button("chosen", "", "big", 'id="chosen"')}</div>`,
-  library: () => `${button("home", "Back to home", "link")}<h1>Exercises</h1>
+  library: () => `${back("home", "Back to home")}<h1>Exercises</h1>
     ${finder()}
     ${library().map(e => exerciseRow(e, "pick")).join("")}
     ${button("new", "Can't find it? Teach a new exercise", "pill wide")}`,
   ready: () => { const ex = s.exercise, last = s.lastTime, detail = ex.camera.split(",").slice(1).join(",").trim(), sides = [...new Set(last.map(r => r.side))];
-    return `${fromLibrary() ? button("library", "Back to exercises", "link") : ownAt(s.index) ? button("home", "Back to home", "link") : button("plan", "Back to routine", "link")}<h1>${esc(ex.name)}</h1>
+    return `${fromLibrary() ? back("library", "Back to exercises") : ownAt(s.index) ? back("home", "Back to home") : back("plan", "Back to routine")}<h1>${esc(ex.name)}</h1>
     <p class="quiet">Set ${s.set} of ${s.item.sets} · target ${esc(s.item.reps)} reps${s.side ? " each side" : ""}</p>${s.side ? `<p style="color:var(--accent)">${cap(s.side)} side first</p>` : ""}
     <p class="quiet">${last.length ? `Last time: ${sides.map(k => `${k} ${last.filter(r => r.side === k).map(r => r.reps).join(", ")}`.trim()).join("; ")} reps` : "First time doing this one"}</p>
     ${s.error ? `<p class="danger">${esc(s.error)}</p>` : ""}
@@ -93,7 +90,7 @@ const screens = {
     <div class="card row"><div class="grow"><h2>Rest between sets</h2><p class="quiet" id="rest-length" role="status">${clock(s.restSeconds)}</p></div>${button("less", "−15", "pill", 'aria-label="15 seconds less rest"')}${button("more", "+15", "pill", 'aria-label="15 seconds more rest"')}</div>
     ${ownAt(s.index) ? `<div class="pair">${ownAt(s.index).text ? button("reteach", "Teach it again", "pill") + button("remove", "Delete exercise", "pill danger") : button("remove", "Remove from my exercises", "pill")}</div>` : fromLibrary() && !s.own.some(o => o.id === ex.id) ? button("add", "Add to my exercises", "pill wide") : ""}
     <div class="bottom">${button("set", "Start set", "big")}</div>`; },
-  new: () => `${button("home", "Back to home", "link")}<h1>Teach a new exercise</h1>
+  new: () => `${back("home", "Back to home")}<h1>Teach a new exercise</h1>
     <p class="quiet" style="margin:6px 0 14px">Show the app ${WANTED} good reps and it learns the movement. It remembers joint angles, not video.</p>
     <form class="card" id="new" novalidate><label class="field">Name<input name="name" maxlength="40" autocomplete="off" value="${esc(draft.name)}" ${draft.id ? "readonly" : ""} placeholder="For example, Cable Fly"></label>
     <label class="field">Category<input name="category" list="categories" maxlength="30" autocomplete="off" value="${esc(draft.category || "")}" placeholder="Legs, Upper chest or your own"></label><datalist id="categories">${CATEGORIES.map(c => `<option value="${c}">`).join("")}</datalist>
@@ -109,7 +106,7 @@ const screens = {
     <p class="cue" aria-live="polite"></p><p class="quiet hint"></p>
     <div class="stats">${ring(0, `<b data-k="done">0</b><span>Reps</span>`)}<div class="stat"><b>${WANTED}</b><span>Good reps to show</span></div></div>
     ${button("begin", "Start now", "big")}<div class="pair">${button("new", "Back", "pill")}${button("taught", "Finish", "pill")}</div>`,
-  learnt: () => { const ex = s.exercises.draft; return `${button("new", "Back", "link")}<h1>${esc(ex.name)}</h1><p class="quiet">Learnt from ${lesson.reps} reps. One rep is ${esc(ex.rep)}.</p>
+  learnt: () => { const ex = s.exercises.draft; return `${back("new", "Back")}<h1>${esc(ex.name)}</h1><p class="quiet">Learnt from ${lesson.reps} reps. One rep is ${esc(ex.rep)}.</p>
     <div class="card show" style="margin-top:14px">${figure("draft", `data-play role="img" aria-label="The movement it learnt"`)}</div>
     <div class="card"><h2>What it will watch for</h2><p class="quiet">Switch off anything that doesn't matter for this exercise.</p>${checks(lesson.text).map((c, i) => `<label>${esc(c.cue)}<input type="checkbox" data-act="check" data-i="${i}" ${off.has(c.line) ? "" : "checked"}></label>`).join("")}</div>
     <p class="danger" role="alert" id="form-error">${esc(formError)}</p>
@@ -126,8 +123,8 @@ const screens = {
     ${button("set", "Start next set", "big")}${button("home", "End workout", "link center")}`,
   done: () => `<h1 style="margin:24px 0 16px">Workout done</h1>${s.results.map(result).join("")}<div class="bottom">${button("home", "Back to home", "big")}</div>`,
   history: () => { const days = {}; s.saved.forEach(r => { const d = new Date(r.time).toLocaleDateString(undefined, { dateStyle: "full" }); (days[d] ||= []).push(r); });
-    return `${button("home", "Back to home", "link")}<h1 style="margin-bottom:14px">History</h1><div class="card"><h2>Saved only in this browser</h2><p class="quiet">Your sets and reps are kept on this device, never pictures or video. Clearing this site's data deletes your history. ${navigator.standalone || matchMedia("(display-mode: standalone)").matches ? "" : "On iPhone, use Share, then Add to Home Screen, or Safari may clear it after a week away."}</p>
-    <h2 style="margin-top:14px">This is a trial version</h2><p class="quiet">Counts can be wrong. The ready-made workout is upper body only for now, and more will be added based on your feedback.</p></div>
+    return `${back("home", "Back to home")}<h1 style="margin-bottom:14px">History</h1><details class="note"><summary>About your data and this trial</summary><div><h2>Saved only in this browser</h2><p class="quiet">Your sets and reps are kept on this device, never pictures or video. Clearing this site's data deletes your history. ${navigator.standalone || matchMedia("(display-mode: standalone)").matches ? "" : "On iPhone, use Share, then Add to Home Screen, or Safari may clear it after a week away."}</p>
+    <h2 style="margin-top:14px">This is a trial version</h2><p class="quiet">Counts can be wrong. Exercises outside Upper Body Pull are new and less tested. More will be added based on your feedback.</p></div></details>
     ${s.saved.length ? "" : `<p style="margin-top:14px">Finish a set and it will show up here.</p>`}
     ${Object.entries(days).reverse().map(([d, rows]) => `<p class="quiet day">${esc(d)}</p>${[...new Set(rows.map(r => r.exercise))].map(n => `<div class="card"><h2>${esc(n)}</h2>${rows.filter(r => r.exercise === n).map(r => `<p>Set ${r.set}${r.side ? `, ${esc(r.side)}` : ""}: ${r.reps} reps, ${r.good} good</p>${r.fix ? `<p class="quiet">Work on: ${esc(r.fix)}</p>` : ""}`).join("")}</div>`).join("")}`).join("")}
     ${s.saved.length ? button("clear", "Delete history", "link danger center") : ""}`; },
@@ -246,7 +243,6 @@ const actions = {
   toggle: b => { const id = b.dataset.id, i = routine.items.findIndex(x => x.id === id); if (i >= 0) routine.items.splice(i, 1); else if (routine.items.length < MOST) routine.items.push({ id, sets: 3, reps: 10 }); b.setAttribute("aria-pressed", routine.items.some(x => x.id === id)); countChosen(); },
   keeproutine: saveRoutine,
   unroutine: () => { if (!confirm(`Delete ${routine.name}? Its history stays. This can't be undone.`)) return; try { saveRoutines({ active: "", rows: routines.rows.filter(r => r.id !== routine.id) }); s.home(); } catch { set($("#form-error"), "This could not be deleted. Your browser may be in private mode."); } },
-  welcomed: () => { try { localStorage.setItem(WELCOME_KEY, "1"); } catch { /* it shows again next time */ } s.go("home"); },
   history: () => s.go("history"), open: b => { s.results = []; s.open(+b.dataset.i); }, swap: b => { const i = b.dataset.i; s.swap(+i); $(`[data-act="swap"][data-i="${i}"]`).focus(); },
   workout: () => s.startWorkout(), home: () => { speechSynthesis?.cancel(); s.home(); }, set: () => { navigator.storage?.persist?.(); s.startSet(); }, begin: () => s.screen === "teach" ? teach.begin() : s.begin(),
   library: () => { if (s.screen === "home") find = { q: "", group: "" }; s.go("library"); }, pick: b => { const i = s.own.findIndex(o => o.id === b.dataset.id); if (i < 0) s.pick(b.dataset.id); else { s.results = []; s.open(s.plan.items.length + i); } }, group: b => { find.group = b.dataset.g; filter(); },
@@ -279,7 +275,6 @@ try {
   s = new Session(builtIn, exercises, { store, say, changed: () => render() });
   camera = new Camera((t, body, sign) => (s.screen === "teach" ? teach : s).onBody(t, body, sign), m => (s.screen === "teach" ? teach : s).onError(m));
   s.restSeconds = Math.min(600, Math.max(15, Number(localStorage.getItem(REST_KEY)) || s.restSeconds));
-  if (!localStorage.getItem(WELCOME_KEY)) s.screen = "welcome";
   loadOwn(); routines = read(localStorage.getItem(ROUTINES_KEY)); useActive(); render(); requestAnimationFrame(animate);
   app.addEventListener("input", e => { if (e.target.id === "find") { find.q = e.target.value; filter(); } else if (e.target.closest("#new, #routine")) set($("#form-error"), formError = ""); });
   app.addEventListener("submit", e => { e.preventDefault(); if (e.target.id === "routine") saveRoutine(); else startTeaching(); });
