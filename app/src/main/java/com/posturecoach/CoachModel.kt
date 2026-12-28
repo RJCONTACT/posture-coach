@@ -20,7 +20,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
 
-enum class Screen { HOME, READY, WORKING, REST, DONE, HISTORY }
+enum class Screen { WELCOME, HOME, READY, WORKING, REST, DONE, HISTORY }
 /** A set waits for a thumbs up, gives time to take hold of the weight, then counts. */
 enum class Phase { WAITING, GET_READY, COUNTING }
 data class SetResult(val exercise: String, val reps: Int, val good: Int, val worst: Rule?)
@@ -33,7 +33,10 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     val plan = Plan.parse(text("plans/" + assets.list("plans")!!.first { it.endsWith(".md") }))
     val chosen = mutableStateListOf<String>().apply { addAll(plan.items.map { it.options.first() }) }
 
-    var screen by mutableStateOf(Screen.HOME); private set
+    private val settings = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    /** The welcome shows until it has been read once. */
+    var screen by mutableStateOf(if (settings.getBoolean("welcomed", false)) Screen.HOME else Screen.WELCOME); private set
+    fun welcomed() { settings.edit().putBoolean("welcomed", true).apply(); screen = Screen.HOME }
     var index by mutableIntStateOf(0); private set
     var set by mutableIntStateOf(1); private set
     /** The arm or leg being worked, or null when both work together. */
@@ -54,7 +57,6 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     private val history = History(File(app.filesDir, "history.tsv"))
     val saved = mutableStateListOf<SavedSet>().apply { addAll(history.all()) }
 
-    private val settings = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
     /** The usual rest between sets, kept on the phone. */
     var restSeconds by mutableIntStateOf(settings.getInt("rest", REST_SECONDS)); private set
     fun changeRest(seconds: Int) { restSeconds = (restSeconds + seconds).coerceIn(15, 600); settings.edit().putInt("rest", restSeconds).apply() }

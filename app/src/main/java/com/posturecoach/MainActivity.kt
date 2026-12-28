@@ -94,9 +94,10 @@ class MainActivity : ComponentActivity() {
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 }
                 Surface(Modifier.fillMaxSize(), color = Palette.bg, contentColor = Palette.text) {
-                    BackHandler(model.screen != Screen.HOME) { model.home() }
+                    BackHandler(model.screen != Screen.HOME && model.screen != Screen.WELCOME) { model.home() }
                     Box(Modifier.safeDrawingPadding().padding(horizontal = 16.dp)) {
                         when (model.screen) {
+                            Screen.WELCOME -> Welcome(model)
                             Screen.HOME -> Home(model)
                             Screen.READY -> Ready(model)
                             Screen.WORKING -> Working(model)
@@ -140,6 +141,21 @@ private fun Modifier.card() = fillMaxWidth().clip(RoundedCornerShape(28.dp)).bac
 
 @Composable private fun Quiet(text: String, modifier: Modifier = Modifier) = Text(text, modifier, color = Palette.quiet, fontSize = 15.sp, lineHeight = 21.sp)
 @Composable private fun Title(text: String) = Text(text, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
+
+@Composable
+private fun Welcome(m: CoachModel) = Column(Modifier.fillMaxSize()) {
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Box(Modifier.padding(top = 16.dp, bottom = 20.dp).card().background(halo(Palette.accent))) { Figure(m.exercises.getValue(m.chosen[0]), null, true, Modifier.fillMaxWidth().height(280.dp).padding(16.dp), null) }
+        Title("Welcome to Posture Coach"); Spacer(Modifier.height(16.dp))
+        listOf(
+            "This is a trial version" to "It can miscount reps or miss a mistake. Use it as a guide, not as medical advice.",
+            "Upper body only, for now" to "There is one workout so far. More will be added based on your feedback.",
+        ).forEach { (title, text) ->
+            Column(Modifier.padding(bottom = 10.dp).card().padding(20.dp)) { Text(title, Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold); Quiet(text) }
+        }
+    }
+    Big("Get started") { m.welcomed() }; Spacer(Modifier.height(16.dp))
+}
 
 @Composable
 private fun Home(m: CoachModel) = Column(Modifier.fillMaxSize()) {
