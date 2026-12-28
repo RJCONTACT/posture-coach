@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -293,10 +294,13 @@ private fun Result(r: SetResult) = Column(Modifier.padding(bottom = 10.dp).card(
 private fun Rest(m: CoachModel) = Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (m.side == Side.RIGHT) "Switch to your right side" else "Rest", Modifier.padding(bottom = 20.dp), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = if (m.side == Side.RIGHT) Palette.accent else Palette.text)
-        Ring(m.restLeft / (if (m.side == Side.RIGHT) CoachModel.SWITCH_SECONDS else CoachModel.REST_SECONDS).toFloat(), 232.dp, 20.dp) {
+        Ring(m.restLeft / m.restTotal.toFloat(), 232.dp, 20.dp) {
             Text("${m.restLeft}", fontSize = 88.sp, lineHeight = 92.sp, fontWeight = FontWeight.Bold)
         }
-        Spacer(Modifier.height(20.dp))
+        Row(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Pill("−15 s", Modifier.semantics { contentDescription = "15 seconds less" }) { m.addRest(-15) }
+            Pill("+15 s", Modifier.semantics { contentDescription = "15 seconds more" }) { m.addRest(15) }
+        }
         Quiet("Camera is off. Set ${m.set} of ${m.item.sets}${m.side?.let { ", ${it.label} side," } ?: ""} comes next.")
         if (m.side != null && m.exercise.sideView) Quiet("Turn so your ${m.side!!.label} side is nearest the phone.")
         Progress(m, null)

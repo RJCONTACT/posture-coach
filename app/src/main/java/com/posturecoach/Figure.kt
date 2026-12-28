@@ -26,7 +26,7 @@ private class Limb(val a: Dot, val b: Dot, val ra: Double, val rb: Double, val c
 /** The 3D exercise figure. Working muscles are blue; the part that needs fixing turns red. */
 @Composable
 fun Figure(ex: Exercise, wrong: Part?, playing: Boolean, modifier: Modifier = Modifier, side: Side? = null) {
-    val motion = remember(ex.id) { Motion.of(ex.animation) }
+    val motion = remember(ex.id) { Motion.of(ex) }
     var ms by remember { mutableLongStateOf(0L) }
     // About 24 pictures a second is smooth enough and easier on the battery than 60 or 120.
     LaunchedEffect(playing) { while (playing) { delay(42); ms += 42 } }
@@ -44,7 +44,7 @@ fun Figure(ex: Exercise, wrong: Part?, playing: Boolean, modifier: Modifier = Mo
 /** One still picture of the exercise, for lists. It is decoration, so screen readers skip it. */
 @Composable
 fun Still(ex: Exercise, modifier: Modifier, tint: Color? = null) {
-    val motion = remember(ex.id) { Motion.of(ex.animation) }
+    val motion = remember(ex.id) { Motion.of(ex) }
     Canvas(modifier) {
         drawFigure(motion, .6, Math.toRadians(motion.yaw.toDouble())) { part -> if (tint == null) (if (part in ex.works) Palette.accent else Palette.body) else if (part in ex.works) tint else mix(tint, Color(0xFF2B5BE0), .45f) }
     }
@@ -57,7 +57,7 @@ private fun DrawScope.drawFigure(m: Motion, p: Double, yaw: Double, colorOf: (Pa
         val z = -v.x * sin(yaw) + v.z * cos(yaw)
         return V(x, v.y * cos(tilt) - z * sin(tilt), z * cos(tilt) + v.y * sin(tilt))
     }
-    fun all(q: Pose) = listOf(q.head + V(0.0, 0.13, 0.0), q.pelvis) + q.hand + q.foot + q.knee + q.elbow
+    fun all(q: Pose) = listOf(q.head + V(0.0, 0.13, 0.0), q.head + V(0.0, 0.0, .12), q.head - V(0.0, 0.0, .12), q.pelvis) + q.hand + q.foot + q.knee + q.elbow
     val frame = listOf(0.0, 0.5, 1.0).flatMap { all(m.pose(it)) }.map { turn(it) }
     val box = Rect(frame.minOf { it.x }.toFloat() - .16f, frame.minOf { it.y }.toFloat() - .12f, frame.maxOf { it.x }.toFloat() + .16f, frame.maxOf { it.y }.toFloat() + .06f)
     val k = min(size.width / box.width, size.height / box.height)
@@ -72,6 +72,7 @@ private fun DrawScope.drawFigure(m: Motion, p: Double, yaw: Double, colorOf: (Pa
     val back = colorOf(Part.BACK); val arm = colorOf(Part.ARMS); val leg = colorOf(Part.LEGS)
     val shoulder = if (Part.SHOULDERS.let(colorOf) != Palette.body) colorOf(Part.SHOULDERS) else arm
     m.seat?.let { limb(V(-.16, it - .05, -.04), V(.16, it - .05, -.04), .05, .05, Palette.gear) }
+    m.bench?.let { (y, from, to) -> for (x in listOf(-.1, .0, .1)) limb(V(x, y - .05, from), V(x, y - .05, to), .045, .045, Palette.gear) }
     m.support?.let { limb(V(it.x, it.y - .07, it.z - .45), V(it.x, it.y - .07, it.z + .10), .05, .05, Palette.gear) }
 
     val waist = q.pelvis + (q.chest - q.pelvis) * 0.35

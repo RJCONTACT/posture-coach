@@ -42,5 +42,10 @@ export class Teach {
 /** The checks in an exercise file, so they can be switched off one by one. */
 export const checks = text => text.split("\n").filter(l => l.startsWith("- ") && l.includes("|")).map(line => ({ line, cue: line.split("|")[1].trim() }));
 export const without = (text, lines) => text.split("\n").filter(l => !lines.includes(l)).join("\n");
+export const GROUPS = ["legs", "chest", "back", "shoulders", "arms", "core"];
+export const CATEGORIES = ["Legs", "Quads", "Hamstrings", "Glutes", "Calves", "Chest", "Upper chest", "Lower chest", "Back", "Upper back", "Lower back", "Shoulders", "Arms", "Biceps", "Triceps", "Forearms", "Core", "Full body", "Cardio"];
+const WORDS = { legs: /leg|quad|hamstring|glute|calf|calves|thigh|hip/, chest: /chest|pec/, back: /back|lat\b|lats/, shoulders: /shoulder|delt/, arms: /arm|bicep|tricep/, core: /core|abs|abdom|oblique/ };
+/** Which main body part a category belongs under, so "Upper chest" is found under Chest. Null when it is something else. */
+export const bodyPart = c => GROUPS.find(g => WORDS[g].test(c.toLowerCase())) ?? null;
 /** Names go into a one-line title, so anything that would break the file is taken out. */
 export const cleanName = s => s.replace(/[\r\n|#]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);

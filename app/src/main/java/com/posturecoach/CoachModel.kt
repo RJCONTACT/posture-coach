@@ -45,6 +45,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     var holding by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null)
     var restLeft by mutableIntStateOf(0); private set
+    var restTotal by mutableIntStateOf(REST_SECONDS); private set
     var sound by mutableStateOf(true)
     var cameraShown by mutableStateOf(false); private set
     var picture by mutableStateOf<Bitmap?>(null); private set
@@ -163,11 +164,17 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun countDown(seconds: Int) {
-        restLeft = seconds
+        restLeft = seconds; restTotal = seconds
         rest = viewModelScope.launch {
-            for (s in seconds downTo 1) { restLeft = s; if (s == 10) say("Ten seconds"); delay(1000) }
+            while (restLeft > 0) { if (restLeft == 10) say("Ten seconds"); delay(1000); restLeft-- }
             startSet()
         }
+    }
+    /** Makes this one rest longer or shorter. Taking off more than is left starts the next set. */
+    fun addRest(seconds: Int) {
+        if (screen != Screen.REST) return
+        restLeft = (restLeft + seconds).coerceAtLeast(0); restTotal = maxOf(restTotal, restLeft)
+        if (restLeft == 0) startSet()
     }
 
     override fun onCleared() { tts.shutdown() }

@@ -1,7 +1,10 @@
 package com.posturecoach.core
 
 enum class Part { HEAD, BACK, SHOULDERS, ARMS, LEGS;
-    companion object { fun of(s: String) = entries.firstOrNull { it.name.equals(s.trim(), true) } }
+    companion object {
+        /** The chest and core are the figure's torso, which is drawn as one piece. */
+        fun of(s: String) = when (val n = s.trim().lowercase()) { "chest", "core" -> BACK; else -> entries.firstOrNull { it.name.equals(n, true) } }
+    }
 }
 
 enum class Metric(val label: String) {
@@ -17,7 +20,8 @@ enum class Metric(val label: String) {
 /** The body's own left and right, whichever way the camera faces. */
 enum class Side(val label: String) { LEFT("left"), RIGHT("right") }
 
-enum class Kind { CHECK, SHORT_PULL, SHORT_RETURN }
+/** OTHER means the rep belongs to a different exercise. */
+enum class Kind { CHECK, SHORT_PULL, SHORT_RETURN, OTHER }
 
 data class Rule(
     val part: Part, val cue: String, val kind: Kind = Kind.CHECK,
@@ -33,6 +37,10 @@ data class Exercise(
     val eachSide: Boolean = false,
     /** The figure's own start and end pose, for exercises that were taught rather than drawn. */
     val poses: Pair<Key, Key>? = null,
+    /** What the figure holds and stands on, for exercises with their own poses. */
+    val prop: Prop = Prop.NONE, val extras: Map<String, List<Double>> = emptyMap(),
+    /** For the library: legs, chest, back, shoulders, arms or core. Empty for exercises people taught. */
+    val group: String = "", val equipment: String = "",
 ) {
     val sideView get() = camera.startsWith("side", true)
 
@@ -66,6 +74,9 @@ data class Exercise(
                 lines.filter { it.matches(Regex("\\d+\\. .*")) }.map { it.substringAfter(". ") },
                 metric(r.groupValues[1]), r.groupValues[2].toDouble(), r.groupValues[3].toDouble(), rules, field("Sides").equals("each", true),
                 Key.parse(field("Start pose"))?.let { a -> Key.parse(field("End pose"))?.let { b -> a to b } },
+                Prop.entries.firstOrNull { it.name.equals(field("Holding"), true) } ?: Prop.NONE,
+                listOf("Cable", "Seat", "Bench", "Arc", "Foot arc", "Other foot", "Turn").associateWith { k -> field(k).split(' ').mapNotNull { it.toDoubleOrNull() } }.filterValues { it.isNotEmpty() },
+                field("Group").lowercase(), field("Equipment"),
             )
         }
     }

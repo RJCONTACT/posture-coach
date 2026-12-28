@@ -118,6 +118,9 @@ class ScreensTest {
         repeat(100) { feed(0.0) }
         tick(); assertEquals(Screen.REST, model.screen); assertEquals("next set", 9, model.lastReps)
         ui.onNodeWithText("Dumbbell Bicep Curl: 1 of 2 good").assertIsDisplayed(); shot("5-rest")
+        val left = model.restLeft
+        model.addRest(15); assertEquals(left + 15, model.restLeft); model.addRest(-15); assertEquals(left, model.restLeft)
+        ui.onNodeWithText("+15 s").assertIsDisplayed()
 
         ui.onNodeWithText("End workout").performClick(); tick()
         ui.onNodeWithText("History").performClick(); tick()

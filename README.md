@@ -28,7 +28,7 @@ Needs Android 9 or later on a 64-bit ARM phone, such as a Google Pixel.
 Body tracking runs on the phone. The app has no internet permission, so it cannot upload anything, and it never saves pictures or video. It saves only your set history (date, exercise, reps, good reps and what to work on), on your phone. You can delete it from the History screen.
 
 ## Add an exercise
-Add a Markdown file to `exercises/` and list it in `plans/`. No code is needed. The checks are plain lines:
+There are 69 exercises in `exercises/`. To add one, add a Markdown file there, and list it in `plans/` if it belongs in the workout. No code is needed. The checks are plain lines:
 
 ```
 ## Rep
@@ -43,7 +43,8 @@ elbow 150 to 65
 - Angles you can use: `elbow`, `upper arm`, `raise`, `lean`, `hip`, `knee`, `arm gap`.
 - `moves` compares with the start of the rep. `at the end` checks only the hardest point.
 - `Sides: each` counts left and right separately, for one-arm or one-leg exercises.
-- `Animation:` names one of the movements in `core`.
+- `Group:` is legs, chest, back, shoulders, arms or core. With it, the app also notices when someone does a clearly different exercise.
+- `Animation:` names one of the movements in `core`. Or give the figure its own `Start pose:` and `End pose:`, as in [bodyweight-squat.md](exercises/bodyweight-squat.md).
 
 ## Use the algorithm in your own app
 The posture algorithm is a separate library in [`core/`](core/) with no camera, screen or Android code. The app in `app/` is one example of using it.

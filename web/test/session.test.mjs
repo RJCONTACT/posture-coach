@@ -51,3 +51,13 @@ test("last time is the last earlier day, not today", () => {
   const w = session(), row = (d, set, reps) => ({ time: w.clock - d * 864e5, exercise: "Dumbbell Bicep Curl", set, reps, good: reps, fix: "", side: "" });
   w.s.saved = [row(14, 1, 7), row(7, 1, 11), row(7, 2, 9), row(0, 1, 5)]; w.s.open(3); assert.equal(w.s.lastReps, 11);
 });
+test("rest can be made longer, shorter or skipped, and its length can be set", () => {
+  const w = session(); w.s.restSeconds = 90; w.s.open(3); w.start(); w.reps(1); w.sign("OPEN_PALM"); assert.equal(w.s.restLeft, 90);
+  w.s.addRest(15); assert.deepEqual([w.s.restLeft, w.s.restTotal], [105, 105]); w.s.addRest(-15); w.s.addRest(-15); assert.equal(w.s.restLeft, 75); assert.equal(w.s.screen, "rest");
+  w.clock += 65000; w.s.addRest(-15); assert.equal(w.s.screen, "working"); w.s.addRest(15); assert.equal(w.s.screen, "working"); w.s.home();
+});
+test("an exercise from the library is done on its own", () => {
+  const w = session(); w.s.pick("push-up"); assert.equal(w.s.exercise.name, "Push-Up"); assert.equal(w.s.item.sets, 3);
+  for (let i = 0; i < 3; i++) { w.start(); w.reps(2); w.sign("OPEN_PALM"); } assert.equal(w.s.screen, "done"); assert.deepEqual(w.rows.map(r => [r.exercise, r.reps, r.good]), Array(3).fill(["Push-Up", 2, 2]));
+  w.s.pick("reverse-lunge"); assert.equal(w.s.side, "left"); assert.equal(w.s.items.length, plan.items.length + 1); w.s.home();
+});

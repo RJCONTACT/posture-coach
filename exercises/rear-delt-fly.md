@@ -1,4 +1,6 @@
 # Rear Delt Fly
+Group: shoulders
+Equipment: dumbbells
 Works: shoulders, back
 Camera: front
 Animation: rear delt fly

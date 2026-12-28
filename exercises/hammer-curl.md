@@ -1,4 +1,6 @@
 # Hammer Curl
+Group: arms
+Equipment: dumbbells
 Works: arms
 Camera: side
 Animation: hammer curl

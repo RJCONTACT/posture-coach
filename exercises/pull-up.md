@@ -1,4 +1,6 @@
 # Pull-Up
+Group: back
+Equipment: pull-up bar
 Works: back, arms
 Camera: front, far enough to see your whole body
 Animation: pull-up

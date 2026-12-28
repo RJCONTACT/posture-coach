@@ -1,4 +1,6 @@
 # Seated Cable Row
+Group: back
+Equipment: cable
 Works: back, arms
 Camera: side
 Animation: seated row

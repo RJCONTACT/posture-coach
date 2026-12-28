@@ -1,4 +1,6 @@
 # Straight-Arm Pulldown
+Group: back
+Equipment: cable
 Works: back
 Camera: side
 Animation: straight-arm pulldown

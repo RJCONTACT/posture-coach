@@ -4,10 +4,15 @@ The same workout, look and hand signs as the Android app, in a browser: iPhone, 
 
 **Proof of concept.** Tested with simulated movement in a desktop browser. Not yet tested on a real iPhone.
 
-## Teach it your own exercise
-Choose **Teach a new exercise**, give it a name, then show it 5 slow, correct reps. The app finds which joint makes the rep, how far it goes and what stays still, and writes an ordinary exercise file in the same format as the built-in ones. You can switch off any check that doesn't matter.
+## Exercise library
+**Browse all exercises** lists 69 exercises, with search and body part filters. Any of them can be done on its own or added to My exercises. Rest length can be set, and each rest can be made 15 seconds longer or shorter.
 
-- It copies what it sees, so a rep done badly teaches it a bad rep.
+The checks have been tested with simulated movement, not by a trainer or with real people. Lying and floor exercises are the hardest for body tracking to see.
+
+## Teach it your own exercise
+Choose **Teach a new exercise**, give it a name and a category (Upper chest, Legs or anything you type), then show it 5 slow, correct reps. The app finds which joint makes the rep, how far it goes and what stays still, and writes an ordinary exercise file in the same format as the built-in ones. You can switch off any check that doesn't matter.
+
+- It copies what it sees, so a rep done badly teaches it a bad rep. People must read a warning and accept it first.
 - The camera must be able to see the joints that move. Small wrist movements and holds such as planks don't work.
 - Taught exercises are saved only in that browser.
 

@@ -17,7 +17,7 @@ export function drawFigure(canvas, motion, works, { p, sway = 0, wrong = null, m
   const yaw = (motion.yaw + sway) * Math.PI / 180, tilt = 7 * Math.PI / 180;
   const turn = v => { const x = v[0] * Math.cos(yaw) + v[2] * Math.sin(yaw), z = -v[0] * Math.sin(yaw) + v[2] * Math.cos(yaw);
     return [x, v[1] * Math.cos(tilt) - z * Math.sin(tilt), z * Math.cos(tilt) + v[1] * Math.sin(tilt)]; };
-  const seen = [0, .5, 1].flatMap(k => { const q = motion.pose(k, 0); return [add(q[0], [0, .13, 0]), q[2], ...[7, 8, 13, 14, 11, 12, 5, 6].map(i => q[i])]; }).map(turn);
+  const seen = [0, .5, 1].flatMap(k => { const q = motion.pose(k, 0); return [add(q[0], [0, .13, 0]), add(q[0], [0, 0, .12]), add(q[0], [0, 0, -.12]), q[2], ...[7, 8, 13, 14, 11, 12, 5, 6].map(i => q[i])]; }).map(turn);
   const xs = seen.map(v => v[0]), ys = seen.map(v => v[1]);
   const l = Math.min(...xs) - .16, r = Math.max(...xs) + .16, b = Math.min(...ys) - .12, t = Math.max(...ys) + .06;
   const k = Math.min(w / (r - l), h / (t - b));
@@ -27,6 +27,7 @@ export function drawFigure(canvas, motion, works, { p, sway = 0, wrong = null, m
   const q = motion.pose(p, 0), [head, chest, pelvis] = q, shoulder = [q[3], q[4]], elbow = [q[5], q[6]], hand = [q[7], q[8]], hip = [q[9], q[10]], knee = [q[11], q[12]], foot = [q[13], q[14]];
   const back = colour("BACK"), arm = colour("ARMS"), leg = colour("LEGS"), hd = colour("HEAD"), sh = works.includes("SHOULDERS") || wrong === "SHOULDERS" ? colour("SHOULDERS") : arm;
   if (motion.seat != null) limb([-.16, motion.seat - .05, -.04], [.16, motion.seat - .05, -.04], .05, .05, GEAR);
+  if (motion.bench) { const [y, z0, z1] = motion.bench; for (const x of [-.1, 0, .1]) limb([x, y - .05, z0], [x, y - .05, z1], .045, .045, GEAR); }
   if (motion.support) { const [x, y, z] = motion.support; limb([x, y - .07, z - .45], [x, y - .07, z + .1], .05, .05, GEAR); }
   const waist = add(pelvis, mul(sub(chest, pelvis), .35)), rib = add(chest, mul(sub(pelvis, chest), .22));
   limb(add(mul(shoulder[0], .72), mul(chest, .28)), add(mul(shoulder[1], .72), mul(chest, .28)), .085, .085, back);

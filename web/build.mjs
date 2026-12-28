@@ -1,5 +1,5 @@
 // Puts the finished website in web/dist. Run the Gradle task first; see web/README.md.
-import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const web = dirname(fileURLToPath(import.meta.url)), root = join(web, ".."), dist = join(web, "dist");
@@ -16,5 +16,5 @@ mkdirSync(join(dist, "models"));
 for (const f of ["pose_landmarker_lite.task", "gesture_recognizer.task"]) cpSync(join(root, "app/src/main/assets", f), join(dist, "models", f));
 for (const d of ["exercises", "plans"]) cpSync(join(root, d), join(dist, "data", d), { recursive: true });
 const names = d => readdirSync(join(root, d)).filter(f => f.endsWith(".md")).map(f => f.slice(0, -3));
-writeFileSync(join(dist, "data/index.json"), JSON.stringify({ exercises: names("exercises"), plan: names("plans")[0] }));
+writeFileSync(join(dist, "data/index.json"), JSON.stringify({ exercises: Object.fromEntries(names("exercises").map(n => [n, readFileSync(join(root, `exercises/${n}.md`), "utf8")])), plan: names("plans")[0] }));
 console.log("Built web/dist");

@@ -4,6 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 
 class CoachTest {
@@ -21,22 +22,17 @@ class CoachTest {
 
     /** How far through the figure's movement the arm reaches the given share of a full rep. */
     private fun at(ex: Exercise, share: Double): Double {
-        val m = Motion.of(ex.animation)
+        val m = Motion.of(ex)
         return (0..200).map { it / 200.0 }.first { p ->
-            val q = m.pose(p); fun v(a: V) = if (ex.sideView) V(a.z, a.y, 0.0) else a
-            val s = v(q.shoulder[0]); val e = v(q.elbow[0])
-            val x = when (ex.repMetric) {
-                Metric.ELBOW -> angle(s - e, v(q.hand[0]) - e)
-                Metric.RAISE -> angle(e - s, V(0.0, -1.0, 0.0))
-                else -> angle(e - s, v(q.hip[0]) - s)
-            }
+            val q = m.pose(p)
+            val x = q.angles(setOf(ex.repMetric), ex.sideView).getValue(ex.repMetric)
             (x - ex.repFrom) / (ex.repTo - ex.repFrom) >= share
         }
     }
 
     /** Plays the figure's own movement into the coach at about 11 frames a second. */
     private fun run(ex: Exercise, reps: Int, low: Double = 0.0, high: Double = 1.0, lean: Double = 0.0, tail: Long = 0): Live {
-        val coach = Coach(ex); val m = Motion.of(ex.animation); var t = 0L; var live = Live()
+        val coach = Coach(ex); val m = Motion.of(ex); var t = 0L; var live = Live()
         fun feed(p: Double, l: Double) { live = coach.frame(t, body(m.pose(p, l))); t += 90 }
         repeat(10) { feed(0.0, 0.0) }
         repeat(reps) { r -> for (i in 0..33) {
@@ -49,27 +45,33 @@ class CoachTest {
         return live
     }
 
-    @Test fun everyFileHasItsOwnAnimation() = all.forEach { assertTrue(it.id, it.animation in Motion.names) }
+    /** Checks every exercise and reports all that fail, not just the first. */
+    private fun each(list: List<Exercise>, check: (Exercise) -> Unit) {
+        val bad = list.mapNotNull { ex -> try { check(ex); null } catch (e: Throwable) { "${ex.id}: ${e.message?.take(220)}" } }
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
+    }
 
-    @Test fun goodRepsAreCountedAndNotFlagged() = all.forEach {
+    @Test fun everyFileHasItsOwnAnimation() = all.forEach { assertTrue(it.id, it.poses != null || it.animation in Motion.names); assertTrue(it.id, it.group in GROUPS && it.equipment.isNotEmpty() && it.steps.size >= 3) }
+
+    @Test fun goodRepsAreCountedAndNotFlagged() = each(all) {
         val r = run(it, 5).reps
         assertEquals(it.id, 5, r.size)
         assertTrue("${it.id}: ${r.flatMap { x -> x.faults }}", r.all { x -> x.good })
     }
 
-    @Test fun halfPullsAreFlagged() = all.forEach {
+    @Test fun halfPullsAreFlagged() = each(all) {
         val r = run(it, 4, high = at(it, 0.65)).reps
         assertEquals(it.id, 4, r.size)
         assertTrue(it.id, r.all { x -> x.faults.any { f -> f.kind == Kind.SHORT_PULL } })
     }
 
-    @Test fun halfReturnsAreFlagged() = all.filter { e -> e.rules.any { it.kind == Kind.SHORT_RETURN } }.forEach {
+    @Test fun halfReturnsAreFlagged() = each(all.filter { e -> e.rules.any { it.kind == Kind.SHORT_RETURN } }) {
         val r = run(it, 4, low = at(it, 0.38)).reps
         assertEquals(it.id, 4, r.size)
         assertEquals(it.id, 3, r.count { x -> x.faults.any { f -> f.kind == Kind.SHORT_RETURN } })
     }
 
-    @Test fun swingingTheBackIsFlagged() = all.filter { e -> e.rules.any { it.part == Part.BACK && it.moves } }.forEach {
+    @Test fun swingingTheBackIsFlagged() = each(all.filter { e -> e.rules.any { it.part == Part.BACK && it.moves } }) {
         val r = run(it, 3, lean = -40.0).reps
         assertTrue("${it.id} $r", r.isNotEmpty() && r.all { x -> x.faults.any { f -> f.part == Part.BACK } })
     }
@@ -88,10 +90,10 @@ class CoachTest {
 
     @Test fun eachSideIsCountedOnItsOwn() {
         val ex = all.first { it.id == "one-arm-dumbbell-row" }
-        assertTrue(ex.eachSide); assertEquals(1, all.count { it.eachSide })
+        assertTrue(ex.eachSide); assertEquals(7, all.count { it.eachSide })
         // The figure pulls with its right arm while the left one rests on the bench.
         fun reps(side: Side): Int {
-            val coach = Coach(ex, side); val m = Motion.of(ex.animation); var t = 0L; var live = Live()
+            val coach = Coach(ex, side); val m = Motion.of(ex); var t = 0L; var live = Live()
             for (i in 0..120) { live = coach.frame(t, body(m.pose(if (i < 10) 0.0 else (1 - cos(2 * PI * (i - 10) / 33)) / 2))); t += 90 }
             return live.reps.size
         }
@@ -122,9 +124,42 @@ class CoachTest {
         up.forEach { assertEquals(.45, it.size, .06); assertEquals(q.hand[0].z, it.x + it.size / 2, .02); assertEquals(-q.hand[0].y, it.y + it.size / 2, .02) }
     }
 
+    /** Someone doing [other] while the app expects [ex]. */
+    private fun wrong(ex: Exercise, other: Exercise): Live {
+        val c = Coach(ex, if (ex.eachSide) Side.RIGHT else null); val m = Motion.of(other); var live = Live()
+        for (i in 0..180) live = c.frame(i * 90L, body(m.pose(if (i < 10) 0.0 else (1 - cos(2 * PI * (i - 10) / 33)) / 2)))
+        return live
+    }
+
+    @Test fun anotherExerciseIsNotAGoodRep() {
+        val pairs = all.flatMap { a -> all.filter { it.group != a.group }.map { a to it } }
+        val seen = pairs.map { (a, b) -> Triple(a.id, b.id, wrong(a, b).reps) }
+        val fooled = seen.filter { (_, _, r) -> r.any { it.good } }
+        println("WRONG ${pairs.size} pairs, ${seen.count { it.third.isNotEmpty() }} counted something, ${fooled.size} fooled: ${fooled.joinToString { (a, b) -> "$a<$b" }}")
+        assertTrue("${fooled.size} of ${pairs.size}", fooled.size < pairs.size * .06)
+        val pushUp = wrong(all.first { it.id == "push-up" }, all.first { it.id == "dumbbell-bicep-curl" })
+        assertTrue(pushUp.reps.isNotEmpty() && pushUp.reps.all { it.faults.single().cue == "That doesn't look like a Push-Up" })
+    }
+
+    @Test fun nonsenseIsNotAGoodRep() {
+        // Every joint wanders on its own, as if someone were just messing about.
+        val r = java.util.Random(7); var good = 0; var total = 0
+        for (ex in all) for (round in 0..3) {
+            val f = List(12) { .15 + r.nextDouble() * .5 to r.nextDouble() * 6.3 }; val c = Coach(ex, if (ex.eachSide) Side.RIGHT else null); var live = Live()
+            for (i in 0..500) {
+                fun w(k: Int, size: Double) = size * kotlin.math.sin(2 * PI * f[k].first * i * .09 + f[k].second)
+                val k = Key(V(w(0, .1), .75 + w(1, .2), w(2, .15)), w(3, 45.0), V(.25 + w(4, .3), 1.2 + w(5, .5), w(6, .5)), V(.4, w(7, 1.0), w(8, 1.0)), V(.15, .06 + abs(w(9, .25)), w(10, .35)))
+                live = c.frame(i * 90L, body(Motion(k, k, Prop.NONE).pose(0.0)))
+            }
+            good += live.reps.count { it.good }; total += live.reps.size
+        }
+        println("NONSENSE ${all.size * 3} minutes, $total movements counted, $good called good")
+        assertTrue("$good good reps", good < total * .1)
+    }
+
     /** Plays reps of a known movement, as [run] does, but hands the frames to [use]. */
     private fun play(ex: Exercise, reps: Int, high: Double = 1.0, lean: Double = 0.0, shake: Double = 0.0, use: (Long, Body) -> Unit) {
-        val m = Motion.of(ex.animation); var t = 0L; val noise = java.util.Random(3)
+        val m = Motion.of(ex); var t = 0L; val noise = java.util.Random(3)
         fun feed(p: Double, l: Double) {
             val b = body(m.pose(p, l)); fun jog(v: V) = V(v.x + noise.nextGaussian() * shake, v.y + noise.nextGaussian() * shake, v.z + noise.nextGaussian() * shake)
             use(t, if (shake == 0.0) b else Body(b.flat.map { jog(it) }, b.world.map { jog(it) }, b.visibility)); t += 90
@@ -134,7 +169,7 @@ class CoachTest {
         repeat(6) { feed(0.0, 0.0) }
     }
 
-    @Test fun anExerciseCanBeLearntFromFiveReps() = all.forEach { ex ->
+    @Test fun anExerciseCanBeLearntFromFiveReps() = all.filter { it.poses == null }.forEach { ex ->
         for (shake in listOf(0.0, 0.006)) {
             val learner = Learner(ex.sideView); play(ex, 5, shake = shake) { t, b -> learner.frame(t, b) }
             assertEquals("${ex.id} $shake", 5, learner.reps())
@@ -169,4 +204,6 @@ class CoachTest {
         assertEquals(3, plan.items.first().options.size)
         assertTrue(plan.items.flatMap { it.options }.all { id -> all.any { it.id == id } })
     }
+
+    private companion object { val GROUPS = listOf("legs", "chest", "back", "shoulders", "arms", "core") }
 }

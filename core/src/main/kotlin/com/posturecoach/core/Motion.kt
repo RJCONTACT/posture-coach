@@ -32,6 +32,11 @@ class Key(val hip: V, val lean: Double, val hand: V, val hint: V, val foot: V) {
 class Motion(
     val a: Key, val b: Key, val prop: Prop, val yaw: Double = 50.0,
     val arc: V = V(0.0, 0.0, 0.0), val cable: V? = null, val seat: Double? = null, val support: V? = null, val fixedBar: Boolean = false,
+    /** A flat pad to lie, step or lean on: height, back end and front end. */
+    val bench: List<Double>? = null,
+    /** Where the second foot starts and ends, for lunges and other one-leg movements. */
+    val otherFoot: Pair<V, V>? = null,
+    val footArc: V = V(0.0, 0.0, 0.0),
 ) {
     fun pose(p: Double, extraLean: Double = 0.0): Pose {
         fun mix(u: V, v: V) = u + (v - u) * p
@@ -43,14 +48,14 @@ class Motion(
         val lean0 = radians(a.lean + (b.lean - a.lean) * p)
         val hand = mix(a.hand, b.hand) + arc * sin(PI * p) + (up - V(0.0, cos(lean0), sin(lean0))) * 0.50
         val hint = mix(a.hint, b.hint)
-        val foot = mix(a.foot, b.foot)
+        val foot = mix(a.foot, b.foot) + footArc * sin(PI * p)
         val shoulders = SIDES.map { chest + V(0.19 * it, 0.0, 0.0) }
         val hips = SIDES.map { pelvis + V(0.10 * it, 0.0, 0.0) }
         val arms = SIDES.mapIndexed { i, s ->
             val target = if (i == 1 && support != null) support else V(hand.x * s, hand.y, hand.z)
             bend(shoulders[i], target, 0.30, 0.27, V(hint.x * s, hint.y, hint.z))
         }
-        val legs = SIDES.mapIndexed { i, s -> bend(hips[i], V(foot.x * s, foot.y, foot.z), 0.43, 0.43, V(0.1 * s, 0.3, 1.0)) }
+        val legs = SIDES.mapIndexed { i, s -> if (i == 1 && otherFoot != null) mix(otherFoot.first, otherFoot.second).let { bend(hips[i], V(it.x * s, it.y, it.z), 0.43, 0.43, V(0.1 * s, -1.0, 1.0)) } else bend(hips[i], V(foot.x * s, foot.y, foot.z), 0.43, 0.43, V(0.1 * s, 0.3, 1.0)) }
         return Pose(
             chest + up * 0.25, chest, pelvis, shoulders, arms.map { it.first }, arms.map { it.second },
             hips, legs.map { it.first }, legs.map { it.second },
@@ -131,7 +136,14 @@ class Motion(
             },
         )
         val names get() = all.keys
-        fun of(ex: Exercise): Motion = ex.poses?.let { (a, b) -> Motion(a, b, Prop.NONE, if (ex.sideView) 55.0 else 25.0) } ?: of(ex.animation)
+        fun of(ex: Exercise): Motion = ex.poses?.let { (a, b) ->
+            fun v(k: String, from: Int = 0) = ex.extras[k]?.drop(from)?.takeIf { it.size >= 3 }?.let { V(it[0], it[1], it[2]) }
+            Motion(
+                a, b, ex.prop, ex.extras["Turn"]?.first() ?: if (ex.sideView) 55.0 else 25.0, v("Arc") ?: V(0.0, 0.0, 0.0), v("Cable"), ex.extras["Seat"]?.first(),
+                bench = ex.extras["Bench"]?.takeIf { it.size == 3 }, otherFoot = v("Other foot")?.let { s -> v("Other foot", 3)?.let { e -> s to e } },
+                footArc = v("Foot arc") ?: V(0.0, 0.0, 0.0),
+            )
+        } ?: of(ex.animation)
         fun of(name: String): Motion = all[name] ?: all.getValue("curl")
     }
 }

@@ -1,4 +1,6 @@
 # Lat Pulldown
+Group: back
+Equipment: cable
 Works: back, arms
 Camera: front, with the phone a little to one side
 Animation: pulldown

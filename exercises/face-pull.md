@@ -1,4 +1,6 @@
 # Face Pull
+Group: shoulders
+Equipment: cable
 Works: shoulders, back
 Camera: front, with the phone a little to one side
 Animation: face pull

@@ -1,4 +1,6 @@
 # Bent-Over Row
+Group: back
+Equipment: barbell
 Works: back, arms
 Camera: side
 Animation: bent-over row

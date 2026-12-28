@@ -13,6 +13,8 @@ class WebExercise(val id: String, text: String) {
     val camera = ex.camera
     val sideView = ex.sideView
     val eachSide = ex.eachSide
+    val group = ex.group
+    val equipment = ex.equipment
     val rep = "${ex.repMetric.label} ${ex.repFrom.toInt()}° to ${ex.repTo.toInt()}°"
     val works = ex.works.map { it.name }.toTypedArray()
 }
@@ -70,6 +72,8 @@ class WebMotion(exercise: WebExercise) {
     val prop = m.prop.name
     val seat = m.seat
     val support = m.support?.let { arrayOf(it.x, it.y, it.z) }
+    /** Height, back end and front end of a flat pad. */
+    val bench = m.bench?.toTypedArray()
     val cable = m.cable?.let { arrayOf(it.x, it.y, it.z) }
     fun pose(p: Double, lean: Double): Array<Array<Double>> = m.pose(p, lean).let { q ->
         (listOf(q.head, q.chest, q.pelvis) + q.shoulder + q.elbow + q.hand + q.hip + q.knee + q.foot).map { arrayOf(it.x, it.y, it.z) }.toTypedArray()

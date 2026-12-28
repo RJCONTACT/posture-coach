@@ -130,6 +130,7 @@ class Learner(private val sideView: Boolean) {
             faults.forEach { f -> when (f.kind) {
                 Kind.SHORT_PULL -> to -= travel * .04
                 Kind.SHORT_RETURN -> back = false
+                Kind.OTHER -> Unit
                 Kind.CHECK -> checks.firstOrNull { it.cue == f.cue }?.let { it.limit += 6; if (it.limit > 50 && "moves" in it.what) checks -= it }
             } }
             if (faults.isEmpty()) to -= travel * .04

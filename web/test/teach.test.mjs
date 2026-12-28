@@ -1,6 +1,6 @@
 // Run after web/build.mjs: node --test web/test/teach.test.mjs
 import test from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
-import { WebBody, WebCoach, WebExercise, WebMotion } from "../dist/algorithm/algorithm.mjs"; import { Teach, checks, cleanName, without } from "../dist/teach.js";
+import { WebBody, WebCoach, WebExercise, WebMotion } from "../dist/algorithm/algorithm.mjs"; import { CATEGORIES, Teach, bodyPart, checks, cleanName, without } from "../dist/teach.js";
 const load = id => new WebExercise(id, readFileSync(new URL(`../dist/data/exercises/${id}.md`, import.meta.url), "utf8"));
 const curl = load("dumbbell-bicep-curl"), wave = i => (1 - Math.cos(2 * Math.PI * i / 33)) / 2;
 function body(ex, p, lean = 0) {
@@ -31,3 +31,7 @@ test("a check that was switched off no longer complains", () => {
 });
 test("too few reps gives advice, not an exercise", () => { const w = lesson(); w.start(); w.reps(2); w.palm(); assert.ok(w.result.problem); assert.equal(w.result.text ?? null, null); });
 test("names cannot break the exercise file", () => { assert.equal(cleanName("  # My | squat\n## Rep  "), "My squat Rep"); assert.equal(cleanName("x".repeat(99)).length, 40); assert.equal(cleanName("|#"), ""); });
+test("categories are found under the right body part", () => {
+  for (const [c, part] of [["Upper chest", "chest"], ["lower CHEST", "chest"], ["Legs", "legs"], ["Glutes", "legs"], ["Triceps", "arms"], ["Forearms", "arms"], ["Lower back", "back"], ["Rear delts", "shoulders"], ["Abs", "core"], ["Full body", null], ["Cardio", null], ["Yoga", null]]) assert.equal(bodyPart(c), part, c);
+  assert.equal(new Set(CATEGORIES).size, CATEGORIES.length);
+});

@@ -59,6 +59,15 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
     private var idle = 0L
     private var leftSide = true
 
+    // Which angles tell this exercise from another one, and what the figure shows for them at the start and end of a rep.
+    // Wide limits: this is to spot a different movement, not to judge form.
+    // Arms are hard to read on someone lying down, so there only the lying down itself counts.
+    private val lying = Motion.of(ex).pose(0.0).angles(setOf(Metric.LEAN), ex.sideView).getValue(Metric.LEAN) > 70
+    private val telling = when (ex.group) { "" -> emptySet(); "legs", "core" -> setOf(Metric.LEAN, Metric.HIP, Metric.KNEE); else -> if (lying) setOf(Metric.LEAN) else setOf(Metric.LEAN, Metric.ELBOW, Metric.RAISE) } - ex.repMetric
+    private val looks = if (telling.isEmpty()) emptyList() else Motion.of(ex).let { m -> listOf(0.0, 1.0).map { p -> m.pose(p).angles(telling, ex.sideView) } }
+    private var atPeak = mapOf<Metric, Double>()
+    private val odd = Rule(Part.HEAD, "That doesn't look like ${if (ex.name.first() in "AEIOU") "an" else "a"} ${ex.name}", Kind.OTHER)
+
     private val metrics = (ex.rules.mapNotNull { it.metric } + ex.repMetric).toSet()
 
     fun frame(t: Long, body: Body?): Live {
@@ -69,6 +78,7 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
             if (t - lastSeen > 1500) { state = State.WAIT; restSince = -1; smooth.clear(); torso = null; since.clear(); repFaults.clear() }
         } else {
             lastSeen = t
+            smooth.keys.retainAll(values.keys)
             values.forEach { (m, v) -> smooth[m] = smooth[m]?.let { it + 0.6 * (v - it) } ?: v }
             step(t)
         }
@@ -89,7 +99,7 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
                 if (p > START) begin(t, p)
             }
             State.MOVING -> {
-                if (p >= peak) { peak = p; valley = p }
+                if (p >= peak) { peak = p; valley = p; atPeak = smooth.toMap() }
                 valley = min(valley, p)
                 check(t, p)
                 if (p < REST) { finish(t, null); state = State.REST; restLow = 1.0 }
@@ -101,7 +111,7 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
     }
 
     private fun begin(t: Long, p: Double) {
-        state = State.MOVING; repStart = t; peak = p; valley = p; repFaults.clear(); since.clear(); idle = 0
+        state = State.MOVING; repStart = t; peak = p; valley = p; atPeak = smooth.toMap(); repFaults.clear(); since.clear(); idle = 0
         if (baseline.isEmpty()) remember()
     }
 
@@ -123,6 +133,9 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
     private fun finish(t: Long, short: Kind?) {
         idle = 0
         if (t - repStart < 600) return
+        // A half rep is already wrong, so only its start says anything about which exercise it is.
+        val strange = looks.withIndex().any { (i, look) -> (i == 0 || peak >= FULL) && (if (i == 0) baseline else atPeak).any { (m, v) -> look[m]?.let { abs(it - v) > STRANGE } == true } }
+        if (strange) { repFaults.clear(); repFaults += odd; show(odd, t); reps += RepResult(listOf(odd)); return }
         val kind = short ?: if (peak < FULL) Kind.SHORT_PULL else null
         if (kind != null) (ex.rules.firstOrNull { it.kind == kind }
             ?: if (kind == Kind.SHORT_PULL) Rule(Part.ARMS, "Use the full movement", kind) else null
@@ -145,7 +158,8 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
         if (hidden.isNotEmpty()) return null to hidden.map { NAMES.getValue(it) }.distinct().joinToString(" and ")
         val lean = sides.map { (pts[11 + it] - pts[23 + it]).unit() }.reduce { a, b -> a + b }.unit()
         if (Metric.LEAN in metrics) torso = torso?.let { it + (lean - it) * 0.6 } ?: lean
-        return metrics.associateWith { m ->
+        val clear = telling.filter { m -> points(m).all { n -> sides.all { b.visibility[n + it] >= 0.5 } } }
+        return (metrics + clear).associateWith { m ->
             val each = sides.map { value(if (m == Metric.ARM_GAP) Metric.RAISE else m, pts, it) }
             if (m == Metric.ARM_GAP) abs(each.first() - each.last()) else each.average()
         } to null
@@ -155,9 +169,19 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
         private const val REST = 0.2
         private const val START = 0.35
         private const val FULL = 0.85
+        private const val STRANGE = 55.0
         const val IDLE_MS = 10_000L
         private val NAMES = mapOf(11 to "shoulders", 13 to "elbows", 15 to "hands", 23 to "hips", 25 to "knees", 27 to "feet")
     }
+}
+
+/** The angles a camera would read from this pose, on the figure's working side. */
+internal fun Pose.angles(which: Set<Metric>, sideView: Boolean): Map<Metric, Double> {
+    val pts = MutableList(33) { V(0.0, 0.0, 0.0) }
+    listOf(shoulder, elbow, hand, hip, knee, foot).zip(listOf(11, 13, 15, 23, 25, 27)).forEach { (pair, i) ->
+        for (s in 0..1) pts[i + s] = pair[s].let { if (sideView) V(it.z, -it.y, 0.0) else V(it.x, -it.y, -it.z) }
+    }
+    return which.associateWith { value(it, pts, 0) }
 }
 
 /** The body points an angle needs, for the left side; the right side is one higher. */

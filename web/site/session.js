@@ -12,13 +12,15 @@ export class Session {
     Object.assign(this, { plan, exercises, store, now, changed, sound: true });
     this.say = s => { if (this.sound) say(s); };
     this.chosen = plan.items.map(i => i.options[0]); this.saved = store.load(); this.results = [];
+    this.picked = null;   // one exercise chosen from the library, done on its own
+    this.restSeconds = REST;
     this.own = [];   // exercises people taught, each { id, text, item }
     this.screen = "home"; this.index = 0; this.set = 1; this.side = null; this.live = nobody; this.phase = "waiting"; this.error = null; this.restLeft = 0; this.startsIn = 0; this.holding = false;
   }
   /** The planned workout, then people's own exercises, which are done one at a time. */
-  get items() { return [...this.plan.items, ...this.own.map(o => o.item)]; }
+  get items() { return [...this.plan.items, ...this.own.map(o => o.item), ...(this.picked ? [this.picked] : [])]; }
   get item() { return this.items[this.index]; }
-  idAt(i) { return this.chosen[i] ?? this.own[i - this.plan.items.length]?.id; }
+  idAt(i) { return this.chosen[i] ?? this.items[i]?.options[0]; }
   get exercise() { return this.exercises[this.idAt(this.index)]; }
   /** One day is one session. These are the sets from the last earlier day with this exercise. */
   get lastTime() {
@@ -30,6 +32,7 @@ export class Session {
   go(screen) { this.screen = screen; this.changed(); }
   swap(i) { const o = this.plan.items[i].options; this.chosen[i] = o[(o.indexOf(this.chosen[i]) + 1) % o.length]; this.changed(); }
   open(i) { clearInterval(this.timer); this.index = i; this.set = 1; this.side = this.exercise.eachSide ? "left" : null; this.error = null; this.go("ready"); }
+  pick(id, sets = 3, reps = "10") { this.results = []; this.picked = { options: [id], sets, reps, weight: "" }; this.open(this.items.length - 1); }
   startWorkout() { this.results = []; this.open(0); }
   home() { clearInterval(this.timer); if (this.coach) this.keep(); this.coach = null; this.go("home"); }
   clearHistory() { this.saved = []; this.store.save([]); this.changed(); }
@@ -95,18 +98,25 @@ export class Session {
     if (!r) { this.say("No reps counted"); return this.go("ready"); }
     this.say(`Set done. ${r.reps} reps, ${r.good} good.${r.fix ? ` Next time: ${r.fix}.` : ""}`);
     if (this.side === "left") { this.side = "right"; this.rest(SWITCH); }
-    else if (this.set < this.item.sets) { this.set++; if (this.side) this.side = "left"; this.rest(REST); }
+    else if (this.set < this.item.sets) { this.set++; if (this.side) this.side = "left"; this.rest(this.restSeconds); }
     else if (this.index < this.plan.items.length - 1) this.open(this.index + 1);
     else this.go("done");
   }
   rest(seconds) {
     // Measured against the clock, because browsers slow timers down.
-    const end = this.now() + seconds * 1000; let warned = false;
+    this.restEnd = this.now() + seconds * 1000; let warned = seconds <= 10;
     this.restLeft = this.restTotal = seconds; this.go("rest");
     this.timer = setInterval(() => {
-      this.restLeft = Math.max(0, Math.ceil((end - this.now()) / 1000));
-      if (this.restLeft <= 10 && !warned) { warned = true; this.say("Ten seconds"); }
+      this.restLeft = Math.max(0, Math.ceil((this.restEnd - this.now()) / 1000));
+      if (this.restLeft > 10) warned = false;
+      else if (!warned) { warned = true; this.say("Ten seconds"); }
       if (!this.restLeft) this.startSet(); else this.changed();
     }, 250);
+  }
+  /** Makes this one rest longer or shorter. Taking off more than is left starts the next set. */
+  addRest(seconds) {
+    if (this.screen !== "rest") return;
+    this.restEnd += seconds * 1000; this.restLeft = Math.max(0, Math.ceil((this.restEnd - this.now()) / 1000)); this.restTotal = Math.max(this.restTotal, this.restLeft);
+    if (!this.restLeft) this.startSet(); else this.changed();
   }
 }

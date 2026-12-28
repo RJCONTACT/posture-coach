@@ -1,0 +1,23 @@
+# Dumbbell Squat
+Group: legs
+Equipment: dumbbells
+Works: legs
+Camera: side
+
+1. Stand with feet about shoulder width apart, toes slightly out.
+2. Hold a weight in each hand by your sides.
+3. Sit down between your hips, knees in line with your toes.
+4. Push through your whole foot to stand up.
+
+## Rep
+knee 160 to 100
+
+## Watch for
+- back: lean over 60 | Keep your chest up
+- legs: short pull | Go a little lower
+- legs: short return | Stand all the way up
+
+## Figure
+Start pose: 0 0.91 0 2 0.27 0.87 0.02 0.4 -1 -0.3 0.14 0.06 0
+End pose: 0 0.52 -0.28 35 0.27 0.39 0.01 0.4 -1 -0.3 0.14 0.06 0
+Holding: hammer

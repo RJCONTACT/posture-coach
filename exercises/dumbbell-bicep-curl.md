@@ -1,4 +1,6 @@
 # Dumbbell Bicep Curl
+Group: arms
+Equipment: dumbbells
 Works: arms
 Camera: side
 Animation: curl
