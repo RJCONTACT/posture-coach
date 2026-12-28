@@ -15,7 +15,7 @@ const text = async p => { const r = await fetch(p); if (!r.ok) throw new Error(p
 const desk = matchMedia("(hover: hover) and (pointer: fine)").matches;   // a computer, not a phone
 let teach = null, draft = { name: "", side: true, sets: 3, reps: 10 }, lesson = null, off = new Set(), formError = "";
 let find = { q: "", group: "" };
-let builtIn, routines = { rows: [], active: "" }, routine = null;   // routine is the one being edited
+let android = {}, builtIn, routines = { rows: [], active: "" }, routine = null;   // routine is the one being edited
 let s, camera, motions = {}, drawn = "", showCamera = false, loaded = false, lock = null, started = performance.now();
 const motion = ex => motions[ex.id] ||= new WebMotion(ex);
 const button = (act, label, cls, extra = "") => `<button type="button" class="${cls}" data-act="${act}" ${extra}>${esc(label)}</button>`;
@@ -56,7 +56,8 @@ const screens = {
     <h2 class="day">My exercises</h2>${s.own.map((o, i) => itemRow(o.item, i + s.plan.items.length)).join("")}
     ${button("library", `Browse all ${library().length} exercises`, "pill wide")}
     ${button("new", "Teach a new exercise", "pill wide")}
-    <p class="quiet center">This is a trial version, not medical advice. Your camera picture stays on this device and is never saved.</p>`,
+    <div class="pair links"><a class="pill" href="${android.url}">Android app ${android.version}</a><a class="pill" href="https://github.com/RJCONTACT/posture-coach" target="_blank" rel="noopener">GitHub</a></div>
+    <p class="quiet center">This is a trial version, not medical advice. Your camera picture stays on this device and is never saved. <a href="guide">How it works</a></p>`,
   plan: () => `${back("home", "All routines")}
     <div class="hero row"><div class="grow"><p>Your routine</p><h1>${esc(s.plan.name)}</h1></div>${s.chosen.length ? figure(s.chosen[0], 'data-tint aria-hidden="true"') : ""}</div>
     ${s.plan.items.length ? s.plan.items.map(itemRow).join("") : `<p class="quiet day">The exercises in this routine were deleted. Edit it to add others.</p>`}
@@ -271,7 +272,7 @@ function animate(now) {
 try {
   const list = JSON.parse(await text("data/index.json"));
   const exercises = Object.fromEntries(Object.entries(list.exercises).map(([id, t]) => [id, new WebExercise(id, t)]));
-  builtIn = new WebPlan(await text(`data/plans/${list.plan}.md`));
+  android = list.android; builtIn = new WebPlan(await text(`data/plans/${list.plan}.md`));
   s = new Session(builtIn, exercises, { store, say, changed: () => render() });
   camera = new Camera((t, body, sign) => (s.screen === "teach" ? teach : s).onBody(t, body, sign), m => (s.screen === "teach" ? teach : s).onError(m));
   s.restSeconds = Math.min(600, Math.max(15, Number(localStorage.getItem(REST_KEY)) || s.restSeconds));
