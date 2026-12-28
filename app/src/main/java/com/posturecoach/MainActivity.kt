@@ -146,7 +146,9 @@ private fun Home(m: CoachModel) = Column(Modifier.fillMaxSize()) {
             Pill("History") { m.showHistory() }
         }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Palette.glow).padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(vertical = 24.dp)) { Title(m.plan.name) }
+            Column(Modifier.weight(1f).padding(vertical = 24.dp)) {
+                Text("Your workout", Modifier.padding(bottom = 4.dp), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium); Title(m.plan.name)
+            }
             Still(m.exercises.getValue(m.chosen[0]), Modifier.size(120.dp, 168.dp).padding(vertical = 12.dp), Color.White)
         }
         Spacer(Modifier.height(16.dp))

@@ -99,7 +99,7 @@ class CoachTest {
     }
 
     @Test fun planMatchesTheCalendar() {
-        val plan = Plan.parse(File(root, "plans/tuesday-pull.md").readText())
+        val plan = Plan.parse(File(root, "plans/upper-body-pull.md").readText())
         assertEquals(listOf("lat-pulldown", "seated-cable-row", "face-pull", "dumbbell-bicep-curl", "hammer-curl"), plan.items.map { it.options.first() })
         assertEquals(listOf(4, 4, 3, 3, 3), plan.items.map { it.sets })
         assertEquals(3, plan.items.first().options.size)

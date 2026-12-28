@@ -68,7 +68,7 @@ class ScreensTest {
             fun past(days: Long, set: Int, reps: Int) = SavedSet(LocalDateTime.now().minusDays(days), "Dumbbell Bicep Curl", set, reps, reps, "")
             model.saved.addAll(listOf(past(14, 1, 7), past(7, 1, 11), past(7, 2, 9)))
         }
-        shot("1-plan")
+        ui.onNodeWithText("Upper Body Pull").assertIsDisplayed(); shot("1-plan")
         ui.onNodeWithText("Dumbbell Bicep Curl").performClick(); tick(1500)
         ui.onNodeWithText("Last time: 11, 9 reps").assertIsDisplayed()
         ui.onNodeWithText("Start set").assertIsDisplayed(); shot("2-ready")
