@@ -1,6 +1,7 @@
 // What happens in a workout: which set is next, when counting starts and stops, and what is saved.
 // It mirrors CoachModel.kt in the Android app. Counting itself is the shared algorithm in /core.
 import { WebCoach, WebHold } from "./algorithm/algorithm.mjs";
+import { VERSION } from "./version.js";
 
 export const REST = 75, SWITCH = 20, READY = 8, CUE_GAP = 8000, LIFT_MS = 700, KEEP_MS = 12 * 3600 * 1000;
 const day = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -27,6 +28,7 @@ export class Session {
     Object.assign(this, { plan, exercises, store, now, changed, replace, sound: true, key: "", workout: null });
     this.say = s => { if (this.sound) say(s); };
     this.chosen = plan.items.map(i => i.options[0]); this.saved = store.load();
+    this.weights = store.loadWeights?.() ?? {};   // kilograms by exercise id, used again next time; 0 means the person took it off
     this.restSeconds = REST; this.readySeconds = READY;
     this.own = [];   // exercises people taught, each { id, text, item }
     this.screen = "home"; this.live = nobody; this.phase = "waiting"; this.error = null; this.restLeft = 0; this.restPaused = false; this.startsIn = 0; this.holding = false;
@@ -54,6 +56,20 @@ export class Session {
   /** The lower end of the target, so 10 of "10-12". 0 when there is none. */
   get goal() { return parseInt(this.item.reps, 10) || 0; }
   get lastReps() { return this.lastTime.filter(r => r.set === this.set && r.side === (this.side || "")).pop()?.reps ?? null; }
+
+  /** The weight for the next set of an exercise: what was entered, or else the weight of its newest set. Null when there is none. */
+  weightOf(ex) { return (this.weights[ex.id] ?? this.saved.findLast(r => r.exercise === ex.name)?.weight) || null; }
+  get weight() { return this.weightOf(this.exercise); }
+  /** Sets already saved keep theirs. */
+  set weight(kg) { this.putWeights({ ...this.weights, [this.exercise.id]: kg ?? 0 }); }
+  putWeights(all) { this.weights = all; try { this.store.saveWeights?.(all); } catch { /* it still counts for this visit */ } }
+  /** Puts right, or adds, the weight of sets in History. [changes] is a Map from a saved set to its weight. Throws when it can't be saved. */
+  reweigh(changes) {
+    const next = this.saved.map(r => changes.has(r) ? { ...r, weight: changes.get(r) } : r), old = this.saved; this.store.save(next); this.saved = next;
+    // When the newest set of an exercise was put right, the next one starts from that.
+    const stale = id => { const i = old.findLastIndex(r => r.exercise === this.exercises[id]?.name); return i >= 0 && (old[i].weight ?? null) !== (next[i].weight ?? null); };
+    this.putWeights(Object.fromEntries(Object.entries(this.weights).filter(([id]) => !stale(id))));
+  }
 
   /** Shows another routine. A workout in progress is not touched. */
   use(plan, key = "") { this.plan = plan; this.key = key; this.chosen = this.here ? [...this.here.ids] : plan.items.map(i => i.options[0]); }
@@ -110,18 +126,18 @@ export class Session {
     const spots = ids.map(id => w.spots[w.ids.indexOf(id)] ?? this.first(id));
     Object.assign(w, { name: plan.name, items: plan.items, ids, spots, index: Math.max(0, ids.indexOf(now)), last: null }); this.persist();
   }
-  clearHistory() { this.saved = []; this.store.save([]); this.changed(); }
+  clearHistory() { this.saved = []; this.store.save([]); this.putWeights({}); this.changed(); }
 
   /** Saves the reps of the current set, if there are any, and moves this exercise on to its next side or set. */
-  keepPart(time = this.now()) {
+  keepPart(time = this.now(), why = "left") {
     const reps = this.workout.part, { spot } = this;
     if (!reps.length) return null;
     this.error = null;
     const count = {}; reps.forEach(r => r.cues.forEach(c => { count[c] = (count[c] || 0) + 1; }));
     const fix = Object.keys(count).sort((a, b) => count[b] - count[a])[0] || "", good = reps.filter(r => r.good).length;
-    const result = { exercise: this.exercise.name + (this.side ? `, ${this.side}` : ""), reps: reps.length, good, fix };
+    const result = { exercise: this.exercise.name + (this.side ? `, ${this.side}` : ""), reps: reps.length, good, fix, weight: this.weight };
     this.workout.results.push(result);
-    this.saved.push({ time, exercise: this.exercise.name, set: this.set, reps: reps.length, good, fix, side: this.side || "" });
+    this.saved.push({ time, exercise: this.exercise.name, set: this.set, reps: reps.length, good, fix, side: this.side || "", weight: result.weight, end: why, version: VERSION });
     try { this.store.save(this.saved); } catch { this.error = "This set could not be saved. Your browser may be in private mode."; }
     this.workout.last = { index: this.index, spot: { ...spot }, part: reps };
     if (spot.side === "left") spot.side = "right"; else { spot.set++; if (spot.side) spot.side = "left"; }
@@ -136,7 +152,10 @@ export class Session {
     const { last, workout: w } = this; if (!last) return;
     const row = this.saved.at(-1), { name } = this.exercises[w.ids[last.index]];
     if (row?.exercise === name && row.set === last.spot.set && row.side === (last.spot.side || "")) { this.saved.pop(); try { this.store.save(this.saved); } catch { /* it is still right on this page */ } }
-    w.results.pop(); w.index = last.index; w.spots[w.index] = last.spot; w.part = last.part; w.last = null; this.persist(); this.startSet();
+    const { weight } = w.results.pop(); w.index = last.index; w.spots[w.index] = last.spot; w.part = last.part; w.last = null; this.persist();
+    // The weight for the next set may have been changed since. This set goes on with its own.
+    if (weight) this.weight = weight;
+    this.startSet();
   }
 
   /** Starts a set, or carries on with a paused one. */
@@ -177,7 +196,7 @@ export class Session {
         // Letting go and lifting the hand can look like one more rep.
         const real = this.ends.filter(e => e <= this.palm.since - LIFT_MS).length;
         this.live = { ...nobody, seen: true, reps: this.live.reps.slice(0, real) };
-        return this.finishSet();
+        return this.finishSet("palm");
       }
     }
     const { cue, missing } = this.live, n = this.live.reps.length;
@@ -189,13 +208,17 @@ export class Session {
     if (this.live.seen) this.unseen = 0;
     else if (!this.unseen) this.unseen = t;
     else if (t - this.unseen > 5000) { this.say(missing ? `I can't see your ${missing}. Move back or tilt the camera.` : "I can't see you"); this.unseen = t + 10000; }
-    if (this.live.setDone) this.finishSet(); else this.changed();
+    if (this.live.setDone) this.finishSet(this.live.seen ? "idle" : "away"); else this.changed();
   }
   onError(message) { if (this.screen === "working") { this.error = message; this.say(message); this.changed(); } }
 
-  finishSet() {
+  /**
+   * [why] is saved with the set, in the same words as the Android app: "palm" for the hand sign, "idle" when no more reps came,
+   * "away" when they were out of view, "button" for Finish set, and "left" when they went on to something else or never came back.
+   */
+  finishSet(why = "button") {
     this.hold();
-    const { side } = this, r = this.keepPart();
+    const { side } = this, r = this.keepPart(this.now(), why);
     if (!r) { this.error = "No reps were counted. Check where the camera is, then try again."; this.say("I didn't count any reps."); return this.go("ready"); }
     const next = this.nextIndex, more = !this.finished(this.index), { error } = this;
     this.say(`Set done. ${r.reps} rep${r.reps === 1 ? "" : "s"}.${r.fix ? ` Next time: ${r.fix}.` : ""} ${side === "left" ? "Now your right side." : more ? `Rest for ${this.restSeconds} seconds.` : next != null ? `Next exercise: ${this.exercises[this.workout.ids[next]].name}.` : "Workout done."}`);

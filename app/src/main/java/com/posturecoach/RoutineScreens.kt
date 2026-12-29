@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.posturecoach.core.Exercise
 import com.posturecoach.core.Plan
 import com.posturecoach.core.Side
+import com.posturecoach.core.Weight
 
 private fun count(n: Int) = if (n == 1) "1 exercise" else "$n exercises"
 private fun Exercise.about() = group.replaceFirstChar(Char::uppercase) + " · " + if (equipment == "none") "no equipment" else equipment
@@ -107,8 +108,8 @@ internal fun PlanScreen(m: CoachModel) = Column(Modifier.fillMaxSize()) {
                 Thumb(ex)
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     Text(ex.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    // The planned weight belongs to the planned exercise, not to a swap.
-                    Quiet(if (all) "✓ Done" else if (done > 0) "$done of ${item.sets} sets done" else "${item.sets} sets of ${item.reps}" + if (m.chosen[i] == item.options.first() && item.weight.isNotEmpty()) " · ${item.weight}" else "")
+                    // Their own weight, or else the planned one. That belongs to the planned exercise, not to a swap.
+                    Quiet(if (all) "✓ Done" else if (done > 0) "$done of ${item.sets} sets done" else "${item.sets} sets of ${item.reps}" + (m.weightOf(ex)?.let { " · ${Weight.label(it)}" } ?: if (m.chosen[i] == item.options.first() && item.weight.isNotEmpty()) " · ${item.weight}" else ""))
                 }
                 if (item.options.size > 1 && done == 0 && w?.spots?.get(i)?.side != Side.RIGHT && !(now && w!!.part.isNotEmpty())) Pill("Swap", Modifier.semantics { contentDescription = "Swap ${ex.name}" }) { m.swap(i) }
             }

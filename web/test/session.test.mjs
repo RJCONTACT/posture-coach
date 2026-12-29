@@ -11,8 +11,8 @@ function body(ex, p, lean = 0, flip = false) {
   return new WebBody(pts.flatMap(v => [v[2], -v[1]]), pts.flatMap(v => [v[0], -v[1], -v[2]]), Array(33).fill(1));
 }
 function session() {
-  const w = { rows: [], saved: null, said: [], clock: new Date(2026, 11, 28, 18).getTime(), t: 1000 };
-  w.reload = () => { clearInterval(w.s?.timer); w.s = new Session(plan, exercises, { store: { load: () => structuredClone(w.rows), save: r => { w.rows = structuredClone(r); }, loadWorkout: () => structuredClone(w.saved), saveWorkout: x => { w.saved = structuredClone(x); } }, say: x => w.said.push(x), now: () => w.clock, replace: name => { w.asked = name; return w.answer; } }); w.s.readySeconds = 3; w.s.restore(); };
+  const w = { rows: [], saved: null, weights: {}, said: [], clock: new Date(2026, 11, 28, 18).getTime(), t: 1000 };
+  w.reload = () => { clearInterval(w.s?.timer); w.s = new Session(plan, exercises, { store: { load: () => structuredClone(w.rows), save: r => { w.rows = structuredClone(r); }, loadWorkout: () => structuredClone(w.saved), saveWorkout: x => { w.saved = structuredClone(x); }, loadWeights: () => structuredClone(w.weights), saveWeights: x => { w.weights = structuredClone(x); } }, say: x => w.said.push(x), now: () => w.clock, replace: name => { w.asked = name; return w.answer; } }); w.s.readySeconds = 3; w.s.restore(); };
   w.reload();
   w.feed = (p, sign = null, lean = 0, flip = false) => { w.s.onBody(w.t, body(w.s.exercise, p, lean, flip), sign); w.t += 90; };
   w.sign = (x, flip) => { for (let i = 0; i < 20 && w.s.screen === "working"; i++) w.feed(0, x, 0, flip); };
@@ -121,3 +121,21 @@ test("the countdown, reps and target are spoken, and corrections are not rushed"
   w.s.readySeconds = 3; w.start(); w.reps(4, -40); assert.ok(w.said.filter(x => x === "Don't swing your body").length <= 2); w.s.end(); w.s.home();
 });
 test("a set with no reps says so", () => { const w = session(); w.s.open(3); w.start(); w.sign("OPEN_PALM"); assert.equal(w.s.screen, "ready"); assert.match(w.s.error, /No reps/); assert.equal(w.rows.length, 0); });
+test("weight is saved with each set, and changing it leaves earlier sets alone", () => {
+  const w = session(); w.s.open(3); assert.equal(w.s.weight, null); w.start(); w.reps(1); w.sign("OPEN_PALM"); w.s.weight = 10; w.start(); w.reps(1); w.sign("OPEN_PALM"); w.s.weight = 12.5; w.start(); w.reps(1); w.s.finishSet();
+  assert.deepEqual(w.rows.map(r => r.weight), [null, 10, 12.5]); assert.deepEqual(w.saved.results.map(r => r.weight), [null, 10, 12.5]); assert.equal(w.s.weight, null, "another exercise has its own"); w.s.home();
+  w.reload(); w.s.open(3); assert.equal(w.s.weight, 12.5, "kept for next time"); w.s.home();
+});
+test("why a set ended and which version counted it are saved", () => {
+  const w = session(); w.s.open(3); w.start(); w.reps(1); w.sign("OPEN_PALM"); w.start(); w.reps(1); w.s.finishSet(); w.start(); w.reps(1); for (let i = 0; i < 130 && w.s.screen === "working"; i++) w.feed(0);
+  w.s.open(3); w.start(); w.reps(1); w.s.home(); w.s.end(); assert.deepEqual(w.rows.map(r => r.end), ["palm", "button", "idle", "left"]); assert.ok(w.rows.every(r => /^\d{4}-\d\d-\d\d\.\w+$/.test(r.version))); w.s.home();
+});
+test("a set carried on keeps its own weight", () => {
+  const w = session(); w.s.open(3); w.s.weight = 10; w.start(); w.reps(1); w.sign("OPEN_PALM"); w.s.weight = 12; w.s.reopen(); assert.equal(w.s.weight, 10); w.s.finishSet(); assert.deepEqual(w.rows.map(r => r.weight), [10]); w.s.home();
+});
+test("weights can be added to sets saved before, and next time starts from them", () => {
+  const w = session(), old = { time: w.clock - 9e8, exercise: "Dumbbell Bicep Curl", set: 1, reps: 9, good: 9, fix: "", side: "" }; w.rows = [old, { ...old, set: 2 }]; w.reload(); w.s.open(3); assert.equal(w.s.weight, null); assert.equal(w.s.lastTime.length, 2);
+  w.s.weight = 8; w.s.reweigh(new Map([[w.s.saved[1], 11]])); assert.deepEqual(w.rows, [old, { ...old, set: 2, weight: 11 }]); assert.equal(w.s.weight, 11);
+  w.s.weight = 12; w.s.reweigh(new Map([[w.s.saved[0], 9]])); assert.equal(w.s.weight, 12, "an older set changes nothing for the next one");
+  w.s.weight = null; assert.equal(w.s.weight, null, "taking it off is remembered"); w.s.clearHistory(); assert.deepEqual(w.s.weights, {}); w.s.home();
+});

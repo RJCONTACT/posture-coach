@@ -36,7 +36,7 @@ class WorkoutTest {
 
     @Test fun savedAndReadBack() {
         val rule = all.getValue("barbell-curl").rules.first()
-        val w = start().kept(SetResult("Barbell Curl", 8, 7, "Say \"so\"\t")).copy(part = listOf(RepResult(emptyList()), RepResult(listOf(rule))), at = 5)
+        val w = start().kept(SetResult("Barbell Curl", 8, 7, "Say \"so\"\t", 22.5)).copy(part = listOf(RepResult(emptyList()), RepResult(listOf(rule))), at = 5)
         assertEquals(w, Workout.read(w.write(), all)); val alone = w.copy(routine = null); assertEquals(alone, Workout.read(alone.write(), all))
         assertEquals(null, Workout.read(null, all)); assertEquals(null, Workout.read("oops", all)); assertEquals(null, Workout.read("{}", all))
         assertEquals("an exercise is gone", null, Workout.read(w.write(), all - "push-up"))

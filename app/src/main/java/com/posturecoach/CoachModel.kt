@@ -15,11 +15,13 @@ import com.posturecoach.core.*
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.util.UUID
 
@@ -72,6 +74,27 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     /** Seconds between the thumbs up and the first rep, to pick up the weight. Kept on the phone. */
     var readySeconds by mutableIntStateOf(settings.getInt("ready", READY_SECONDS)); private set
     fun changeReady(seconds: Int) { readySeconds = (readySeconds + seconds).coerceIn(3, 20); settings.edit().putInt("ready", readySeconds).apply() }
+
+    /** What people lift, by exercise, in kilograms. Kept on the phone and used again next time. 0 means they took it off. */
+    private var weights by mutableStateOf(runCatching { JSONObject(settings.getString("weights", null)!!).let { o -> o.keys().asSequence().associateWith { o.getDouble(it) } } }.getOrDefault(emptyMap()))
+    private fun putWeights(new: Map<String, Double>) { weights = new; settings.edit().putString("weights", JSONObject(new).toString()).apply() }
+    /** The weight for the next set of this exercise: what was entered, or else the weight of its newest set. */
+    fun weightOf(ex: Exercise): Double? = (weights[ex.id] ?: saved.lastOrNull { it.exercise == ex.name }?.weight)?.takeIf { it > 0 }
+    /** The weight for the exercise being done. Sets already saved keep theirs. */
+    var weight: Double?
+        get() = weightOf(exercise)
+        set(kg) = putWeights(weights + (exercise.id to (kg ?: 0.0)))
+    /** Puts right, or adds, the weight of sets in History. */
+    fun reweigh(new: Map<SavedSet, Double?>) {
+        val rows = new.map { (row, kg) -> row.copy(weight = kg) }
+        if (runCatching { history.reweigh(rows) }.isFailure) { historyError = "This could not be saved. Check your phone's free storage."; return }
+        historyError = null
+        val newest = new.filter { (row, kg) -> row.weight != kg && row == saved.lastOrNull { it.exercise == row.exercise } }.keys.map { it.exercise }
+        new.keys.zip(rows).forEach { (old, row) -> saved.indexOf(old).let { if (it >= 0) saved[it] = row } }
+        // When the newest set of an exercise was put right, the next one starts from that.
+        putWeights(weights.filterKeys { exercises[it]?.name !in newest })
+    }
+    var historyError by mutableStateOf<String?>(null); private set
 
     /** The lower end of the target, so 10 of "10-12". 0 when there is none. */
     val goal get() = Regex("\\d+").find(item.reps)?.value?.toInt() ?: 0
@@ -234,17 +257,17 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         else -> home()
     }
 
-    fun showHistory() { screen = Screen.HISTORY }
-    fun clearHistory() { history.clear(); saved.clear() }
+    fun showHistory() { historyError = null; screen = Screen.HISTORY }
+    fun clearHistory() { history.clear(); saved.clear(); putWeights(emptyMap()) }
 
     /** Saves the reps of the current set in History, if there are any, and moves the exercise on to its next side or set. */
-    private fun keepSet(time: LocalDateTime = LocalDateTime.now()): SetResult? {
+    private fun keepSet(time: LocalDateTime = LocalDateTime.now(), why: String = End.LEFT): SetResult? {
         val w = workout ?: return null; val reps = w.part
         if (reps.isEmpty()) return null
         error = null
         val fix = reps.flatMap { it.faults }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key?.cue.orEmpty()
-        val result = SetResult(exercise.name + (side?.let { ", ${it.label}" } ?: ""), reps.size, reps.count { it.good }, fix)
-        val row = SavedSet(time, exercise.name, set, result.reps, result.good, fix, side?.label.orEmpty())
+        val result = SetResult(exercise.name + (side?.let { ", ${it.label}" } ?: ""), reps.size, reps.count { it.good }, fix, weight)
+        val row = SavedSet(time.truncatedTo(ChronoUnit.SECONDS), exercise.name, set, result.reps, result.good, fix, side?.label.orEmpty(), result.weight, why, BuildConfig.VERSION_NAME)
         saved += row
         runCatching { history.add(row) }.onFailure { error = "This set could not be saved. Check your phone's free storage." }
         put(w.kept(result))
@@ -262,7 +285,10 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         val w = workout ?: return; val l = last ?: return
         val row = saved.lastOrNull()
         if (row != null && row.exercise == nameOf(l) && row.set == l.spot.set && row.side == l.spot.side?.label.orEmpty()) { saved.removeAt(saved.lastIndex); runCatching { history.dropLast() } }
-        put(w.reopened()); startSet()
+        put(w.reopened())
+        // The weight for the next set may have been changed since. This set goes on with its own.
+        w.results.last().weight?.let { weight = it }
+        startSet()
     }
     fun nameOf(l: Finished) = exercises.getValue(workout!!.chosen[l.index]).name
 
@@ -305,7 +331,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
             if (stop) {
                 // Letting go and lifting the hand can look like one more rep.
                 live = live.copy(reps = live.reps.take(repEnds.count { it <= palm.since - LIFT_MS }))
-                finishSet(); return
+                finishSet(End.PALM); return
             }
         }
         // Counting aloud shows from a distance that reps are being seen. A correction is not talked over.
@@ -317,7 +343,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         if (live.seen) unseenSince = 0
         else if (unseenSince == 0L) unseenSince = t
         else if (t - unseenSince > 5000) { say(live.missing?.let { "I can't see your $it. Move back or tilt the phone." } ?: "I can't see you"); unseenSince = t + 10_000 }
-        if (live.setDone) finishSet()
+        if (live.setDone) finishSet(if (live.seen) End.IDLE else End.AWAY)
     }
 
     fun toggleCamera() { cameraShown = !cameraShown; picture = null }
@@ -326,9 +352,10 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
 
     fun onError(message: String) { if (screen == Screen.WORKING) { error = message; say(message) } }
 
-    fun finishSet() {
+    /** [why] is one of the words in [End]. */
+    fun finishSet(why: String = End.BUTTON) {
         hold()
-        val was = side; val result = keepSet()
+        val was = side; val result = keepSet(why = why)
         if (result == null) { error = "No reps were counted. Check where the phone is, then try again."; say("I didn't count any reps."); screen = Screen.READY; return }
         val w = workout!!; val next = w.next
         say("Set done. ${reps(result.reps)}." + (if (result.fix.isEmpty()) "" else " Next time: ${result.fix}.") + when {

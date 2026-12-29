@@ -27,11 +27,12 @@ Needs Android 9 or later on a 64-bit ARM phone, such as a Google Pixel.
 - Leave a workout whenever you like. **Continue** on the home screen takes you back to the same set, even after closing the app, for up to 12 hours.
 - Tap **New routine** to make your own day, such as Leg day, from 69 exercises. Or browse the list and do a single exercise.
 - Exercises outside Upper Body Pull are new and less tested. If a count looks wrong, trust your own.
+- Enter the weight you lift on the exercise screen or during a rest. It is kept for next time and saved with each set. With a dumbbell in each hand, enter the weight of one. You can add or correct weights under History.
 - Every set is saved under History. During a set you see your target, the reps done, and what you did last time.
 - Tap **Show camera** to lay your live video over the figure. This uses more battery.
 
 ## Privacy
-Body tracking runs on the phone. The app has no internet permission, so it cannot upload anything, and it never saves pictures or video. It saves only your routines and set history (date, exercise, reps, good reps and what to work on), on your phone. You can delete both in the app.
+Body tracking runs on the phone. The app has no internet permission, so it cannot upload anything, and it never saves pictures or video. It saves only your routines and set history (date, exercise, reps, good reps, weight, what to work on, why the set ended and the app version), on your phone. You can delete both in the app.
 
 The website keeps your camera picture, routines and history on your device too. It counts visits with Cloudflare Web Analytics, without cookies.
 

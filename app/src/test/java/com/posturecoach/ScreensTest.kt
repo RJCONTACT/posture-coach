@@ -50,8 +50,7 @@ class ScreensTest {
         for (i in 0..100) { tick(20); if (model.error != null) break; Thread.sleep(50) }
         ui.runOnUiThread { model.error = null }
     }
-    private fun shot(name: String) {
-        val view = ui.activity.window.decorView
+    private fun shot(name: String, view: android.view.View = ui.activity.window.decorView) {
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         ui.runOnUiThread { view.draw(Canvas(bitmap)) }
         File("build/screens").apply { mkdirs() }.let { d -> File(d, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
@@ -101,6 +100,10 @@ class ScreensTest {
         ui.onNodeWithText("Dumbbell Bicep Curl").performClick(); tick(1500)
         ui.onNodeWithText("Last time: 11, 9 reps").assertIsDisplayed()
         ui.onNodeWithText("Start set").assertIsDisplayed(); shot("2-ready")
+        ui.onNodeWithText("Planned: 10-12 kg each hand").assertIsDisplayed(); ui.onNodeWithText("In each hand, not both together").assertIsDisplayed()
+        val weight = ui.onNodeWithContentDescription("Weight in kilograms")
+        weight.performTextInput("1"); tick(); weight.performTextReplacement("10"); tick(); weight.performTextReplacement("10kg"); tick(); assertEquals("only numbers", 10.0, model.weight!!, 0.0)
+        press("1 kg more"); assertEquals(11.0, model.weight!!, 0.0); assertEquals("kept after a restart", 11.0, CoachModel(model.getApplication()).weightOf(model.exercise)!!, 0.0); shot("2-ready-weight")
         ui.onRoot().performTouchInput { swipeUp(centerY, centerY - 500f) }; tick(1500)
         ui.onNodeWithText("8 seconds to pick up your weight").assertIsDisplayed(); ui.onNodeWithText("1:15").assertIsDisplayed()
         ui.onNodeWithText("+15").performClick(); tick(); ui.onNodeWithText("1:30").assertIsDisplayed(); shot("2a-rest-length")
@@ -141,15 +144,19 @@ class ScreensTest {
         ui.onNodeWithText("2 reps, 1 with good form").assertIsDisplayed(); shot("4-good")
         repeat(100) { feed(0.0) }
         tick(); assertEquals(Screen.REST, model.screen); assertEquals("next set", 9, model.lastReps)
-        ui.onNodeWithText("Dumbbell Bicep Curl: 2 reps").assertIsDisplayed(); shot("5-rest")
+        shot("5-rest"); ui.onNodeWithText("Not finished? Continue that set").assertIsDisplayed(); ui.onRoot().performTouchInput { swipeUp(centerY, centerY - 700f) }; tick(1500)
+        ui.onNodeWithText("Dumbbell Bicep Curl: 2 reps at 11 kg").assertIsDisplayed(); shot("5a-rest-result")
+        assertEquals("ended by itself", End.IDLE to BuildConfig.VERSION_NAME, model.saved.last().let { it.end to it.version })
+        // A heavier next set leaves the one just done as it was.
+        ui.onNodeWithText("Weight for the next set").assertIsDisplayed(); press("1 kg more"); assertEquals(12.0, model.weight!!, 0.0); assertEquals(11.0, model.saved.last().weight!!, 0.0)
         assertEquals("rests for the chosen time", 90, model.restTotal)
         val left = model.restLeft
         model.addRest(15); assertEquals(left + 15, model.restLeft); model.addRest(-15); assertEquals(left, model.restLeft)
         ui.onNodeWithText("+15 s").assertIsDisplayed()
 
         // A set that ended by mistake goes on with its reps, and is saved once.
-        ui.onNodeWithText("Not finished? Continue that set").performScrollTo().performClick(); tick(); skipCamera(model)
-        assertEquals(Screen.WORKING, model.screen); assertEquals(1, model.set); assertEquals(2, model.live.reps.size); assertEquals(0, CoachModel(model.getApplication()).saved.size)
+        ui.onNodeWithText("Not finished? Continue that set").performClick(); tick(); skipCamera(model)
+        assertEquals(Screen.WORKING, model.screen); assertEquals(1, model.set); assertEquals(2, model.live.reps.size); assertEquals("its own weight", 11.0, model.weight!!, 0.0); assertEquals(0, CoachModel(model.getApplication()).saved.size)
         ui.runOnUiThread { model.finishSet() }; tick(); assertEquals(Screen.REST, model.screen); assertEquals(1, CoachModel(model.getApplication()).saved.size)
         // The rest can be held, and leaving it keeps the place.
         ui.onNodeWithText("Pause").performClick(); val held = model.restLeft; tick(5000); assertEquals(held, model.restLeft); shot("5b-rest-paused"); ui.onNodeWithText("Continue").performClick(); tick()
@@ -163,7 +170,10 @@ class ScreensTest {
         ui.onNodeWithText("History").performClick(); tick()
         ui.onNodeWithText("Saved only on this phone").assertDoesNotExist(); shot("6a-history-closed")
         ui.onNodeWithText("About your data and this trial").performClick(); tick(); ui.onNodeWithText("Saved only on this phone").assertIsDisplayed()
-        ui.onNodeWithText("Set 1: 2 reps, 1 with good form").assertExists(); shot("6-history")
+        ui.onNodeWithText("Set 1: 2 reps at 11 kg, 1 with good form").assertExists(); shot("6-history")
+        // A wrong weight can be put right, and older sets can get one.
+        ui.onNodeWithText("Change weight").performClick(); tick(500); ui.onNodeWithContentDescription("Set 1, weight in kilograms").performTextReplacement("9,5"); tick(); shot("6d-change-weight", org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView)
+        tap("Save"); tick(500); ui.onNodeWithText("Set 1: 2 reps at 9.5 kg, 1 with good form").assertExists(); assertEquals(9.5, CoachModel(model.getApplication()).saved.single().weight!!, 0.0); assertEquals(9.5, model.weightOf(model.exercises.getValue("dumbbell-bicep-curl"))!!, 0.0)
         assertEquals("kept after a restart", 2, CoachModel(model.getApplication()).saved.single().reps)
 
         // Going back in the middle of a set pauses it. The reps wait, and go on after another thumbs up.
@@ -277,7 +287,7 @@ class ScreensTest {
         ui.runOnUiThread { model.finishSet() }
         assertEquals(2, model.set); assertEquals(Side.LEFT, model.side)
         val kept = CoachModel(model.getApplication()).saved
-        assertEquals(listOf("left" to 2, "right" to 3), kept.map { it.side to it.reps })
+        assertEquals(listOf("left" to 2, "right" to 3), kept.map { it.side to it.reps }); assertEquals(listOf(End.PALM, End.BUTTON), kept.map { it.end })
         ui.runOnUiThread { model.home() }
     }
 }

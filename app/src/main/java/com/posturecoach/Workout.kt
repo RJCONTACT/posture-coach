@@ -9,7 +9,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** One finished set. [fix] is what to work on, or empty when nothing was wrong. */
-data class SetResult(val exercise: String, val reps: Int, val good: Int, val fix: String)
+data class SetResult(val exercise: String, val reps: Int, val good: Int, val fix: String, val weight: Double? = null)
 /** Which set and side comes next in one exercise. A set past the planned number means the exercise is done. */
 data class Spot(val set: Int = 1, val side: Side? = null) {
     /** Where the exercise is after this set: the other side, or the next set. */
@@ -68,7 +68,7 @@ data class Workout(
         }))
         .put("part", cues(part))
         .apply { last?.let { put("last", JSONObject().put("index", it.index).put("set", it.spot.set).put("side", it.spot.side?.label.orEmpty()).put("part", cues(it.part))) } }
-        .put("results", JSONArray(results.map { JSONObject().put("exercise", it.exercise).put("reps", it.reps).put("good", it.good).put("fix", it.fix) }))
+        .put("results", JSONArray(results.map { JSONObject().put("exercise", it.exercise).put("reps", it.reps).put("good", it.good).put("fix", it.fix).put("weight", it.weight) }))
         .toString()
 
     companion object {
@@ -99,7 +99,7 @@ data class Workout(
                 rows.map(::spot),
                 index,
                 part(o, index),
-                o.getJSONArray("results").objects().map { SetResult(it.getString("exercise"), it.getInt("reps"), it.getInt("good"), it.getString("fix")) },
+                o.getJSONArray("results").objects().map { SetResult(it.getString("exercise"), it.getInt("reps"), it.getInt("good"), it.getString("fix"), it.optDouble("weight").takeUnless(Double::isNaN)) },
                 o.optJSONObject("last")?.let { l -> l.getInt("index").let { Finished(it, spot(l), part(l, it)) } },
                 o.getLong("at"),
             )
