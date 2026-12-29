@@ -15,7 +15,11 @@ class WebExercise(val id: String, text: String) {
     val eachSide = ex.eachSide
     val group = ex.group
     val equipment = ex.equipment
+    val similar = ex.similar
     val rep = "${ex.repMetric.label} ${ex.repFrom.toInt()}° to ${ex.repTo.toInt()}°"
+    val weightTitle = ex.weightTitle
+    val weightHint = ex.weightHint
+    val weightStep = ex.weightStep
     val works = ex.works.map { it.name }.toTypedArray()
 }
 
@@ -25,6 +29,13 @@ class WebPlan(text: String) {
     val items = plan.items.map { WebItem(it.options.toTypedArray(), it.sets, it.reps, it.weight) }.toTypedArray()
 }
 class WebItem(val options: Array<String>, val sets: Int, val reps: String, val weight: String)
+
+/** Weights are in kilograms, or null when not entered. */
+fun parseWeight(text: String): Double? = Weight.parse(text)
+fun weightNumber(kg: Double?): String = Weight.number(kg)
+fun weightLabel(kg: Double?): String = Weight.label(kg)
+fun stepWeight(kg: Double?, by: Double): Double? = Weight.step(kg, by)
+fun setsInWords(reps: Array<Int>, sides: Array<String>, kg: Array<Double?>): String = Weight.summary(reps.toList(), sides.toList(), kg.toList())
 
 class WebRep(val good: Boolean, val cues: Array<String>)
 class WebLive(val seen: Boolean, val missing: String?, val reps: Array<WebRep>, val part: String?, val cue: String?, val setDone: Boolean, val facing: Boolean)

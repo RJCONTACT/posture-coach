@@ -1,5 +1,6 @@
 # Goblet Squat
 Group: legs
+Similar: squat
 Equipment: dumbbell
 Works: legs
 Camera: side

@@ -1,5 +1,6 @@
 # Hammer Curl
 Group: arms
+Similar: biceps
 Equipment: dumbbells
 Works: arms
 Camera: side

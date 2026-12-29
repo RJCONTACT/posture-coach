@@ -1,5 +1,6 @@
 # Dumbbell Bent-Over Row
 Group: back
+Similar: row
 Equipment: dumbbells
 Works: back, arms
 Camera: side

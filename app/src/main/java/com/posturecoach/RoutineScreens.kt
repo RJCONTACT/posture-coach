@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.posturecoach.core.Exercise
 import com.posturecoach.core.Plan
-import com.posturecoach.core.Side
+import com.posturecoach.core.Weight
 
 private fun count(n: Int) = if (n == 1) "1 exercise" else "$n exercises"
 private fun Exercise.about() = group.replaceFirstChar(Char::uppercase) + " · " + if (equipment == "none") "no equipment" else equipment
@@ -107,10 +107,10 @@ internal fun PlanScreen(m: CoachModel) = Column(Modifier.fillMaxSize()) {
                 Thumb(ex)
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     Text(ex.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    // The planned weight belongs to the planned exercise, not to a swap.
-                    Quiet(if (all) "✓ Done" else if (done > 0) "$done of ${item.sets} sets done" else "${item.sets} sets of ${item.reps}" + if (m.chosen[i] == item.options.first() && item.weight.isNotEmpty()) " · ${item.weight}" else "")
+                    // Their own weight, or else the planned one. That belongs to the planned exercise, not to a swap.
+                    Quiet(if (all) "✓ Done" else if (done > 0) "$done of ${item.sets} sets done" else "${item.sets} sets of ${item.reps}" + (m.weightOf(ex)?.let { " · ${Weight.label(it)}" } ?: if (m.chosen[i] == item.options.first() && item.weight.isNotEmpty()) " · ${item.weight}" else ""))
                 }
-                if (item.options.size > 1 && done == 0 && w?.spots?.get(i)?.side != Side.RIGHT && !(now && w!!.part.isNotEmpty())) Pill("Swap", Modifier.semantics { contentDescription = "Swap ${ex.name}" }) { m.swap(i) }
+                if (m.canSwap(i)) Pill("Swap", Modifier.semantics { contentDescription = "Swap ${ex.name}" }) { m.openSwap(i) }
             }
         }
         m.active?.let { r -> Pill("Edit this routine", Modifier.fillMaxWidth().height(52.dp)) { m.edit(r) } }
@@ -119,6 +119,31 @@ internal fun PlanScreen(m: CoachModel) = Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.height(12.dp))
         if (m.here?.begun == true) { Big("Continue workout") { m.resume() }; Link("End workout") { m.end() } }
         else { Big("Start workout") { m.startWorkout() }; Spacer(Modifier.height(16.dp)) }
+    }
+}
+
+/** Similar exercises to pick from instead of the planned one. Going back changes nothing. */
+@Composable
+internal fun Swap(m: CoachModel) = Column(Modifier.fillMaxSize()) {
+    val now = m.chosen[m.swapping]; val planned = m.plan.items[m.swapping].options.first()
+    val (similar, others) = remember(m.swapping, now) { m.swaps }
+    Back(if (m.swapFrom == Screen.READY) "Back to exercise" else "Back to routine") { m.back() }
+    LazyColumn(Modifier.weight(1f)) {
+        item { Title("Swap ${m.exercises.getValue(now).name}"); Quiet("This changes today's workout. Your routine stays the same.", Modifier.padding(top = 4.dp, bottom = 16.dp)) }
+        fun part(title: String, rows: List<Exercise>) { if (rows.isNotEmpty()) {
+            item { Text(title, Modifier.padding(top = 6.dp, bottom = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
+            items(rows, { it.id }) { ex ->
+                val on = ex.id == now
+                Row(Modifier.padding(bottom = 10.dp).card().background(if (on) Palette.tint else Color.Transparent).selectable(on, role = Role.Button) { m.swap(ex.id) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Thumb(ex)
+                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                        Text(ex.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold); Quiet(ex.about())
+                        if (on || ex.id == planned) Text(if (on) "✓ Chosen now" else "In your routine", color = Palette.accent, fontSize = 15.sp)
+                    }
+                }
+            }
+        } }
+        part("Similar exercises", similar); part("Others for ${m.exercises.getValue(planned).group}", others)
     }
 }
 

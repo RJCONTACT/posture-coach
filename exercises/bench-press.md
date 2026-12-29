@@ -1,5 +1,6 @@
 # Bench Press
 Group: chest
+Similar: chest press
 Equipment: barbell, bench
 Works: chest, arms
 Camera: side

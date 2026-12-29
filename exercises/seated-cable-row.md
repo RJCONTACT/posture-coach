@@ -1,5 +1,6 @@
 # Seated Cable Row
 Group: back
+Similar: row
 Equipment: cable
 Works: back, arms
 Camera: side

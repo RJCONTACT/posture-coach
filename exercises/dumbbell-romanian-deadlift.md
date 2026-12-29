@@ -1,5 +1,6 @@
 # Dumbbell Romanian Deadlift
 Group: legs
+Similar: hips
 Equipment: dumbbells
 Works: legs, back
 Camera: side

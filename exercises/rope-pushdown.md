@@ -1,5 +1,6 @@
 # Rope Pushdown
 Group: arms
+Similar: triceps
 Equipment: cable
 Works: arms
 Camera: side

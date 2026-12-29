@@ -1,5 +1,6 @@
 # Dumbbell Squat
 Group: legs
+Similar: squat
 Equipment: dumbbells
 Works: legs
 Camera: side

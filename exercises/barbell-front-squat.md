@@ -1,5 +1,6 @@
 # Barbell Front Squat
 Group: legs
+Similar: squat
 Equipment: barbell
 Works: legs
 Camera: side

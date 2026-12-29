@@ -1,5 +1,6 @@
 # Upright Row
 Group: shoulders
+Similar: shoulder raise
 Equipment: barbell
 Works: shoulders, arms
 Camera: front

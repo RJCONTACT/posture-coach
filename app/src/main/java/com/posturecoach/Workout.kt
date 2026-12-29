@@ -9,7 +9,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** One finished set. [fix] is what to work on, or empty when nothing was wrong. */
-data class SetResult(val exercise: String, val reps: Int, val good: Int, val fix: String)
+data class SetResult(val exercise: String, val reps: Int, val good: Int, val fix: String, val weight: Double? = null)
 /** Which set and side comes next in one exercise. A set past the planned number means the exercise is done. */
 data class Spot(val set: Int = 1, val side: Side? = null) {
     /** Where the exercise is after this set: the other side, or the next set. */
@@ -53,11 +53,19 @@ data class Workout(
     /** Undoes the end of the last set. */
     fun reopened() = last?.let { l -> copy(last = null, part = l.part, index = l.index, results = results.dropLast(1), spots = spots.toMutableList().also { it[l.index] = l.spot }) }
     fun swapped(i: Int, id: String, all: Map<String, Exercise>) =
-        copy(last = null, chosen = chosen.toMutableList().also { it[i] = id }, spots = spots.toMutableList().also { it[i] = first(id, all) })
+        copy(last = last?.takeIf { it.index != i }, chosen = chosen.toMutableList().also { it[i] = id }, spots = spots.toMutableList().also { it[i] = first(id, all) })
 
+    /** The exercise for each item after the routine was changed. A swap stays, unless the new routine has that exercise in a place of its own. */
+    fun chosenIn(new: Plan): List<String> {
+        val planned = new.items.map { it.options.first() }
+        return new.items.map { item ->
+            val was = plan.items.indexOfFirst { it.options.firstOrNull() == item.options.first() }.takeIf { it >= 0 }?.let { chosen[it] }
+            was?.takeIf { it == item.options.first() || it !in planned } ?: item.options.firstOrNull { it in chosen && (it == item.options.first() || it !in planned) } ?: item.options.first()
+        }
+    }
     /** After the routine was changed: the same exercises keep their progress. */
     fun follow(new: Plan, all: Map<String, Exercise>): Workout {
-        val ids = new.items.map { item -> item.options.firstOrNull { it in chosen } ?: item.options.first() }
+        val ids = chosenIn(new)
         return copy(last = null, plan = new, chosen = ids, spots = ids.map { id -> spots.getOrNull(chosen.indexOf(id)) ?: first(id, all) }, index = ids.indexOf(chosen[index]).coerceAtLeast(0))
     }
 
@@ -68,7 +76,7 @@ data class Workout(
         }))
         .put("part", cues(part))
         .apply { last?.let { put("last", JSONObject().put("index", it.index).put("set", it.spot.set).put("side", it.spot.side?.label.orEmpty()).put("part", cues(it.part))) } }
-        .put("results", JSONArray(results.map { JSONObject().put("exercise", it.exercise).put("reps", it.reps).put("good", it.good).put("fix", it.fix) }))
+        .put("results", JSONArray(results.map { JSONObject().put("exercise", it.exercise).put("reps", it.reps).put("good", it.good).put("fix", it.fix).put("weight", it.weight) }))
         .toString()
 
     companion object {
@@ -99,7 +107,7 @@ data class Workout(
                 rows.map(::spot),
                 index,
                 part(o, index),
-                o.getJSONArray("results").objects().map { SetResult(it.getString("exercise"), it.getInt("reps"), it.getInt("good"), it.getString("fix")) },
+                o.getJSONArray("results").objects().map { SetResult(it.getString("exercise"), it.getInt("reps"), it.getInt("good"), it.getString("fix"), it.optDouble("weight").takeUnless(Double::isNaN)) },
                 o.optJSONObject("last")?.let { l -> l.getInt("index").let { Finished(it, spot(l), part(l, it)) } },
                 o.getLong("at"),
             )

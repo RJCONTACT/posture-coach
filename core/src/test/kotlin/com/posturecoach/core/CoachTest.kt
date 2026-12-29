@@ -53,6 +53,8 @@ class CoachTest {
 
     @Test fun everyFileHasItsOwnAnimation() = all.forEach { assertTrue(it.id, it.poses != null || it.animation in Motion.names); assertTrue(it.id, it.group in GROUPS && it.equipment.isNotEmpty() && it.steps.size >= 3) }
 
+    @Test fun everyExerciseHasASimilarOne() = all.forEach { e -> assertTrue("${e.id}: needs a Similar line that another exercise has too", e.similar.isNotEmpty() && all.any { it.id != e.id && it.similar == e.similar }) }
+
     @Test fun goodRepsAreCountedAndNotFlagged() = each(all) {
         val r = run(it, 5).reps
         assertEquals(it.id, 5, r.size)

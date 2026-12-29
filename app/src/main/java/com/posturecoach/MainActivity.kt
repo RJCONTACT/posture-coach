@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -50,13 +52,21 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.posturecoach.core.Side
+import com.posturecoach.core.Weight
+import com.posturecoach.core.weightHint
+import com.posturecoach.core.weightStep
+import com.posturecoach.core.weightTitle
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -109,6 +119,7 @@ class MainActivity : ComponentActivity() {
                         when (model.screen) {
                             Screen.HOME -> Home(model)
                             Screen.PLAN -> PlanScreen(model)
+                            Screen.SWAP -> Swap(model)
                             Screen.LIBRARY -> Library(model, choosing = false)
                             Screen.CHOOSE -> Library(model, choosing = true)
                             Screen.EDIT -> EditRoutine(model)
@@ -203,10 +214,11 @@ private fun Ready(m: CoachModel) {
             Quiet("${m.place} · target ${m.item.reps} reps" + if (m.side != null) " each side" else "")
             m.side?.let { Text("${it.label.replaceFirstChar(Char::uppercase)} side ${if (it == Side.LEFT) "first" else "next"}", Modifier.padding(vertical = 4.dp), color = Palette.accent, fontSize = 18.sp) }
             val last = m.lastTime
-            Quiet(if (last.isEmpty()) "First time doing this one" else "Last time: " + last.groupBy { it.side }.entries.joinToString("; ") { (s, sets) -> "$s ".trimStart() + sets.joinToString(", ") { "${it.reps}" } } + " reps")
+            Quiet(if (last.isEmpty()) "First time doing this one" else "Last time: " + Weight.summary(last.map { it.reps }, last.map { it.side }, last.map { it.weight }))
             m.error?.let { Text(it, Modifier.padding(top = 6.dp), color = Palette.wrong) }
             Text(if (ex.sideView) "Turn your side to the phone" else "Face the phone", Modifier.padding(top = 8.dp), color = Palette.accent, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
             Again(m)
+            WeightCard(m, ex.weightTitle)
             Box(Modifier.padding(vertical = 14.dp).card().background(halo(Palette.accent))) { Figure(ex, null, true, Modifier.fillMaxWidth().height(280.dp).padding(16.dp), m.side) }
             Column(Modifier.card().padding(20.dp)) {
             Text("Phone position", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -250,7 +262,11 @@ private fun Ready(m: CoachModel) {
                 else -> ask.launch(Manifest.permission.CAMERA)
             }
         }
-        if (m.workout?.next != null) Link("Skip for now") { m.skip() } else Spacer(Modifier.height(16.dp))
+        val swap = m.here != null && m.canSwap(m.index); val skip = m.workout?.next != null
+        if (swap || skip) Row {
+            if (swap) Box(Modifier.weight(1f)) { Link("Swap exercise") { m.openSwap(m.index) } }
+            if (skip) Box(Modifier.weight(1f)) { Link("Skip for now") { m.skip() } }
+        } else Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -262,7 +278,7 @@ private fun Working(m: CoachModel) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(ex.name, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                m.side?.let { Text("${it.label.replaceFirstChar(Char::uppercase)} side", color = Palette.accent, fontSize = 17.sp) }
+                listOfNotNull(m.side?.let { "${it.label.replaceFirstChar(Char::uppercase)} side" }, m.weight?.let(Weight::label)).let { if (it.isNotEmpty()) Text(it.joinToString(" · "), color = Palette.accent, fontSize = 17.sp) }
             }
             Row(Modifier.clip(CircleShape).background(if (live.seen) Palette.tint else Palette.card).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).background(if (live.seen) Palette.accent else Palette.quiet, CircleShape))
@@ -332,7 +348,7 @@ private fun Progress(m: CoachModel, done: Int?) = Row(Modifier.fillMaxWidth().pa
 
 @Composable
 private fun Result(r: SetResult) = Column(Modifier.padding(bottom = 10.dp).card().padding(20.dp)) {
-    Text("${r.exercise}: ${reps(r.reps)}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+    Text("${r.exercise}: ${reps(r.reps)}${at(r.weight)}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
     Quiet(if (r.fix.isEmpty()) "Good form all the way" else "${r.good} of ${r.reps} with good form. Work on: ${r.fix}")
 }
 
@@ -340,6 +356,36 @@ private fun Result(r: SetResult) = Column(Modifier.padding(bottom = 10.dp).card(
     TextButton(onClick, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 48.dp)) { Text(text, fontSize = 16.sp) }
 
 internal fun reps(n: Int) = if (n == 1) "1 rep" else "$n reps"
+private fun at(kg: Double?) = if (kg == null) "" else " at ${Weight.label(kg)}"
+
+/** A weight in kilograms to type in. Only what can become a weight is accepted. */
+@Composable
+private fun WeightField(text: String, name: String, modifier: Modifier, change: (String) -> Unit) {
+    val focus = LocalFocusManager.current
+    OutlinedTextField(
+        text, { if (it.isEmpty() || it == "0" || it.matches(Regex("0?[.,]0?")) || Weight.parse(it) != null && it.length <= 6) change(it) }, modifier.semantics { contentDescription = name }, singleLine = true, shape = RoundedCornerShape(20.dp),
+        placeholder = { Text("–", Modifier.fillMaxWidth(), fontSize = 22.sp, textAlign = TextAlign.Center) }, suffix = { Text("kg") }, textStyle = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { focus.clearFocus() },
+    )
+}
+
+/** What the person lifts in the next set. It can be left empty. */
+@Composable
+private fun WeightCard(m: CoachModel, title: String, brief: Boolean = false) = Column(Modifier.padding(top = 14.dp).card().padding(20.dp)) {
+    val ex = m.exercise
+    var text by remember(ex.id) { mutableStateOf(Weight.number(m.weight)) }
+    fun step(by: Double) { m.weight = Weight.step(m.weight, by); text = Weight.number(m.weight) }
+    Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+    // The planned weight belongs to the planned exercise, not to a swap.
+    val planned = m.item.weight.takeIf { it.isNotEmpty() && ex.id == m.item.options.first() }?.let { "Planned: $it" }
+    if (!brief) listOfNotNull(planned, ex.weightHint.ifEmpty { null }).forEach { Quiet(it) }
+    Row(Modifier.padding(top = 10.dp).fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        val by = Weight.number(ex.weightStep)
+        Pill("−", Modifier.semantics { contentDescription = "$by kg less" }, m.weight != null) { step(-ex.weightStep) }
+        WeightField(text, "$title in kilograms", Modifier.weight(1f)) { text = it; m.weight = Weight.parse(it) }
+        Pill("+", Modifier.semantics { contentDescription = "$by kg more" }) { step(ex.weightStep) }
+    }
+}
 
 /** A set that is on hold. Everything the person can do next is here. */
 @Composable
@@ -379,9 +425,10 @@ private fun Rest(m: CoachModel) = Column(Modifier.fillMaxSize(), horizontalAlign
         m.error?.let { Text(it, color = Palette.wrong, textAlign = TextAlign.Center) }
         Quiet("Next: ${m.exercise.name}, ${m.setName.lowercase()}${m.side?.let { ", ${it.label} side" } ?: ""}. The camera is off.", Modifier.fillMaxWidth(), TextAlign.Center)
         if (m.side != null && m.exercise.sideView) Quiet("Turn so your ${m.side!!.label} side is nearest the phone.")
+        Again(m)
+        WeightCard(m, if (m.side == Side.RIGHT) m.exercise.weightTitle else "${m.exercise.weightTitle} for the next set", brief = true)
         Progress(m, null)
         m.results.lastOrNull()?.let { Result(it) }
-        Again(m)
     }
     Big("Start next set") { m.startSet() }
     Link("End workout") { m.end() }
@@ -402,6 +449,7 @@ private fun Done(m: CoachModel) = Column(Modifier.fillMaxSize()) {
 private fun HistoryList(m: CoachModel) {
     var asking by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
+    var weighing by remember { mutableStateOf<List<SavedSet>?>(null) }
     val day = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL) }
     Column(Modifier.fillMaxSize()) {
         Back("Back to home") { m.back() }
@@ -413,7 +461,7 @@ private fun HistoryList(m: CoachModel) {
                 }
                 if (open) Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) {
                     Text("Saved only on this phone", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Quiet("Your sets and reps are kept here, never pictures or video. Nothing is sent anywhere or backed up, so removing the app deletes your history.")
+                    Quiet("Your sets, reps and weights are kept here, never pictures or video. Nothing is sent anywhere or backed up, so removing the app deletes your history.")
                     Text("This is a trial version", Modifier.padding(top = 14.dp, bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Quiet("Counts can be wrong. Exercises outside Upper Body Pull are new and less tested. More will be added based on your feedback.")
                 }
@@ -425,14 +473,39 @@ private fun HistoryList(m: CoachModel) {
                     Column(Modifier.padding(bottom = 10.dp).card().padding(20.dp)) {
                         Text(name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                         rows.forEach { r ->
-                            Text("Set ${r.set}${if (r.side.isEmpty()) "" else ", ${r.side}"}: ${reps(r.reps)}, ${r.good} with good form", Modifier.padding(top = 6.dp))
+                            Text("Set ${r.set}${if (r.side.isEmpty()) "" else ", ${r.side}"}: ${reps(r.reps)}${at(r.weight)}, ${r.good} with good form", Modifier.padding(top = 6.dp))
                             if (r.fix.isNotEmpty()) Quiet("Work on: ${r.fix}")
                         }
+                        val word = if (rows.all { it.weight == null }) "Add weight" else "Change weight"
+                        Pill(word, Modifier.padding(top = 12.dp).semantics { contentDescription = "$word, $name, ${date.format(day)}" }) { weighing = rows }
                     }
                 }
             }
         }
+        m.historyError?.let { Text(it, color = Palette.wrong) }
         if (m.saved.isNotEmpty()) TextButton({ asking = true }, Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Text("Delete history", color = Palette.wrong) }
     }
+    weighing?.let { rows -> Weigh(rows, { weighing = null }) { m.reweigh(it) } }
     if (asking) Ask("Delete all history?", "Every saved set on this phone will be removed. This can't be undone.", "Delete", "Keep", { asking = false }) { m.clearHistory() }
+}
+
+/** Adds or corrects the weight of sets already done. */
+@Composable
+private fun Weigh(rows: List<SavedSet>, close: () -> Unit, keep: (Map<SavedSet, Double?>) -> Unit) {
+    val texts = remember { mutableStateListOf<String>().apply { addAll(rows.map { Weight.number(it.weight) }) } }
+    AlertDialog(
+        onDismissRequest = close, title = { Text(rows.first().exercise) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
+                rows.forEachIndexed { i, r ->
+                    val name = "Set ${r.set}${if (r.side.isEmpty()) "" else ", ${r.side}"}"
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) { Text(name, fontSize = 17.sp); Quiet(reps(r.reps)) }
+                        WeightField(texts[i], "$name, weight in kilograms", Modifier.width(150.dp)) { texts[i] = it }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ close(); keep(rows.zip(texts.map(Weight::parse)).toMap()) }) { Text("Save") } }, dismissButton = { TextButton(close) { Text("Cancel") } },
+    )
 }

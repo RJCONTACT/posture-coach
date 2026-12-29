@@ -1,5 +1,6 @@
 # Face Pull
 Group: shoulders
+Similar: rear shoulder
 Equipment: cable
 Works: shoulders, back
 Camera: front, with the phone a little to one side

@@ -41,6 +41,16 @@ object Routines {
             .sortedWith(compareBy({ GROUPS.indexOf(it.group) }, { it.name }))
     }
 
+    /**
+     * What an exercise can be swapped for. First the similar ones: those the plan names, then those marked as similar, with the planned one on top.
+     * Then the others for the same body part. Exercises that are [taken] by the rest of the routine are left out.
+     */
+    fun swaps(options: List<String>, all: Map<String, Exercise>, taken: Collection<String>): Pair<List<Exercise>, List<Exercise>> {
+        val planned = all.getValue(options.first()); val free = all.values.filter { it.id !in taken || it.id == planned.id }.sortedBy { it.name }
+        val similar = free.filter { it.id in options }.sortedBy { options.indexOf(it.id) } + free.filter { it.id !in options && it.similar.isNotEmpty() && it.similar == planned.similar }
+        return similar to free.filter { it.group == planned.group && it !in similar }
+    }
+
     fun write(rows: List<Routine>): String = JSONArray(rows.map { r ->
         JSONObject().put("id", r.id).put("name", r.name).put("items", JSONArray(r.items.map { JSONObject().put("id", it.exercise).put("sets", it.sets).put("reps", it.reps) }))
     }).toString()

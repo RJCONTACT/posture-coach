@@ -1,5 +1,6 @@
 # Dumbbell Pullover
 Group: back
+Similar: pulldown
 Equipment: dumbbell, bench
 Works: back, chest
 Camera: side

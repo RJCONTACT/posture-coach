@@ -1,5 +1,6 @@
 # Close-Grip Pulldown
 Group: back
+Similar: pulldown
 Equipment: cable
 Works: back, arms
 Camera: front, with the phone a little to one side

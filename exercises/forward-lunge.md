@@ -1,5 +1,6 @@
 # Forward Lunge
 Group: legs
+Similar: lunge
 Equipment: dumbbells
 Works: legs
 Camera: side, with the front leg nearest
