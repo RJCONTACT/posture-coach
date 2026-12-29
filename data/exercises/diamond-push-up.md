@@ -1,5 +1,6 @@
 # Diamond Push-Up
 Group: arms
+Similar: triceps
 Equipment: none
 Works: arms, chest
 Camera: side

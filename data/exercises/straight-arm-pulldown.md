@@ -1,5 +1,6 @@
 # Straight-Arm Pulldown
 Group: back
+Similar: pulldown
 Equipment: cable
 Works: back
 Camera: side
@@ -13,6 +14,6 @@ Animation: straight-arm pulldown
 upper arm 90 to 45
 
 ## Watch for
-- arms: elbow under 125 | Keep your arms long
-- back: lean moves over 15 | Keep your body still
+- arms: elbow under 125 | Keep your arms nearly straight
+- back: lean moves over 15 | Don't rock your body
 - arms: short pull | Sweep down to your thighs

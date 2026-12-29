@@ -1,5 +1,6 @@
 # Machine Chest Press
 Group: chest
+Similar: chest press
 Equipment: machine
 Works: chest, arms
 Camera: side

@@ -1,5 +1,6 @@
 # Dip
 Group: chest
+Similar: chest press
 Equipment: dip bars
 Works: chest, arms
 Camera: side

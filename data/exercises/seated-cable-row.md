@@ -1,5 +1,6 @@
 # Seated Cable Row
 Group: back
+Similar: row
 Equipment: cable
 Works: back, arms
 Camera: side
@@ -13,6 +14,6 @@ Animation: seated row
 elbow 150 to 95
 
 ## Watch for
-- back: lean moves over 20 | Keep your body still
+- back: lean moves over 20 | Don't rock your body
 - arms: short pull | Pull your elbows further back
 - arms: short return | Reach all the way forward

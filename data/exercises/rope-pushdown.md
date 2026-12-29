@@ -1,5 +1,6 @@
 # Rope Pushdown
 Group: arms
+Similar: triceps
 Equipment: cable
 Works: arms
 Camera: side
@@ -13,7 +14,7 @@ elbow 95 to 150
 
 ## Watch for
 - arms: upper arm moves over 25 | Keep your elbows by your sides
-- back: lean moves over 14 | Keep your body still
+- back: lean moves over 14 | Don't rock your body
 - arms: short pull | Straighten your arms fully
 - arms: short return | Let your hands come up further
 

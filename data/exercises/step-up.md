@@ -1,5 +1,6 @@
 # Step-Up
 Group: legs
+Similar: lunge
 Equipment: bench
 Works: legs
 Camera: side, with the working leg nearest
