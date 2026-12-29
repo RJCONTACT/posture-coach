@@ -53,7 +53,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -82,6 +81,10 @@ object Palette {
     val body = Color(0xFF8C97A4)
     val gear = Color(0xFF59636E)
     val cable = Color(0xFF6B7580)
+    val onTint = Color(0xFFCFE0FF)
+    val well = Color(0xFF0B0E14)
+    val divider = Color(0xFF262E3C)
+    val disabled = Color(0xFF232A37)
 }
 
 class MainActivity : ComponentActivity() {
@@ -96,7 +99,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(darkColorScheme(
                 primary = Palette.accent, onPrimary = Color(0xFF00183D), background = Palette.bg, surface = Palette.bg, onSurface = Palette.text,
                 onSurfaceVariant = Palette.quiet, surfaceContainerHigh = Palette.card, surfaceContainerHighest = Palette.tint, outline = Palette.quiet,
-            )) {
+            ), typography = Type) {
                 var splash by rememberSaveable { mutableStateOf(true) }
                 LaunchedEffect(Unit) { delay(1200); splash = false }
                 val working = model.screen == Screen.WORKING
@@ -115,9 +118,10 @@ class MainActivity : ComponentActivity() {
                 }
                 Surface(Modifier.fillMaxSize(), color = Palette.bg, contentColor = Palette.text) {
                     BackHandler(model.screen != Screen.HOME) { model.back() }
-                    if (splash) Splash() else Box(Modifier.safeDrawingPadding().padding(horizontal = 16.dp)) {
+                    val tab = Tab.entries.firstOrNull { it.screen == model.screen }
+                    if (splash) Splash() else if (tab != null) key(tab) { Tabbed(model, tab) { when (tab) { Tab.HOME -> Home(model); Tab.HISTORY -> HistoryList(model); Tab.INSIGHTS -> Insights(model) } } }
+                    else Box(Modifier.safeDrawingPadding().padding(horizontal = 16.dp)) {
                         when (model.screen) {
-                            Screen.HOME -> Home(model)
                             Screen.PLAN -> PlanScreen(model)
                             Screen.SWAP -> Swap(model)
                             Screen.LIBRARY -> Library(model, choosing = false)
@@ -128,8 +132,9 @@ class MainActivity : ComponentActivity() {
                             Screen.PAUSED -> Paused(model)
                             Screen.REST -> Rest(model)
                             Screen.DONE -> Done(model)
-                            Screen.HISTORY -> HistoryList(model)
                             Screen.ASSIST -> Assist(model)
+                            Screen.PICK -> Library(model, choosing = false, picking = true)
+                            Screen.HOME, Screen.HISTORY, Screen.INSIGHTS -> Unit
                         }
                     }
                     if (model.replacing != null) Ask("End your current workout?", "${model.workout?.plan?.name} isn't finished. The sets you did stay in History.", "End it and start", "Keep it", { model.replace(false) }) { model.replace(true) }
@@ -145,43 +150,47 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() { camera.close(); super.onDestroy() }
 }
 
-@Composable internal fun Big(text: String, onClick: () -> Unit) =
+/** The one main action of a screen. When it is not [enabled], its text says what is missing. */
+@Composable internal fun Big(text: String, modifier: Modifier = Modifier, height: Dp = 58.dp, enabled: Boolean = true, onClick: () -> Unit) =
     Button(
-        onClick, Modifier.fillMaxWidth().height(60.dp).background(Palette.glow, CircleShape), shape = CircleShape,
-        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = Color.White),
-    ) { Text(text, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+        onClick, modifier.fillMaxWidth().heightIn(min = height).then(if (enabled) Modifier.background(Palette.glow, CircleShape) else Modifier), enabled, shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = Color.White, disabledContainerColor = Palette.disabled, disabledContentColor = Palette.quiet),
+    ) { Text(text, fontSize = if (enabled) 19.sp else 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
 
-@Composable internal fun Pill(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) =
+@Composable internal fun Pill(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, icon: Icon? = null, onClick: () -> Unit) =
     Button(
         onClick, modifier.heightIn(min = 48.dp), enabled, shape = CircleShape, contentPadding = PaddingValues(horizontal = 18.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Palette.tint, contentColor = Color(0xFFCFE0FF)),
-    ) { Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+        colors = ButtonDefaults.buttonColors(containerColor = Palette.tint, contentColor = Palette.onTint),
+    ) { icon?.let { Draw(it, 20.dp, Palette.onTint, Modifier.padding(end = 10.dp)) }; Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
 
-@Composable internal fun Back(text: String, onClick: () -> Unit) =
+/** A 17 sp button with an icon as tall as its text. [ai] is white, which is kept for AI. */
+@Composable internal fun Labelled(text: String, icon: Icon, ai: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) =
     Button(
-        onClick, Modifier.padding(top = 8.dp, bottom = 12.dp).heightIn(min = 48.dp), shape = CircleShape, contentPadding = PaddingValues(start = 12.dp, end = 20.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Palette.tint, contentColor = Color(0xFFCFE0FF)),
-    ) {
-        Box(Modifier.padding(end = 6.dp).size(24.dp).drawBehind {
-            val u = size.width / 24
-            drawPath(Path().apply { moveTo(15 * u, 5 * u); lineTo(8 * u, 12 * u); lineTo(15 * u, 19 * u) }, Color(0xFFCFE0FF), style = Stroke(2.6f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        })
-        Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-    }
+        onClick, modifier.heightIn(min = 48.dp), shape = CircleShape, contentPadding = PaddingValues(horizontal = 14.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = if (ai) Color.White else Palette.tint, contentColor = if (ai) Color(0xFF12307A) else Palette.onTint),
+    ) { Draw(icon, 15.dp, if (ai) Color(0xFF1B6EF3) else Palette.onTint, Modifier.padding(end = 9.dp).wrapContentWidth(unbounded = true)); Text(text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+
+@Composable internal fun Back(text: String, modifier: Modifier = Modifier.padding(top = 8.dp, bottom = 12.dp), onClick: () -> Unit) =
+    Button(
+        onClick, modifier.heightIn(min = 48.dp), shape = CircleShape, contentPadding = PaddingValues(horizontal = 18.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Palette.tint, contentColor = Palette.onTint),
+    ) { Draw(Icon.BACK, 16.dp, Color.White, Modifier.padding(end = 12.dp).wrapContentWidth(unbounded = true)); Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
 
 private fun halo(color: Color) = Brush.radialGradient(listOf(color.copy(alpha = .26f), Color.Transparent))
 internal fun Modifier.card() = fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.card)
+/** The heading inside a card. */
+@Composable internal fun Heading(text: String, modifier: Modifier = Modifier) = Text(text, modifier, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold)
 
 /** A thick round progress ring with something in the middle. */
 @Composable private fun Ring(part: Float, size: Dp, thick: Dp, content: @Composable ColumnScope.() -> Unit) =
     Box(Modifier.size(size).drawBehind {
         val w = thick.toPx(); val at = Offset(w / 2, w / 2); val area = Size(this.size.width - w, this.size.height - w)
         drawArc(Palette.tint, 0f, 360f, false, at, area, style = Stroke(w))
-        if (part > 0f) drawArc(Brush.linearGradient(listOf(Color(0xFF7CC4FF), Color(0xFF2F6BFF))), -90f, 360f * part.coerceAtMost(1f), false, at, area, style = Stroke(w, cap = StrokeCap.Round))
+        if (part > 0f) drawArc(Color(0xFF4A86F7), -90f, 360f * part.coerceAtMost(1f), false, at, area, style = Stroke(w, cap = StrokeCap.Round))
     }, contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally, content = content) }
 
 @Composable internal fun Quiet(text: String, modifier: Modifier = Modifier, align: TextAlign? = null) = Text(text, modifier, color = Palette.quiet, fontSize = 15.sp, lineHeight = 21.sp, textAlign = align)
-@Composable internal fun Title(text: String) = Text(text, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
+@Composable internal fun Title(text: String) = Text(text, fontSize = 32.sp, lineHeight = 37.sp, fontWeight = FontWeight.Bold)
 
 /** The opening screen: the logo and name for just over a second. */
 @Composable
@@ -226,12 +235,12 @@ private fun Ready(m: CoachModel) {
             val detail = ex.camera.substringAfter(',', "").trim()
             Quiet("Stand it upright 2 to 3 metres away. " + (if (ex.sideView) "Turn your side to it" else "Face it") + (if (detail.isEmpty()) "." else ", $detail."))
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Column(Modifier.card().padding(20.dp)) {
                 Text("Hand signs", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Quiet("Hold a thumbs up to start counting. Hold up an open palm, fingers pointing up, to finish the set.")
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Row(Modifier.card().padding(20.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Rest between sets", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -240,7 +249,7 @@ private fun Ready(m: CoachModel) {
                 Pill("−15", Modifier.semantics { contentDescription = "15 seconds less rest" }) { m.changeRest(-15) }
                 Pill("+15", Modifier.semantics { contentDescription = "15 seconds more rest" }) { m.changeRest(15) }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Row(Modifier.card().padding(20.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Time to get ready", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -249,7 +258,7 @@ private fun Ready(m: CoachModel) {
                 Pill("−1", Modifier.semantics { contentDescription = "1 second less to get ready" }) { m.changeReady(-1) }
                 Pill("+1", Modifier.semantics { contentDescription = "1 second more to get ready" }) { m.changeReady(1) }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Column(Modifier.card().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 14.dp)) { ex.steps.forEachIndexed { i, s -> Quiet("${i + 1}. $s", Modifier.padding(bottom = 6.dp)) } }
             if (m.builtIn.items.none { ex.id in it.options }) Quiet("This one is new and not yet tested with real people. If the count looks wrong, trust your own.", Modifier.padding(horizontal = 4.dp, vertical = 12.dp))
             Spacer(Modifier.height(12.dp))
@@ -276,21 +285,20 @@ private fun Working(m: CoachModel) {
     val live = m.live; val fault = live.fault; val ex = m.exercise
     var open by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(ex.name, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                listOfNotNull(m.side?.let { "${it.label.replaceFirstChar(Char::uppercase)} side" }, m.weight?.let(Weight::label)).let { if (it.isNotEmpty()) Text(it.joinToString(" · "), color = Palette.accent, fontSize = 17.sp) }
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+                Text(ex.name, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.padding(end = 8.dp).size(9.dp).background(if (live.seen) Palette.accent else Palette.quiet, CircleShape))
+                    Quiet((listOf(if (live.seen) "Watching" else "Looking for you") + listOfNotNull(m.side?.let { "${it.label} side" }, m.weight?.let(Weight::label))).joinToString(" · "))
+                }
             }
-            Row(Modifier.clip(CircleShape).background(if (live.seen) Palette.tint else Palette.card).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).background(if (live.seen) Palette.accent else Palette.quiet, CircleShape))
-                Text(if (live.seen) "  Watching" else "  Looking for you", fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            }
+            Pill(if (m.cameraShown) "Hide camera" else "Show camera", icon = Icon.CAMERA) { m.toggleCamera() }
         }
-        Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp).clip(RoundedCornerShape(32.dp)).background(halo(if (fault != null) Palette.wrong else Palette.accent))) {
+        Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp).clip(RoundedCornerShape(28.dp)).background(halo(if (fault != null) Palette.wrong else Palette.accent))) {
             // Mirrored, the way a selfie view looks. The person is in full view, and the figure moves to the corner.
             m.picture?.let { Image(it.asImageBitmap(), "You, live", Modifier.fillMaxSize().graphicsLayer { scaleX = -1f }, contentScale = ContentScale.Fit) }
-            Figure(ex, fault?.part, true, if (m.cameraShown) Modifier.padding(12.dp).size(112.dp, 150.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xB8000000)).padding(6.dp) else Modifier.fillMaxSize().padding(8.dp), m.side)
-            Pill(if (m.cameraShown) "Hide camera" else "Show camera", Modifier.align(Alignment.BottomEnd).padding(12.dp)) { m.toggleCamera() }
+            Figure(ex, fault?.part, true, if (m.cameraShown) Modifier.padding(12.dp).size(112.dp, 150.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xB8000000)).padding(6.dp) else Modifier.fillMaxSize().padding(8.dp), m.side)
         }
         val (cue, colour) = when {
             m.error != null -> m.error!! to Palette.wrong
@@ -305,7 +313,7 @@ private fun Working(m: CoachModel) {
         }
         Text(
             cue, Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            color = colour, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            color = colour, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
         )
         Text(if (!live.seen && m.phase != Phase.GET_READY) (if (live.missing != null) "Move back, or tilt the phone" else "The phone needs to see your whole body") else when {
             m.phase == Phase.GET_READY -> if (live.facing) "Turn your side to the phone" else "Get into position"
@@ -337,12 +345,12 @@ private fun Working(m: CoachModel) {
 @Composable
 private fun Progress(m: CoachModel, done: Int?) = Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
     // The ring is full at the lower end of the target. The number is large enough to read from a few metres away.
-    if (done != null) Ring(if (m.goal > 0) done.toFloat() / m.goal else 0f, 128.dp, 12.dp) {
-        Text("$done", fontSize = 52.sp, lineHeight = 54.sp, fontWeight = FontWeight.Bold); Text("Reps", color = Palette.quiet, fontSize = 13.sp, lineHeight = 16.sp)
+    if (done != null) Ring(if (m.goal > 0) done.toFloat() / m.goal else 0f, 118.dp, 13.dp) {
+        Text("$done", fontSize = 44.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold); Text("Reps", color = Palette.quiet, fontSize = 14.sp, lineHeight = 18.sp)
     }
     listOf("Target" to m.item.reps, "Last time" to (m.lastReps?.toString() ?: "–")).forEach { (label, value) ->
-        Column(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(Palette.tint).padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text(value, fontSize = 26.sp, fontWeight = FontWeight.Bold); Text(label, color = Color(0xFFB9CCF0), fontSize = 15.sp)
+        Column(Modifier.weight(1f).clip(RoundedCornerShape(28.dp)).background(Palette.tint).padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Text(value, fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold); Text(label, color = Color(0xFFB9CDF5), fontSize = 15.sp, lineHeight = 22.sp)
         }
     }
 }
@@ -364,15 +372,15 @@ private fun at(kg: Double?) = if (kg == null) "" else " at ${Weight.label(kg)}"
 private fun WeightField(text: String, name: String, modifier: Modifier, change: (String) -> Unit) {
     val focus = LocalFocusManager.current
     OutlinedTextField(
-        text, { if (it.isEmpty() || it == "0" || it.matches(Regex("0?[.,]0?")) || Weight.parse(it) != null && it.length <= 6) change(it) }, modifier.semantics { contentDescription = name }, singleLine = true, shape = RoundedCornerShape(20.dp),
-        placeholder = { Text("–", Modifier.fillMaxWidth(), fontSize = 22.sp, textAlign = TextAlign.Center) }, suffix = { Text("kg") }, textStyle = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+        text, { if (it.isEmpty() || it == "0" || it.matches(Regex("0?[.,]0?")) || Weight.parse(it) != null && it.length <= 6) change(it) }, modifier.semantics { contentDescription = name }, singleLine = true, shape = RoundedCornerShape(12.dp),
+        placeholder = { Text("–", Modifier.fillMaxWidth(), fontSize = 22.sp, textAlign = TextAlign.Center) }, suffix = { Text("kg") }, textStyle = LocalTextStyle.current.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { focus.clearFocus() },
     )
 }
 
 /** What the person lifts in the next set. It can be left empty. */
 @Composable
-private fun WeightCard(m: CoachModel, title: String, brief: Boolean = false) = Column(Modifier.padding(top = 14.dp).card().padding(20.dp)) {
+private fun WeightCard(m: CoachModel, title: String, brief: Boolean = false) = Column(Modifier.padding(top = 14.dp).card().padding(16.dp)) {
     val ex = m.exercise
     var text by remember(ex.id) { mutableStateOf(Weight.number(m.weight)) }
     fun step(by: Double) { m.weight = Weight.step(m.weight, by); text = Weight.number(m.weight) }
@@ -447,16 +455,13 @@ private fun Done(m: CoachModel) = Column(Modifier.fillMaxSize()) {
 }
 
 @Composable
-private fun HistoryList(m: CoachModel) {
+internal fun ColumnScope.HistoryList(m: CoachModel) {
     var asking by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
     var weighing by remember { mutableStateOf<List<SavedSet>?>(null) }
     val day = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL) }
-    Column(Modifier.fillMaxSize()) {
-        Back("Back to home") { m.back() }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Title("History")
-            Column(Modifier.padding(top = 14.dp).card()) {
+            Spacer(Modifier.height(8.dp)); Title("History")
+            Column(Modifier.padding(top = 12.dp).card()) {
                 Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 20.dp, vertical = 16.dp)) {
                     Text("About your data and this trial", Modifier.weight(1f)); Text(if (open) "Hide" else "Show", color = Palette.accent)
                 }
@@ -469,12 +474,12 @@ private fun HistoryList(m: CoachModel) {
             }
             if (m.saved.isEmpty()) Quiet("Finish a set and it will show up here.", Modifier.padding(top = 16.dp))
             m.saved.groupBy { it.time.toLocalDate() }.toSortedMap(reverseOrder()).forEach { (date, sets) ->
-                Text(date.format(day), Modifier.padding(top = 20.dp, bottom = 8.dp), color = Palette.quiet)
+                Text(date.format(day), Modifier.padding(top = 18.dp, bottom = 8.dp), color = Palette.quiet, fontSize = 15.sp)
                 sets.groupBy { it.exercise }.forEach { (name, rows) ->
-                    Column(Modifier.padding(bottom = 10.dp).card().padding(20.dp)) {
+                    Column(Modifier.padding(bottom = 12.dp).card().padding(20.dp)) {
                         Text(name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                         rows.forEach { r ->
-                            Text("Set ${r.set}${if (r.side.isEmpty()) "" else ", ${r.side}"}: ${reps(r.reps)}${at(r.weight)}, ${r.good} with good form", Modifier.padding(top = 6.dp))
+                            Text("Set ${r.set}${if (r.side.isEmpty()) "" else ", ${r.side}"}: ${reps(r.reps)}${at(r.weight)}, ${r.good} good", Modifier.padding(top = 6.dp))
                             if (r.fix.isNotEmpty()) Quiet("Work on: ${r.fix}")
                         }
                         val word = if (rows.all { it.weight == null }) "Add weight" else "Change weight"
@@ -482,10 +487,8 @@ private fun HistoryList(m: CoachModel) {
                     }
                 }
             }
-        }
         m.historyError?.let { Text(it, color = Palette.wrong) }
         if (m.saved.isNotEmpty()) TextButton({ asking = true }, Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Text("Delete history", color = Palette.wrong) }
-    }
     weighing?.let { rows -> Weigh(rows, { weighing = null }) { m.reweigh(it) } }
     if (asking) Ask("Delete all history?", "Every saved set on this phone will be removed. This can't be undone.", "Delete", "Keep", { asking = false }) { m.clearHistory() }
 }

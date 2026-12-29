@@ -25,7 +25,11 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.util.UUID
 
-enum class Screen { HOME, PLAN, SWAP, LIBRARY, EDIT, CHOOSE, READY, WORKING, PAUSED, REST, DONE, HISTORY, ASSIST }
+enum class Screen { HOME, PLAN, SWAP, LIBRARY, EDIT, CHOOSE, READY, WORKING, PAUSED, REST, DONE, HISTORY, INSIGHTS, ASSIST, PICK }
+/** The assistants that the Change with AI page can open. */
+enum class Assistant(val label: String, val icon: Icon, val app: String, val site: String) {
+    GEMINI("Gemini", Icon.GEMINI, "com.google.android.apps.bard", "https://gemini.google.com/app"), CLAUDE("Claude", Icon.CLAUDE, "com.anthropic.claude", "https://claude.ai/new")
+}
 /** A set waits for a thumbs up, gives time to take hold of the weight, then counts. */
 enum class Phase { WAITING, GET_READY, COUNTING }
 
@@ -209,7 +213,9 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     private fun hold() { rest?.cancel(); if (coach != null) workout?.let { put(it.copy(part = live.reps)) }; coach = null; holding = false }
     /** Leaves the workout for another screen, to come back to later. */
     private fun leaveFor(to: Screen) { hold(); tts.stop(); if (workout?.begun == false) put(null); screen = to }
-    fun home() { if (screen == Screen.DONE) closeWorkout(); leaveFor(Screen.HOME) }
+    fun home() { if (screen == Screen.DONE) closeWorkout(); savedNote = null; leaveFor(Screen.HOME) }
+    /** Goes to one of the pages in the floating bar. */
+    fun go(tab: Tab) { if (tab == Tab.HOME) home() else { savedNote = null; historyError = null; screen = tab.screen } }
     /** Shows what was done. The workout can still be continued from there if exercises are left. */
     fun end() { hold(); keepSet(); if (results.isNotEmpty()) screen = Screen.DONE else { closeWorkout(); screen = Screen.HOME } }
     /** Forgets the workout. Reps not saved yet go to History first. */
@@ -230,7 +236,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     fun planOf(r: Routine) = Routines.asPlan(r, exercises.keys)
     private fun use(p: Plan) { if (p != plan) { plan = p; chosen.clear(); chosen.addAll(p.items.map { it.options.first() }) } }
     fun show(r: Routine) = show(r.id, planOf(r))
-    fun show(id: String, p: Plan) { key = id; alone = false; use(p); here?.let { chosen.clear(); chosen.addAll(it.chosen) }; screen = Screen.PLAN }
+    fun show(id: String, p: Plan) { savedNote = null; key = id; alone = false; use(p); here?.let { chosen.clear(); chosen.addAll(it.chosen) }; screen = Screen.PLAN }
     fun browse() { words = ""; group = ""; screen = Screen.LIBRARY }
     fun single(id: String) {
         val w = going
@@ -270,48 +276,106 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     }
     fun deleteRoutine() { if (store(routines.filter { it.id != draft.id })) { followRoutine(); key = ""; use(builtIn); screen = Screen.HOME } }
 
-    /** The answer from an assistant such as Gemini, as pasted. */
+    /** What is in the text box: the routine as text at first, then the answer from an assistant such as Gemini. */
     var answer by mutableStateOf(""); private set
+    /** The routine as text, to tell whether the box holds something new. */
+    private var given by mutableStateOf("")
+    /** True once there is something to look at. */
+    val answered get() = answer.isNotBlank() && answer.trim() != given.trim()
     /** What the answer would change, while that is on screen. Nothing is kept until it is saved. */
     var check by mutableStateOf<Check?>(null); private set
     var answerError by mutableStateOf<String?>(null); private set
-    /** True just after saving, while it can still be undone. */
-    var answered by mutableStateOf(false); private set
     /** The routine the page was opened from, or null for all of them. */
     var asking by mutableStateOf<Known?>(null); private set
+    /** True when the answer has several routines, which are listed first. */
+    var several by mutableStateOf(false); private set
+    private var viewing by mutableStateOf("")
+    /** The routine whose changes are on screen, or null for the list. */
+    val preview get() = check?.previews?.let { all -> all.firstOrNull { it.key == viewing } ?: if (several) null else all.firstOrNull() }
+    /** The routines to replace with something completely different, by key. The others are saved next to the old one, so nothing is lost by accident. */
+    private var replaced by mutableStateOf(emptySet<String>())
+    fun replaces(p: Preview) = p.key in replaced
     private var choices = emptyMap<String, String>()
+    /** Says what was saved, while it can still be undone. */
+    var savedNote by mutableStateOf<String?>(null); private set
     private var undo: Pair<List<Routine>, Map<String, Double>>? = null
+    /** Shows before and after as two views instead of together. Kept on the phone. */
+    var oneAtATime by mutableStateOf(settings.getBoolean("one", false)); private set
+    fun viewOne(on: Boolean) { oneAtATime = on; settings.edit().putBoolean("one", on).apply() }
+    /** The assistant opened last, to ask again there. */
+    var assistant by mutableStateOf(runCatching { Assistant.valueOf(settings.getString("assistant", null)!!) }.getOrDefault(Assistant.GEMINI)); private set
+    fun opened(a: Assistant) { assistant = a; settings.edit().putString("assistant", a.name).apply() }
+
     private val names get() = exercises.mapValues { it.value.name }
     private val lifted get() = exercises.values.mapNotNull { e -> weightOf(e)?.let { e.id to it } }.toMap()
-    private val known get() = builtIns.map { (id, p) -> Known(id, p.name, p.items.map { Entry(it.options.first(), it.sets, it.reps) }, true) } +
-        routines.map { r -> Known(r.id, r.name, r.items.map { Entry(it.exercise, it.sets, "${it.reps}") }) }
-    /** Opens the page for changing routines with an assistant, for the routine on screen or for all of them. */
+    private val known get() = routines.map { r -> Known(r.id, r.name, r.items.map { Entry(it.exercise, it.sets, "${it.reps}") }) } +
+        builtIns.map { (id, p) -> Known(id, p.name, p.items.map { Entry(it.options.first(), it.sets, it.reps) }, true) }
+    /** Opens the page for changing routines with an assistant, for the routine on screen or for all of them. What was pasted there before is still there. */
     fun assist() {
-        asking = if (screen == Screen.PLAN) known.firstOrNull { it.id == key } else null
-        answer = ""; check = null; answerError = null; answered = false; screen = Screen.ASSIST
+        val now = if (screen == Screen.PLAN) known.firstOrNull { it.id == key } else null
+        val kept = answered && now?.id == asking?.id
+        asking = now; given = Answer.text(now?.let(::listOf) ?: known, names, lifted)
+        if (!kept) answer = given
+        check = null; answerError = null; savedNote = null; screen = Screen.ASSIST
     }
     /** The text to give to the assistant. */
     fun question() = Answer.copy(asking?.let(::listOf) ?: known, names, lifted)
+    /** Asks for the same again, with only exercises that the app has. */
+    fun again(p: Preview) = Answer.again(p.rows.mapNotNull { it.problem?.text }, names)
     fun answerWith(text: String) { answer = text.take(Answer.LONGEST + 1); answerError = null }
-    fun checkAnswer() { choices = emptyMap(); look(); val c = check ?: return
-        if (c.problems.isEmpty() && c.changes.isEmpty()) { check = null; answerError = if (c.found) "This is the same as what you have, so there is nothing to change." else NO_ROUTINE }
+    fun checkAnswer() {
+        choices = emptyMap(); viewing = ""; replaced = emptySet(); look(); several = (check?.previews?.size ?: 0) > 1
+        if (check == null) answerError = if (Answer.check(answer, known, names, lifted, asked = asking?.name.orEmpty()).found) "This is the same as what you have, so there is nothing to change."
+            else if ('?' in answer) "No routine in that text. Answer the question there, then paste the reply that lists the exercises." else "No routine in that text. Paste the reply that lists the exercises."
     }
-    private fun look() { answerError = null; check = Answer.check(answer, known, names, lifted, choices) }
-    /** Settles a problem with an exercise id, or leaves the line out with [Answer.SKIP]. */
+    private fun look() {
+        answerError = null; check = Answer.check(answer, known, names, lifted, choices, asking?.name.orEmpty()).takeIf { it.previews.isNotEmpty() }
+        if (check == null) answerError = "Everything was left out, so there is nothing to change."
+    }
+    fun view(p: Preview?) { viewing = p?.key.orEmpty() }
+    /** Settles a problem with an exercise id or an amount, or leaves the line out with [Answer.SKIP]. */
     fun settle(p: Problem, choice: String) { choices = choices + (p.key to choice); look() }
-    fun keepAnswer() {
-        val c = check?.takeIf { it.ready } ?: return; val old = routines.toList() to weights
-        val new = c.keeps.map { k -> Routine(k.id.ifEmpty { UUID.randomUUID().toString() }, k.name, k.rows.map { Pick(it.exercise, it.sets, it.reps.toInt()) }) }
-        if (!store(old.first.map { r -> new.firstOrNull { it.id == r.id } ?: r } + new.filter { n -> old.first.none { it.id == n.id } })) { answerError = "This could not be saved. Check your phone's free storage."; return }
-        putWeights(weights + c.weights); undo = old; answered = true; refresh()
+    /** Takes the closest match for every exercise the app doesn't have. */
+    fun useMatches(p: Preview) { choices = choices + p.rows.mapNotNull { it.problem }.associate { it.key to it.options.first() }; look() }
+    /** Puts a line back to how it was. */
+    fun putBack(r: Row) { choices = choices + r.undo.associateWith { Answer.SKIP }; look() }
+    fun leaveOut(r: Row) { choices = choices + (r.out to Answer.SKIP); look() }
+    /** Keeps this routine as it is and carries on with the others. */
+    fun drop(p: Preview) { choices = choices + ("drop ${p.key}" to Answer.SKIP); viewing = ""; look() }
+    fun decide(p: Preview, replace: Boolean) { replaced = if (replace) replaced + p.key else replaced - p.key; viewing = "" }
+    /** Back to the text, with nothing changed. */
+    fun discard() { check = null; answer = given; answerError = null; screen = if (asking != null) Screen.PLAN else Screen.HOME }
+
+    /** The key that the exercise list is open for, to pick one that the app does have. */
+    private var picking = ""
+    fun pick(key: String) { words = ""; group = ""; picking = key; screen = Screen.PICK }
+    fun picked(id: String) { choices = choices + (picking to id); screen = Screen.ASSIST; look() }
+
+    /** Saves these previews together. [replace] is for a single routine that is completely different. */
+    fun keepAnswer(all: List<Preview>, replace: Boolean? = null) {
+        val ready = all.filter { it.ready }.ifEmpty { return }; val old = routines.toList() to weights
+        val keeps = ready.mapNotNull { p -> if (p.replaces && !(replace ?: replaces(p))) p.asNew else p.keep }
+        val new = keeps.map { k -> Routine(k.id.ifEmpty { UUID.randomUUID().toString() }, k.name, k.rows.map { Pick(it.exercise, it.sets, it.reps.toInt()) }) }
+        if (!store(new.filter { n -> old.first.none { it.id == n.id } } .let { more -> old.first.map { r -> new.firstOrNull { it.id == r.id } ?: r } + more })) { answerError = "This could not be saved. Check your phone's free storage."; return }
+        putWeights(weights + ready.flatMap { it.weights.entries }.associate { it.key to it.value }); undo = old
+        check = null; answer = ""; given = ""; followRoutine()
+        val one = ready.singleOrNull()
+        val note = when { one == null -> "${ready.size} routines saved"; one.fresh || one.replaces -> "${new[0].name} saved"; one.changes == 1 -> "1 change saved"; else -> "${one.changes} changes saved" }
+        val r = new.singleOrNull()
+        when {
+            one == null -> { asking = null; home() }
+            r != null -> show(r)
+            else -> known.firstOrNull { it.name == one.name }?.let { k -> builtIns[k.id]?.let { show(k.id, it) } ?: show(routines.first { it.id == k.id }) }
+        }
+        savedNote = note
     }
     /** Puts the routines and weights back to how they were before the answer was saved. */
     fun undoAnswer() {
         val (rows, kg) = undo ?: return
-        if (!store(rows)) { answerError = "This could not be undone. Check your phone's free storage."; return }
-        putWeights(kg); undo = null; answered = false; check = null; answerError = null; refresh()
+        if (!store(rows)) { savedNote = "This could not be undone. Check your phone's free storage."; return }
+        putWeights(kg); undo = null; savedNote = null; followRoutine()
+        if (screen == Screen.PLAN) active?.let { show(it) } ?: if (key !in builtIns) { key = ""; use(builtIn); screen = Screen.HOME }
     }
-    private fun refresh() { followRoutine(); active?.let { show(it) }; screen = Screen.ASSIST }
 
     /** One screen back. Nothing in a workout is lost: a set is paused first, and leaving keeps the place. */
     fun back() = when (screen) {
@@ -319,12 +383,12 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         Screen.READY, Screen.PAUSED, Screen.REST -> leaveFor(if (alone) Screen.LIBRARY else Screen.PLAN)
         Screen.SWAP -> screen = swapFrom
         Screen.CHOOSE -> { draftError = null; screen = Screen.EDIT }
-        Screen.ASSIST -> if (answered) home() else if (check != null) { check = null; answerError = null } else if (asking != null) screen = Screen.PLAN else home()
+        Screen.PICK -> screen = Screen.ASSIST
+        Screen.ASSIST -> if (check != null) { if (several && preview != null) view(null) else { check = null; answerError = null } } else if (asking != null) screen = Screen.PLAN else home()
         Screen.EDIT -> if (draft == before) leave() else leaving = true
         else -> home()
     }
 
-    fun showHistory() { historyError = null; screen = Screen.HISTORY }
     fun clearHistory() { history.clear(); saved.clear(); putWeights(emptyMap()) }
 
     /** Saves the reps of the current set in History, if there are any, and moves the exercise on to its next side or set. */
@@ -463,6 +527,5 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
 
     init { restore() }
     override fun onCleared() { tts.shutdown() }
-    companion object { private const val FIRST_PLAN = "upper-body-pull"; const val REST_SECONDS = 75; const val SWITCH_SECONDS = 20; const val READY_SECONDS = 8; const val CUE_GAP = 8000L; const val NOTICE_GAP = 5000L; const val LIFT_MS = 700L
-        const val NO_ROUTINE = "No routine was found in this text. It should look like this:\n\n# Leg day\n1. Barbell Back Squat: 4 x 10, 40 kg\n2. Forward Lunge: 3 x 12" }
+    companion object { private const val FIRST_PLAN = "upper-body-pull"; const val REST_SECONDS = 75; const val SWITCH_SECONDS = 20; const val READY_SECONDS = 8; const val CUE_GAP = 8000L; const val NOTICE_GAP = 5000L; const val LIFT_MS = 700L }
 }

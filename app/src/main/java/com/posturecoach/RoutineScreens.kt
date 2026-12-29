@@ -2,7 +2,6 @@ package com.posturecoach
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -29,42 +29,67 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.posturecoach.core.Exercise
+import com.posturecoach.core.Muscles
 import com.posturecoach.core.Plan
 import com.posturecoach.core.Weight
 
 private fun count(n: Int) = if (n == 1) "1 exercise" else "$n exercises"
 private fun Exercise.about() = group.replaceFirstChar(Char::uppercase) + " · " + if (equipment == "none") "no equipment" else equipment
 
-@Composable private fun Thumb(ex: Exercise) =
-    Still(ex, Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(Palette.tint).padding(6.dp))
+/** The picture of an exercise. In a card with a 12 dp gap its corner is 16 dp, and with 16 dp it is 12 dp. */
+@Composable internal fun Thumb(ex: Exercise, size: Dp = 64.dp, corner: Dp = 16.dp, modifier: Modifier = Modifier) =
+    Still(ex, modifier.size(size).clip(RoundedCornerShape(corner)).background(Palette.tint).padding(if (size < 60.dp) 3.dp else 6.dp))
 
+/** What the routine trains, from its planned exercises or the ones it was swapped for. */
+internal fun CoachModel.muscles(plan: Plan, ids: List<String> = plan.items.map { it.options.first() }) = Muscles.of(plan.items.zip(ids) { item, id -> exercises.getValue(id).muscles to item.sets })
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun Home(m: CoachModel) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun ColumnScope.Home(m: CoachModel) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Palette.glow), contentAlignment = Alignment.Center) { Image(painterResource(R.drawable.ic_launcher), null, Modifier.requiredSize(51.dp)) }
         Text("OneMore", Modifier.weight(1f).padding(start = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        Pill("History") { m.showHistory() }
     }
     m.going?.let { Current(m, it) }
-    Title("Your routines"); Spacer(Modifier.height(14.dp))
-    m.builtIns.forEach { (id, p) -> RoutineRow(m, p, id) { m.show(id, p) } }
-    m.routines.forEach { r -> key(r.id) { RoutineRow(m, m.planOf(r), r.id) { m.show(r) } } }
-    Pill("+ New routine", Modifier.fillMaxWidth().height(52.dp)) { m.edit(Routine()) }
-    Pill("Change with AI", Modifier.padding(top = 10.dp).fillMaxWidth().height(52.dp)) { m.assist() }
-    Text("Exercises", Modifier.padding(top = 28.dp, bottom = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+    Title("Your routines"); Spacer(Modifier.height(12.dp))
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(10.dp)) {
+        Labelled("Change with AI", Icon.SPARK, true, Modifier.weight(187f)) { m.assist() }
+        Labelled("New routine", Icon.PLUS, false, Modifier.weight(161f)) { m.edit(Routine()) }
+    }
+    SavedNote(m)
+    Spacer(Modifier.height(12.dp))
+    // Their own routines come first, then the ones that come with the app.
+    val all = m.routines.map { r -> Triple(r.id, m.planOf(r)) { m.show(r) } } + m.builtIns.map { (id, p) -> Triple(id, p) { m.show(id, p) } }
+    all.chunked(2).forEach { two ->
+        Row(Modifier.padding(bottom = 12.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
+            two.forEach { (id, p, open) -> Tile(m, p, id, Modifier.weight(1f).fillMaxHeight(), open) }
+            if (two.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+    Text("Exercises", Modifier.padding(top = 16.dp, bottom = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
     Pill("Browse all ${m.exercises.size} exercises", Modifier.fillMaxWidth().height(52.dp)) { m.browse() }
     Text(
         "This is a trial version, not medical advice. Your camera picture stays on this phone and is never saved.\nVersion ${BuildConfig.VERSION_NAME}",
-        Modifier.fillMaxWidth().padding(vertical = 20.dp), color = Palette.quiet, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center,
+        Modifier.fillMaxWidth().padding(top = 20.dp), color = Palette.quiet, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center,
     )
+}
+
+/** Says that an assistant's changes were saved, and takes them back. */
+@Composable
+private fun SavedNote(m: CoachModel, modifier: Modifier = Modifier.padding(top = 12.dp)) = m.savedNote?.let { note ->
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.tint).padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(note, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, fontWeight = FontWeight.SemiBold)
+        TextButton({ m.undoAnswer() }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Undo these changes" }) { Text("Undo", fontSize = 16.sp) }
+    }
 }
 
 /** The workout in progress, at the top of the home screen. */
 @Composable
-private fun Current(m: CoachModel, w: Workout) = Column(Modifier.padding(bottom = 20.dp).fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Palette.glow).padding(20.dp)) {
+private fun Current(m: CoachModel, w: Workout) = Column(Modifier.padding(bottom = 20.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.glow).padding(20.dp)) {
     Text("Workout in progress", color = Color.White, fontSize = 15.sp)
     Text(w.plan.name, color = Color.White, fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
     val next = (if (w.spots.size > 1) "${w.doneCount} of ${w.spots.size} exercises done. Next: ${m.exercise.name}, ${m.setName.lowercase()}" else m.setName) +
@@ -76,51 +101,77 @@ private fun Current(m: CoachModel, w: Workout) = Column(Modifier.padding(bottom 
     }
 }
 
+/** A routine: a body map of what it trains, never a picture of one exercise. */
 @Composable
-private fun RoutineRow(m: CoachModel, plan: Plan, id: String, open: () -> Unit) =
-    Row(Modifier.padding(bottom = 10.dp).card().clickable(onClick = open).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        plan.items.firstOrNull()?.let { Thumb(m.exercises.getValue(it.options.first())) }
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(plan.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            Quiet(if (plan.items.isEmpty()) "No exercises left" else count(plan.items.size))
-        }
+private fun Tile(m: CoachModel, plan: Plan, id: String, modifier: Modifier, open: () -> Unit) =
+    Column(modifier.clip(RoundedCornerShape(28.dp)).background(Palette.card).clickable(onClick = open).padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 12.dp)) {
+        Body(m.muscles(plan), 43.dp, Modifier.align(Alignment.CenterHorizontally))
+        Text(plan.name, Modifier.padding(top = 8.dp), fontSize = 18.sp, lineHeight = 21.6.sp, fontWeight = FontWeight.Bold)
+        Quiet(if (plan.items.isEmpty()) "No exercises left" else count(plan.items.size), Modifier.padding(top = 2.dp))
+        Spacer(Modifier.weight(1f).heightIn(min = 8.dp))
         val word = if (m.going?.routine == id) "Continue" else "Start"
-        if (plan.items.isNotEmpty()) Pill(word, Modifier.semantics { contentDescription = "$word ${plan.name}" }) { open(); m.startWorkout() }
+        if (plan.items.isNotEmpty()) Pill(word, Modifier.fillMaxWidth().semantics { contentDescription = "$word ${plan.name}" }) { open(); m.startWorkout() }
+    }
+
+/** The blue card at the top of a routine, and of a preview of one. */
+@Composable
+internal fun Hero(over: String, name: String, muscles: Muscles) =
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.glow).padding(start = 24.dp, end = 18.dp, top = 18.dp, bottom = 18.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+            Text(over, color = Color.White, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium)
+            Text(name, color = Color.White, fontSize = 32.sp, lineHeight = 37.sp, fontWeight = FontWeight.Bold)
+            if (muscles.label.isNotEmpty()) Text(muscles.label, color = Color.White, fontSize = 16.sp, lineHeight = 21.sp)
+        }
+        Body(muscles, 48.dp, colors = MapColors.GLOW, gap = 8.dp)
+    }
+
+@Composable internal fun Line(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(1.dp).background(Palette.divider))
+
+/** One exercise in a list: its number, picture, name and one more line. */
+@Composable
+internal fun Numbered(n: String, ex: Exercise, detail: String, modifier: Modifier = Modifier, end: @Composable RowScope.() -> Unit = {}) =
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(n, Modifier.widthIn(min = 18.dp), color = Palette.accent, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Thumb(ex, 48.dp, 14.dp, Modifier.padding(horizontal = 12.dp))
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            Text(ex.name, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold); Quiet(detail)
+        }
+        end()
     }
 
 /** One routine: what is in it, and the button that starts it. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PlanScreen(m: CoachModel) = Column(Modifier.fillMaxSize()) {
-    Back("All routines") { m.back() }
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Palette.glow).padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(vertical = 24.dp)) {
-                Text(m.here?.takeIf { it.begun }?.let { "${it.doneCount} of ${it.spots.size} exercises done" } ?: "Your routine", Modifier.padding(bottom = 4.dp), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium); Title(m.plan.name)
-            }
-            m.chosen.firstOrNull()?.let { Still(m.exercises.getValue(it), Modifier.size(120.dp, 168.dp).padding(vertical = 12.dp), Color.White) }
+internal fun PlanScreen(m: CoachModel) = Box(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
+        FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), Arrangement.SpaceBetween, Arrangement.spacedBy(8.dp)) {
+            Back("All routines", Modifier) { m.back() }
+            if (m.plan.items.isNotEmpty()) Labelled("Change with AI", Icon.SPARK, true) { m.assist() }
         }
-        Spacer(Modifier.height(16.dp))
-        if (m.plan.items.isEmpty()) Quiet("The exercises in this routine are no longer in the app. Edit it to add others.", Modifier.padding(bottom = 16.dp))
-        m.plan.items.forEachIndexed { i, item ->
-            val ex = m.exercises.getValue(m.chosen[i])
-            val w = m.here?.takeIf { it.begun }; val done = w?.let { it.spots[i].set - 1 } ?: 0; val all = w?.finished(i) == true; val now = w?.index == i && !all
-            Row(Modifier.padding(bottom = 10.dp).card().then(if (now) Modifier.border(2.dp, Palette.accent, RoundedCornerShape(28.dp)) else Modifier).clickable { m.open(i) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Thumb(ex)
-                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text(ex.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Hero(m.here?.takeIf { it.begun }?.let { "${it.doneCount} of ${it.spots.size} exercises done" } ?: count(m.plan.items.size), m.plan.name, m.muscles(m.plan, m.chosen))
+            SavedNote(m)
+            if (m.plan.items.isEmpty()) Quiet("The exercises in this routine are no longer in the app. Edit it to add others.", Modifier.padding(top = 16.dp))
+            else Column(Modifier.padding(top = 12.dp).card().padding(8.dp)) {
+                val w = m.here?.takeIf { it.begun }
+                m.plan.items.forEachIndexed { i, item ->
+                    val ex = m.exercises.getValue(m.chosen[i])
+                    val done = w?.let { it.spots[i].set - 1 } ?: 0; val all = w?.finished(i) == true; val now = w?.index == i && !all
+                    if (i > 0) Line(Modifier.padding(horizontal = 6.dp))
                     // Their own weight, or else the planned one. That belongs to the planned exercise, not to a swap.
-                    Quiet(if (all) "✓ Done" else if (done > 0) "$done of ${item.sets} sets done" else "${item.sets} sets of ${item.reps}" + (m.weightOf(ex)?.let { " · ${Weight.label(it)}" } ?: if (m.chosen[i] == item.options.first() && item.weight.isNotEmpty()) " · ${item.weight}" else ""))
+                    val detail = if (all) "✓ Done" else if (done > 0) "$done of ${item.sets} sets done" else "${item.sets} sets of ${item.reps}" + (m.weightOf(ex)?.let { " · ${Weight.label(it)}" } ?: if (m.chosen[i] == item.options.first() && item.weight.isNotEmpty()) " · ${item.weight}" else "")
+                    // The one to carry on with stands out.
+                    Numbered("${i + 1}", ex, if (now) "Up next · $detail" else detail, Modifier.clip(RoundedCornerShape(20.dp)).background(if (now) Palette.tint else Color.Transparent).clickable { m.open(i) }.padding(horizontal = 6.dp, vertical = 12.dp))
                 }
-                if (m.canSwap(i)) Pill("Swap", Modifier.semantics { contentDescription = "Swap ${ex.name}" }) { m.openSwap(i) }
             }
+            m.active?.let { r -> Pill("Edit this routine", Modifier.padding(top = 12.dp).fillMaxWidth().height(52.dp)) { m.edit(r) } }
+            Spacer(Modifier.height(if (m.here?.begun == true) 160.dp else 112.dp))
         }
-        m.active?.let { r -> Pill("Edit this routine", Modifier.fillMaxWidth().height(52.dp)) { m.edit(r) } }
-        if (m.plan.items.isNotEmpty()) Pill("Change with AI", Modifier.padding(top = if (m.active == null) 0.dp else 10.dp).fillMaxWidth().height(52.dp)) { m.assist() }
     }
-    if (m.plan.items.isNotEmpty()) {
-        Spacer(Modifier.height(12.dp))
-        if (m.here?.begun == true) { Big("Continue workout") { m.resume() }; Link("End workout") { m.end() } }
-        else { Big("Start workout") { m.startWorkout() }; Spacer(Modifier.height(16.dp)) }
+    // The list scrolls out of sight behind the button.
+    if (m.plan.items.isNotEmpty()) Column(Modifier.align(Alignment.BottomCenter).background(Brush.verticalGradient(0f to Color.Transparent, .3f to Palette.bg)).padding(top = 28.dp, bottom = if (m.here?.begun == true) 0.dp else 16.dp)) {
+        if (m.here?.begun == true) { Big("Continue workout", height = 66.dp) { m.resume() }; Link("End workout") { m.end() } }
+        else Big("Start workout", height = 66.dp) { m.startWorkout() }
     }
 }
 
@@ -136,7 +187,7 @@ internal fun Swap(m: CoachModel) = Column(Modifier.fillMaxSize()) {
             item { Text(title, Modifier.padding(top = 6.dp, bottom = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
             items(rows, { it.id }) { ex ->
                 val on = ex.id == now
-                Row(Modifier.padding(bottom = 10.dp).card().background(if (on) Palette.tint else Color.Transparent).selectable(on, role = Role.Button) { m.swap(ex.id) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(bottom = 12.dp).card().background(if (on) Palette.tint else Color.Transparent).selectable(on, role = Role.Button) { m.swap(ex.id) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Thumb(ex)
                     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                         Text(ex.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold); Quiet(ex.about())
@@ -164,8 +215,8 @@ internal fun EditRoutine(m: CoachModel) {
             r.items.forEachIndexed { i, pick ->
                 val ex = m.exercises.getValue(pick.exercise)
                 fun put(new: Pick) = m.change(r.copy(items = r.items.toMutableList().also { it[i] = new }))
-                Column(Modifier.padding(bottom = 10.dp).card().padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Thumb(ex); Text(ex.name, Modifier.weight(1f).padding(start = 14.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold) }
+                Column(Modifier.padding(bottom = 12.dp).card().padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) { Thumb(ex, corner = 12.dp); Text(ex.name, Modifier.weight(1f).padding(start = 14.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold) }
                     Step("Sets", ex.name, pick.sets, Routines.SETS) { put(pick.copy(sets = it)) }
                     Step("Reps", ex.name, pick.reps, Routines.REPS) { put(pick.copy(reps = it)) }
                     Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
@@ -193,7 +244,7 @@ internal fun Ask(title: String, text: String, yes: String, no: String, close: ()
 
 /** A number with a button on each side, so no keyboard is needed. */
 @Composable
-private fun Step(label: String, of: String, value: Int, range: IntRange, change: (Int) -> Unit) =
+internal fun Step(label: String, of: String, value: Int, range: IntRange, change: (Int) -> Unit) =
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), fontSize = 17.sp)
         Pill("−", Modifier.semantics { contentDescription = "Fewer ${label.lowercase()} of $of" }, value > range.first) { change(value - 1) }
@@ -203,7 +254,7 @@ private fun Step(label: String, of: String, value: Int, range: IntRange, change:
 
 @Composable
 private fun Field(value: String, label: String, capitals: KeyboardCapitalization = KeyboardCapitalization.None, change: (String) -> Unit) = OutlinedTextField(
-    value, change, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, shape = RoundedCornerShape(20.dp), keyboardOptions = KeyboardOptions(capitalization = capitals),
+    value, change, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, shape = RoundedCornerShape(16.dp), keyboardOptions = KeyboardOptions(capitalization = capitals),
 )
 
 @Composable
@@ -212,16 +263,16 @@ private fun Chip(text: String, on: Boolean, click: () -> Unit) = Box(
     contentAlignment = Alignment.Center,
 ) { Text(text, color = if (on) Color(0xFF00183D) else Color(0xFFCFE0FF), fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
 
-/** Every exercise, with search. When [choosing], tapping one adds it to the routine or takes it out. */
+/** Every exercise, with search. When [choosing], tapping one adds it to the routine or takes it out. When [picking], it takes the place of one the app does not have. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun Library(m: CoachModel, choosing: Boolean) = Column(Modifier.fillMaxSize()) {
+internal fun Library(m: CoachModel, choosing: Boolean, picking: Boolean = false) = Column(Modifier.fillMaxSize()) {
     val found = remember(m.words, m.group) { Routines.find(m.exercises.values, m.words, m.group) }
     val picked = if (choosing) m.draft.items.map { it.exercise } else emptyList()
-    Back(if (choosing) "Back to routine" else "Back to home") { m.back() }
+    Back(if (picking) "Back to changes" else if (choosing) "Back to routine" else "Back to home") { m.back() }
     LazyColumn(Modifier.weight(1f)) {
         item {
-            Title(if (choosing) "Choose exercises" else "Exercises"); Spacer(Modifier.height(10.dp))
+            Title(if (picking) "Choose an exercise" else if (choosing) "Choose exercises" else "Exercises"); Spacer(Modifier.height(10.dp))
             Field(m.words, "Search, such as squat or dumbbell") { m.words = it }
             FlowRow(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp)) { (listOf("") + Routines.GROUPS).forEach { g -> Chip(g.replaceFirstChar(Char::uppercase).ifEmpty { "All" }, g == m.group) { m.group = g } } }
             Quiet(if (found.isEmpty()) "Nothing matches. Try another word." else count(found.size), Modifier.padding(top = 4.dp, bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite })
@@ -229,8 +280,8 @@ internal fun Library(m: CoachModel, choosing: Boolean) = Column(Modifier.fillMax
         items(found, { it.id }) { ex ->
             val on = ex.id in picked
             Row(
-                Modifier.padding(bottom = 10.dp).card().background(if (on) Palette.tint else Color.Transparent)
-                    .then(if (choosing) Modifier.toggleable(on, role = Role.Checkbox) { m.toggle(ex.id) } else Modifier.clickable { m.single(ex.id) }).padding(12.dp),
+                Modifier.padding(bottom = 12.dp).card().background(if (on) Palette.tint else Color.Transparent)
+                    .then(if (choosing) Modifier.toggleable(on, role = Role.Checkbox) { m.toggle(ex.id) } else Modifier.clickable { if (picking) m.picked(ex.id) else m.single(ex.id) }).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Thumb(ex)

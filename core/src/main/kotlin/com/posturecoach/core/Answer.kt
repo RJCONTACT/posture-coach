@@ -7,29 +7,74 @@ data class Known(val id: String, val name: String, val rows: List<Entry>, val bu
 
 /** A routine to save. It has no id when it is new. */
 data class Keep(val id: String, val name: String, val rows: List<Entry>)
-/** What will be different, in words, for one routine or for the weights. */
-data class Change(val title: String, val lines: List<String>)
-/** Something to put right first. [options] are ids of similar exercises. [key] is what the answer to it is kept under. */
-data class Problem(val key: String, val text: String, val why: String, val options: List<String> = emptyList(), val canSkip: Boolean = true)
-/** What was found in a pasted answer. [found] is false when there was no routine in it at all. */
-data class Check(
-    val found: Boolean, val keeps: List<Keep>, val weights: Map<String, Double>, val changes: List<Change>, val problems: List<Problem>, val notes: List<String>,
-) { val ready get() = problems.isEmpty() && changes.isNotEmpty() }
+/** An exercise on one side of a comparison, with the weight the person lifts, if any. */
+data class Item(val exercise: String, val sets: Int, val reps: String, val kg: Double? = null)
+
+enum class RowKind { SAME, CHANGED, SWAPPED, NEW, REMOVED, PROBLEM }
+/** EXERCISE: the app doesn't have it. TIME: it doesn't, and the answer gives a time. AMOUNT: its sets or reps can't be used. */
+enum class Trouble { EXERCISE, TIME, AMOUNT }
+/**
+ * Something to put right first. [key] is what the answer to it is kept under: an exercise id for EXERCISE and TIME, or an [Answer.amount] for AMOUNT.
+ * [options] are ids of similar exercises, best first. [sets] and [reps] are what to start from for AMOUNT.
+ */
+data class Problem(val key: String, val trouble: Trouble, val text: String, val why: String, val options: List<String> = emptyList(), val sets: Int = 3, val reps: Int = 12)
+/**
+ * One line of a preview. [was] is how it is now, and [now] how it would be. [undo] are the keys to answer to put it back, and [out] the key that leaves it out.
+ * [written] is what the answer called it, when the app has it under another name.
+ */
+data class Row(val kind: RowKind, val was: Item?, val now: Item?, val undo: List<String> = emptyList(), val out: String = "", val problem: Problem? = null, val written: String = "")
+
+/** What an answer would do to one routine. */
+data class Preview(
+    /** Tells the routines in one answer apart. */
+    val key: String,
+    /** Empty when it is saved as a new routine. */
+    val id: String, val name: String,
+    /** The app's own routine that this is a changed copy of, or empty. */
+    val copyOf: String,
+    val rows: List<Row>, val before: List<Item>, val after: List<Item>,
+    val reordered: Boolean,
+    /** True when a routine the person has shares no exercise with the answer. Then [free] is a name to keep both. */
+    val replaces: Boolean, val free: String,
+    /** How many exercises there are over the most a routine can have. */
+    val over: Int,
+    /** True when the app has few of the exercises, but knows a close match for each. */
+    val matches: Boolean,
+    /** What to save. Null when only weights are different, or nothing is. */
+    val keep: Keep?, val weights: Map<String, Double>, val notes: List<String>,
+) {
+    /** True for a routine that the person doesn't have in any form. */
+    val fresh get() = before.isEmpty()
+    val problems get() = rows.count { it.problem != null } + if (over > 0) 1 else 0
+    val changes get() = rows.count { it.kind != RowKind.SAME && it.kind != RowKind.PROBLEM } + if (reordered) 1 else 0
+    val ready get() = problems == 0 && changes > 0 && after.isNotEmpty()
+    /** The answer kept next to the routine it would have replaced. */
+    val asNew get() = keep?.copy(id = "", name = free)
+}
+/** What was found in a pasted answer. [found] is false when there was no routine in it at all. [same] are the routines that stay as they are. */
+data class Check(val found: Boolean, val previews: List<Preview>, val same: List<String>, val notes: List<String>)
 
 /** Routines as text, for an assistant such as Gemini or Claude to change, and its answer read back. Nothing here saves anything. */
 object Answer {
     const val SKIP = ""
     const val LONGEST = 20_000
     private const val NAME = 30
-    private const val MOST = 20
+    const val MOST = 20
+    private const val TIMED = "OneMore counts reps, not time."
     private val SETS = 1..20
     private val REPS = 1..100
 
+    /** The routines alone, as an assistant should write them. */
+    fun text(routines: List<Known>, names: Map<String, String>, weights: Map<String, Double>) = routines.joinToString("\n\n") { r ->
+        "# ${r.name}\n" + r.rows.filter { it.exercise in names }.mapIndexed { i, x -> "${i + 1}. ${names[x.exercise]}: ${x.sets} x ${x.reps}" + (weights[x.exercise]?.let { ", ${Weight.label(it)}" } ?: "") }.joinToString("\n")
+    }
+
+    /** Asks for the same routines again, after an answer with [unknown] exercises. */
+    fun again(unknown: List<String>, names: Map<String, String>) =
+        "The OneMore app doesn't have these exercises: ${unknown.joinToString("; ")}.\n\nPlease write the routine again in the same way, in one code block, with only exercises from this list, spelled the same way: ${names.values.sorted().joinToString("; ")}"
+
     /** What to paste into an assistant. [names] are all exercises by id, and [weights] what the person lifts now. */
     fun copy(routines: List<Known>, names: Map<String, String>, weights: Map<String, Double>): String {
-        val rows = routines.joinToString("\n\n") { r ->
-            "# ${r.name}\n" + r.rows.filter { it.exercise in names }.mapIndexed { i, x -> "${i + 1}. ${names[x.exercise]}: ${x.sets} x ${x.reps}" + (weights[x.exercise]?.let { ", ${Weight.label(it)}" } ?: "") }.joinToString("\n")
-        }
         return """These are my workout routines from the OneMore app. Help me change them or make new ones.
 
 How to answer:
@@ -42,14 +87,14 @@ How to answer:
 
 My routines:
 
-$rows
+${text(routines, names, weights)}
 
 My exercise list: ${names.values.sorted().joinToString("; ")}
 
 What I want: """
     }
 
-    private class Line(val text: String, val name: String, val sets: Int, val reps: Int, val from: Int?, val rest: String, val why: String? = null)
+    private class Line(val text: String, val name: String, val sets: Int, val reps: Int, val from: Int?, val rest: String, val why: String? = null, val timed: Boolean = false)
     private class Draft(val name: String) { val lines = mutableListOf<Line>() }
 
     private val bullet = Regex("^(?:[-*•–]|(\\d{1,3})[.)])\\s+")
@@ -69,8 +114,9 @@ What I want: """
         val text = plain(raw.replace(bullet, "")); val m = item.matchEntire(text) ?: return null
         val (name, sets, reps, after) = m.destructured
         val to = range.matchEntire(after); val top = to?.groupValues?.get(1)?.toInt(); val rest = to?.groupValues?.get(2) ?: after
-        val why = if (time.containsMatchIn(rest)) "OneMore counts reps, not time." else if (Regex("^[.,]\\d").containsMatchIn(rest)) "Reps must be a whole number." else null
-        return Line(text, name.trim(), sets.toInt(), top ?: reps.toInt(), if (top != null) reps.toInt() else null, rest, why)
+        val timed = time.containsMatchIn(rest); val n = top ?: reps.toInt()
+        val why = when { timed -> TIMED; Regex("^[.,]\\d").containsMatchIn(rest) -> "Reps must be a whole number."; sets.toInt() !in SETS -> "Sets must be between 1 and 20."; n !in REPS -> "Reps must be between 1 and 100."; else -> null }
+        return Line(text, name.trim(), sets.toInt(), n, if (top != null) reps.toInt() else null, rest, why, timed)
     }
 
     /** Finds the routines, whatever else the assistant wrote around them. */
@@ -91,7 +137,7 @@ What I want: """
                 // Copying from the screen can lose the # sign. A short line right above an exercise is still a name.
                 !bullet.containsMatchIn(raw) && raw.last() !in ".!?:" && title(raw).let { it.length <= NAME && it.count { c -> c == ' ' } < 6 } && all.drop(i + 1).firstOrNull { it.isNotEmpty() }?.let(::line) != null -> begin(title(raw))
                 now != null && (words(raw.replace(bullet, "")) in exercises || together && bullet.find(raw)?.groupValues?.get(1)?.isNotEmpty() == true) ->
-                    now!!.lines += plain(raw.replace(bullet, "")).let { Line(it, it, 0, 0, null, "", "It has no sets and reps, such as 3 x 10.") }
+                    now!!.lines += plain(raw.replace(bullet, "")).let { Line(it, it, 0, 0, null, "", "The answer has no sets and reps for this one.") }
             }
         }
         return found.filter { it.lines.isNotEmpty() }
@@ -108,63 +154,127 @@ What I want: """
         return names.map { (id, n) -> val b = parts(n); id to 2.0 * a.count { it in b } / (a.size + b.size) }.sortedByDescending { it.second }.let { all -> all.filter { it.second > .3 && it.second > all[0].second * .6 } }.take(3).map { it.first }
     }
 
-    private fun amount(sets: Int, reps: String) = "$sets ${if (sets == 1) "set" else "sets"} of $reps"
+    /** The answer to an AMOUNT problem. */
+    fun amount(sets: Int, reps: Int) = "${sets}x$reps"
+    private fun amountOf(choice: String?) = choice?.split("x")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 && it[0] in SETS && it[1] in REPS }
+    private fun top(reps: String) = reps.substringAfterLast('-').trim()
 
-    /** Compares an assistant's answer with what the app has. [choices] are the person's answers to problems: an exercise id, or [SKIP]. */
-    fun check(text: String, routines: List<Known>, names: Map<String, String>, weights: Map<String, Double>, choices: Map<String, String> = emptyMap()): Check {
+    /** A line of the answer, once it is known which exercise it is. */
+    private class Got(val item: Entry?, val problem: Problem?, val written: String, val out: String, val unknown: Boolean)
+
+    /**
+     * Compares an assistant's answer with what the app has. [choices] are the person's answers: to a [Problem], an exercise id, an [amount] or [SKIP]; to a key
+     * in [Row.undo] or [Row.out], or "drop" and the key of a [Preview], anything. [asked] is the routine that was copied, for an answer that doesn't name one.
+     */
+    fun check(text: String, routines: List<Known>, names: Map<String, String>, weights: Map<String, Double>, choices: Map<String, String> = emptyMap(), asked: String = ""): Check {
         val byWords = names.entries.associate { (id, n) -> words(n) to id }
-        val drafts = read(text, routines.map { it.name.lowercase() }.toSet(), byWords.keys)
-        val problems = mutableListOf<Problem>(); val notes = mutableListOf<String>(); val keeps = mutableListOf<Pair<Keep, Change>>(); val lifts = mutableMapOf<String, Double>()
-        if (text.length > LONGEST) notes += "The text is very long. Only the first part was read."
-        for (d in drafts) {
-            val name = d.name.take(NAME).trim(); val rows = mutableListOf<Entry>(); val written = mutableListOf<Entry>(); var ranges = false
-            if (d.name.isEmpty()) problems += Problem("name", d.lines[0].text, "This routine has no name. Add a line above it, such as # Leg day.", canSkip = false)
-            if (d.name.length > NAME) notes += "$name: the name was shortened to $NAME characters."
-            for (l in d.lines) {
-                val unread = "line ${l.text}"
-                if (choices[unread] == SKIP) continue
-                if (l.why != null) { problems += Problem(unread, l.text, l.why); continue }
-                val key = "exercise ${words(l.name)}"
-                val id = byWords[words(l.name)] ?: choices[key]?.takeIf { it == SKIP || it in names }
-                if (id == SKIP) continue
-                if (id == null) { problems += Problem(key, l.text, "OneMore doesn't have this exercise.", similar(l.name, names)); continue }
-                val why = if (l.sets !in SETS) "Sets must be between 1 and 20." else if (l.reps !in REPS) "Reps must be between 1 and 100." else null
-                if (why != null) { problems += Problem(unread, l.text, why); continue }
-                if (rows.any { it.exercise == id }) { notes += "$name: ${names[id]} was there twice. The first one is used."; continue }
-                rows += Entry(id, l.sets, "${l.reps}"); written += Entry(id, l.sets, if (l.from == null) "${l.reps}" else "${l.from}-${l.reps}"); ranges = ranges || l.from != null
-                if (unclear.containsMatchIn(l.rest)) notes += "${names[id]}: the weight was not saved. It has to be one number in kg."
-                else kilos.find(l.rest)?.let { m ->
-                    val kg = Weight.parse(m.groupValues[1])
-                    if (kg == null) notes += "${names[id]}: the weight was not saved. It has to be between 0 and 500 kg."
-                    else { if (lifts[id]?.let { it != kg } == true) notes += "${names[id]} has two weights. The last one is used, ${Weight.label(kg)}."; lifts[id] = kg }
-                }
-            }
-            if (rows.isEmpty() || name.isEmpty()) continue
-            if (rows.size > MOST) { problems += Problem("many $name", name, "A routine can have up to $MOST exercises. This one has ${rows.size}.", canSkip = false); continue }
-            fun known(n: String, own: Boolean) = routines.firstOrNull { it.builtIn != own && it.name.equals(n, true) }
-            val given = if (known(name, true) == null) known(name, false) else null
-            if (given != null && given.rows.filter { it.exercise in names } == written) continue
-            // The app's own routines stay as they are, so a changed one becomes a copy.
-            val called = if (given == null) name else "My ${given.name}".take(NAME).trim()
-            if (given != null) notes += "${given.name} comes with the app and stays as it is. Your version is saved as $called."
-            if (ranges) notes += "$called: of a range such as 10-12 reps, the higher number is saved."
-            val old = known(called, true); val before = old?.rows?.filter { it.exercise in names }
-            // Compared with what the person knows it as, so a first copy shows only what is different.
-            val shown = before ?: given?.rows?.filter { it.exercise in names }
-            val lines = if (shown == null) rows.map { "${names[it.exercise]}: ${amount(it.sets, it.reps)}" } else buildList {
-                val compare = if (before == null) written else rows
-                for (r in compare) { val was = shown.firstOrNull { it.exercise == r.exercise }
-                    if (was == null) add("${names[r.exercise]}: added, ${amount(r.sets, r.reps)}") else if (was != r) add("${names[r.exercise]}: ${amount(r.sets, r.reps)}, was ${amount(was.sets, was.reps)}") }
-                for (r in shown) if (compare.none { it.exercise == r.exercise }) add("${names[r.exercise]}: removed")
-                val both = compare.map { it.exercise }.filter { id -> shown.any { it.exercise == id } }
-                if (both != shown.map { it.exercise }.filter { it in both }) add("The order is different")
-            }
-            if (before == rows) continue
-            if (keeps.removeAll { it.first.name.equals(called, true) }) notes += "$called was there twice. The last one is used."
-            keeps += Keep(old?.id.orEmpty(), old?.name ?: called, rows) to Change("${old?.name ?: called} (${if (old == null) "new" else "changed"})", lines)
+        val all = read(text, routines.map { it.name.lowercase() }.toSet(), byWords.keys)
+        val notes = mutableListOf<String>(); if (text.length > LONGEST) notes += "The text is very long. Only the first part was read."
+        fun entries(r: Known) = r.rows.filter { it.exercise in names }
+        fun known(n: String, own: Boolean) = routines.firstOrNull { it.builtIn != own && it.name.equals(n, true) }
+        fun free(n: String): String { val taken = routines.map { it.name.lowercase() }; if (n.lowercase() !in taken) return n
+            for (i in 2..99) { val t = "${n.take(NAME - 3).trim()} $i"; if (t.lowercase() !in taken) return t }; return n }
+
+        class Found(val name: String, val lines: List<Line>, val notes: List<String>)
+        val drafts = all.map { d ->
+            val more = mutableListOf<String>()
+            val name = d.name.take(NAME).trim().ifEmpty { if (all.size == 1 && asked.isNotEmpty()) asked else free("New routine").also { more += "The answer has no name for this routine, so it is called $it." } }
+            if (d.name.length > NAME) more += "The name was shortened to $NAME characters."
+            Found(name, d.lines, more)
         }
-        val lifted = lifts.filter { (id, kg) -> weights[id] != kg }
-        val changes = keeps.map { it.second } + if (lifted.isEmpty()) emptyList() else listOf(Change("Weights", lifted.map { (id, kg) -> "${names[id]}: ${Weight.label(kg)}" + (weights[id]?.let { ", was ${Weight.label(it)}" } ?: "") }))
-        return Check(drafts.isNotEmpty(), keeps.map { it.first }, lifted, changes, problems.distinctBy { it.key }, notes.distinct())
+        // The last one counts when a routine is there twice.
+        val once = drafts.filterIndexed { i, d -> drafts.drop(i + 1).none { it.name.equals(d.name, true) }.also { if (!it) notes += "${d.name} was there twice. The last one is used." } }
+
+        // Weights belong to an exercise, not to a routine, so they are read from the whole answer first.
+        val lifts = mutableMapOf<String, Double>(); val said = mutableMapOf<String, String>()
+        val undone = choices.keys.filter { it.startsWith("undo ") }.map { it.substringAfterLast(' ') }.toSet()
+        for (l in once.filter { "drop ${it.name.lowercase()}" !in choices }.flatMap { it.lines }) {
+            val id = byWords[words(l.name)] ?: choices["exercise ${words(l.name)}"]?.takeIf { it in names } ?: continue
+            if (choices["line ${l.text}"] == SKIP || id in undone) continue
+            if (unclear.containsMatchIn(l.rest)) said[id] = "${names[id]}: the weight was not saved. It has to be one number in kg."
+            else kilos.find(l.rest)?.let { m ->
+                val kg = Weight.parse(m.groupValues[1])
+                if (kg == null) said[id] = "${names[id]}: the weight was not saved. It has to be between 0 and 500 kg."
+                else { if (lifts[id]?.let { it != kg } == true) said[id] = "${names[id]} has two weights. The last one is used, ${Weight.label(kg)}."; lifts[id] = kg }
+            }
+        }
+
+        val previews = once.mapNotNull { d ->
+            val key = d.name.lowercase(); if ("drop $key" in choices) return@mapNotNull null
+            val more = d.notes.toMutableList(); var touched = false
+            val given = if (known(d.name, true) == null) known(d.name, false) else null
+            // The app's own routines stay as they are, so a changed one becomes a copy.
+            val called = if (given == null) d.name else "My ${given.name}".take(NAME).trim()
+            val old = known(called, true); val before = (old ?: given)?.let(::entries).orEmpty()
+            val rows = mutableListOf<Got>(); var ranges = false
+            for (l in d.lines) {
+                val line = "line ${l.text}"; val name = "exercise ${words(l.name)}"; val has = byWords[words(l.name)]
+                val id = has ?: choices[name]?.takeIf { it == SKIP || it in names }
+                if (choices[line] == SKIP || id == SKIP) { touched = true; continue }
+                if (id != null && "out $key $id" in choices) { touched = true; continue }
+                if (id == null) {
+                    val used = rows.mapNotNull { it.item?.exercise } + d.lines.mapNotNull { byWords[words(it.name)] }
+                    rows += Got(null, if (l.timed) Problem(name, Trouble.TIME, l.text.replaceFirst(":", ","), TIMED) else Problem(name, Trouble.EXERCISE, l.name, "OneMore doesn't have this exercise.", similar(l.name, names).filter { it !in used }), l.name, name, true); continue
+                }
+                if (rows.any { it.item?.exercise == id }) { more += "${names[id]} was there twice. The first one is used."; continue }
+                val chosen = amountOf(choices[line]); val written = if (has == null) l.name else ""
+                if (l.why != null && chosen == null) {
+                    val was = before.firstOrNull { it.exercise == id }
+                    rows += Got(null, Problem(line, Trouble.AMOUNT, names.getValue(id), l.why, sets = l.sets.takeIf { it in SETS } ?: was?.sets ?: 3, reps = l.reps.takeIf { it in REPS && !l.timed } ?: was?.let { top(it.reps).toIntOrNull() } ?: 12), written, line, has == null); continue
+                }
+                if (l.from != null) ranges = true
+                // Only the app's own routines have ranges, so only a comparison with those needs one.
+                rows += Got(Entry(id, chosen?.get(0) ?: l.sets, if (chosen != null) "${chosen[1]}" else if (l.from == null || old != null || given == null) "${l.reps}" else "${l.from}-${l.reps}"), null, written, "out $key $id", has == null)
+            }
+            // Closest matches for many exercises at once must not be the same one twice.
+            val unknown = rows.count { it.unknown }; val used = mutableSetOf<String>()
+            if (unknown >= 3 && unknown * 2 > rows.size) rows.forEachIndexed { i, r -> r.problem?.takeIf { it.trouble == Trouble.EXERCISE }?.let { p ->
+                val best = p.options.firstOrNull { it !in used } ?: return@let
+                used += best; rows[i] = Got(null, p.copy(options = listOf(best) + (p.options - best)), r.written, r.out, true)
+            } }
+            val open = rows.mapNotNull { it.problem }
+            val matches = unknown >= 3 && unknown * 2 > rows.size && open.isNotEmpty() && open.all { it.trouble == Trouble.EXERCISE && it.options.isNotEmpty() } && open.distinctBy { it.options[0] }.size == open.size
+
+            // What the person put back, line by line.
+            fun undo(id: String) = "undo $key $id"
+            val kept = rows.mapNotNull { r ->
+                val e = r.item ?: return@mapNotNull r; val was = before.firstOrNull { it.exercise == e.exercise }
+                if (undo(e.exercise) !in choices) r else { touched = true; if (was == null) null else Got(was, null, "", r.out, false) }
+            }.toMutableList()
+            before.forEachIndexed { i, b -> if (undo(b.exercise) in choices && kept.none { it.item?.exercise == b.exercise }) {
+                touched = true; val at = before.take(i).reversed().firstNotNullOfOrNull { p -> kept.indexOfFirst { it.item?.exercise == p.exercise }.takeIf { it >= 0 } }
+                kept.add((at ?: -1) + 1, Got(b, null, "", "out $key ${b.exercise}", false))
+            } }
+
+            fun was(e: Entry) = Item(e.exercise, e.sets, e.reps, weights[e.exercise])
+            val items = kept.mapNotNull { it.item }; val differs = items != before
+            fun now(e: Entry) = Item(e.exercise, e.sets, if (differs) top(e.reps) else e.reps, lifts[e.exercise] ?: weights[e.exercise])
+            val stays = kept.mapNotNull { it.item?.exercise }.toSet(); val gone = before.filter { it.exercise !in stays }.toMutableList()
+            val lines = kept.mapIndexed { i, r ->
+                val e = r.item ?: return@mapIndexed Row(RowKind.PROBLEM, null, null, out = r.out, problem = r.problem, written = r.written)
+                val b = before.firstOrNull { it.exercise == e.exercise }; val place = before.getOrNull(i)
+                when {
+                    b != null -> if (b == e && was(b).kg == now(e).kg) Row(RowKind.SAME, was(b), now(e), out = r.out, written = r.written) else Row(RowKind.CHANGED, was(b), now(e), listOf(undo(e.exercise)), r.out, written = r.written)
+                    place != null && gone.remove(place) -> Row(RowKind.SWAPPED, was(place), now(e), listOf(undo(e.exercise), undo(place.exercise)), r.out, written = r.written)
+                    else -> Row(RowKind.NEW, null, now(e), listOf(undo(e.exercise)), r.out, written = r.written)
+                }
+            } + gone.map { Row(RowKind.REMOVED, was(it), null, listOf(undo(it.exercise))) }
+
+            val both = items.map { it.exercise }.filter { id -> before.any { it.exercise == id } }
+            val reordered = both != before.map { it.exercise }.filter { it in both }
+            if (!differs && !touched && lines.all { it.kind == RowKind.SAME }) return@mapNotNull null
+            if (lines.isEmpty()) return@mapNotNull null
+            if (given != null && differs) more += "${given.name} comes with the app and stays as it is. Your version is saved as $called."
+            if (ranges && differs) more += "Of a range such as 10-12 reps, the higher number is saved."
+            items.forEach { e -> said[e.exercise]?.let { more += it } }
+            val name = if (differs) old?.name ?: called else (old ?: given)?.name ?: called
+            Preview(
+                key, old?.id.orEmpty(), name, if (old == null && differs) given?.name.orEmpty() else "", lines, before.map(::was), items.map(::now), reordered,
+                old != null && before.size > 1 && items.isNotEmpty() && both.isEmpty() && !touched, free(name), (kept.size - MOST).coerceAtLeast(0), matches,
+                if (differs && items.isNotEmpty()) Keep(old?.id.orEmpty(), old?.name ?: called, items.map { it.copy(reps = top(it.reps)) }) else null,
+                items.mapNotNull { e -> lifts[e.exercise]?.takeIf { it != weights[e.exercise] }?.let { e.exercise to it } }.toMap(), more.distinct(),
+            )
+        }
+        return Check(all.isNotEmpty(), previews, routines.map { it.name }.filter { n -> previews.none { p -> p.name.equals(n, true) } }, notes.distinct())
     }
 }
