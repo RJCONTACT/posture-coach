@@ -1,5 +1,13 @@
 # What's new
 
+## Next version, not released yet
+### Change with AI
+- Copy your routines, paste them into an assistant such as Gemini or Claude with a request, then paste its answer back. It can change your routines, make new ones and set weights in kg.
+- You see every change before you save it, and you can undo it. An exercise OneMore doesn't have can be replaced with a similar one or left out.
+- Pasting never deletes a routine. A changed built-in routine is saved as a copy.
+- The app still sends nothing. What you paste into an assistant goes to the company behind it.
+- It has not been tried with real answers from Gemini or Claude yet.
+
 ## 0.10, 29 December 2026
 The Android app and the website got the same changes. Version 0.10 installs over 0.9 and keeps your routines and history.
 
