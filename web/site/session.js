@@ -2,9 +2,9 @@
 // It mirrors CoachModel.kt in the Android app. Counting itself is the shared algorithm in /core.
 import { WebCoach, WebHold } from "./algorithm/algorithm.mjs";
 
-export const REST = 75, SWITCH = 20, READY = 8, CUE_GAP = 8000, LIFT_MS = 700, KEEP_MS = 12 * 3600 * 1000;
+export const REST = 75, SWITCH = 20, READY = 8, CUE_GAP = 8000, NOTICE_GAP = 5000, LIFT_MS = 700, KEEP_MS = 12 * 3600 * 1000;
 const day = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const nobody = { seen: false, missing: null, reps: [], part: null, cue: null, setDone: false };
+const nobody = { seen: false, missing: null, reps: [], part: null, cue: null, setDone: false, facing: false };
 
 /** Reads a workout that was left unfinished. Returns null if it is damaged or uses an exercise that is gone. */
 export function readWorkout(w, exercises) {
@@ -143,7 +143,7 @@ export class Session {
   startSet() {
     clearInterval(this.timer);
     this.base = this.workout.part; this.workout.last = null;
-    this.coach = new WebCoach(this.exercise, this.side); this.live = { ...nobody, reps: this.base }; this.error = null; this.spoken = null; this.spokenAt = -CUE_GAP; this.unseen = 0;
+    this.coach = new WebCoach(this.exercise, this.side); this.live = { ...nobody, reps: this.base }; this.error = null; this.ended = null; this.spoken = null; this.spokenAt = -CUE_GAP; this.noticedAt = -NOTICE_GAP; this.unseen = 0;
     this.phase = "waiting"; this.thumb = new WebHold("THUMB_UP"); this.palm = new WebHold("OPEN_PALM"); this.holding = false; this.ends = this.base.map(() => -Infinity);
     this.say(`${this.exercise.name}, ${this.setName.toLowerCase()}${this.side ? `, ${this.side} side` : ""}. ${this.set === 1 && !this.base.length ? `${this.exercise.sideView ? "Turn your side to the camera" : "Face the camera"}. ` : ""}Thumbs up to ${this.base.length ? "continue" : "start"}.`);
     this.go("working");
@@ -153,7 +153,7 @@ export class Session {
   begin() {
     if (this.screen !== "working" || this.phase !== "waiting") return;
     this.phase = "getready"; this.goAt = -1; this.startsIn = this.readySeconds; this.holding = false;
-    this.say("Get ready."); this.changed();
+    this.say(`Get ready.${this.live.facing ? " Turn your side to the camera." : ""}`); this.changed();
   }
   onBody(t, body, sign = null) {
     if (this.screen !== "working") return;
@@ -167,12 +167,12 @@ export class Session {
     }
     const seen = this.coach.frame(t, body);
     const before = this.live.reps.length, reps = this.phase === "counting" ? [...this.base, ...seen.reps] : this.base;
-    this.live = this.phase === "counting" ? { ...seen, reps } : { ...nobody, seen: seen.seen, missing: seen.missing, reps };
+    this.live = this.phase === "counting" ? { ...seen, reps } : { ...nobody, seen: seen.seen, missing: seen.missing, facing: seen.facing, reps };
     if (reps.length !== this.workout.part.length) { this.workout.part = reps; this.persist(); }
-    if (this.phase === "waiting") { const start = this.thumb.see(t, sign); this.holding = this.thumb.holding; if (start) this.begin(); }
+    if (this.phase === "waiting") { const start = this.thumb.see(t, sign); this.notice(t, this.thumb.holding, "Thumbs up seen"); if (start) this.begin(); }
     if (this.phase === "counting") {
       while (this.ends.length < this.live.reps.length) this.ends.push(t);
-      const stop = this.palm.see(t, sign); this.holding = this.palm.holding;
+      const stop = this.palm.see(t, sign); this.notice(t, this.palm.holding, "Palm seen");
       if (stop) {
         // Letting go and lifting the hand can look like one more rep.
         const real = this.ends.filter(e => e <= this.palm.since - LIFT_MS).length;
@@ -189,16 +189,22 @@ export class Session {
     if (this.live.seen) this.unseen = 0;
     else if (!this.unseen) this.unseen = t;
     else if (t - this.unseen > 5000) { this.say(missing ? `I can't see your ${missing}. Move back or tilt the camera.` : "I can't see you"); this.unseen = t + 10000; }
-    if (this.live.setDone) this.finishSet(); else this.changed();
+    if (this.live.setDone) this.finishSet(this.live.seen ? "You stopped moving, so the set ended." : "You were out of view, so the set ended."); else this.changed();
+  }
+  /** Says that a sign was seen, so nobody has to walk up to the screen to check. */
+  notice(t, seen, words) {
+    if (seen && !this.holding && t - this.noticedAt > NOTICE_GAP) { this.say(words); this.noticedAt = t; }
+    this.holding = seen;
   }
   onError(message) { if (this.screen === "working") { this.error = message; this.say(message); this.changed(); } }
 
-  finishSet() {
-    this.hold();
+  /** [why] is given when the set ends without the person asking for it. */
+  finishSet(why = null) {
+    this.hold(); this.ended = why;
     const { side } = this, r = this.keepPart();
     if (!r) { this.error = "No reps were counted. Check where the camera is, then try again."; this.say("I didn't count any reps."); return this.go("ready"); }
     const next = this.nextIndex, more = !this.finished(this.index), { error } = this;
-    this.say(`Set done. ${r.reps} rep${r.reps === 1 ? "" : "s"}.${r.fix ? ` Next time: ${r.fix}.` : ""} ${side === "left" ? "Now your right side." : more ? `Rest for ${this.restSeconds} seconds.` : next != null ? `Next exercise: ${this.exercises[this.workout.ids[next]].name}.` : "Workout done."}`);
+    this.say(`${why || "Set done."} ${r.reps} rep${r.reps === 1 ? "" : "s"}.${r.fix ? ` Next time: ${r.fix}.` : ""} ${side === "left" ? "Now your right side." : more ? `Rest for ${this.restSeconds} seconds.` : next != null ? `Next exercise: ${this.exercises[this.workout.ids[next]].name}.` : "Workout done."}`);
     if (side === "left") this.rest(SWITCH);
     else if (more) this.rest(this.restSeconds);
     else if (next != null) { this.workout.index = next; this.persist(); this.show(); if (error) { this.error = error; this.changed(); } }

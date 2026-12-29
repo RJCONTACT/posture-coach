@@ -27,7 +27,7 @@ class WebPlan(text: String) {
 class WebItem(val options: Array<String>, val sets: Int, val reps: String, val weight: String)
 
 class WebRep(val good: Boolean, val cues: Array<String>)
-class WebLive(val seen: Boolean, val missing: String?, val reps: Array<WebRep>, val part: String?, val cue: String?, val setDone: Boolean)
+class WebLive(val seen: Boolean, val missing: String?, val reps: Array<WebRep>, val part: String?, val cue: String?, val setDone: Boolean, val facing: Boolean)
 
 /** 33 points each: [flat] is x, y in picture heights, [world] is x, y, z. */
 class WebBody(flat: Array<Double>, world: Array<Double>, visibility: Array<Double>) {
@@ -35,16 +35,25 @@ class WebBody(flat: Array<Double>, world: Array<Double>, visibility: Array<Doubl
         List(33) { V(flat[it * 2], flat[it * 2 + 1], 0.0) },
         List(33) { V(world[it * 3], world[it * 3 + 1], world[it * 3 + 2]) }, visibility.toList(),
     )
-    /** Where to look for hand signs, as x, y, size for each raised hand. */
-    fun hands(): Array<Array<Double>> = handAreas(body).map { arrayOf(it.x, it.y, it.size) }.toTypedArray()
+    /** Where to look for hand signs, as x, y, size for each raised hand, then 0 for the left hand or 1 for the right. */
+    fun hands(): Array<Array<Double>> = handAreas(body).map { arrayOf(it.x, it.y, it.size, it.hand.ordinal.toDouble()) }.toTypedArray()
 }
 
 /** [side] is "left", "right" or null for both. */
 class WebCoach(exercise: WebExercise, side: String?) {
     private val coach = Coach(exercise.ex, Side.entries.firstOrNull { it.label == side })
     fun frame(ms: Double, body: WebBody?): WebLive = coach.frame(ms.toLong(), body?.body).let { l ->
-        WebLive(l.seen, l.missing, l.reps.map { r -> WebRep(r.good, r.faults.map { it.cue }.toTypedArray()) }.toTypedArray(), l.fault?.part?.name, l.fault?.cue, l.setDone)
+        WebLive(l.seen, l.missing, l.reps.map { r -> WebRep(r.good, r.faults.map { it.cue }.toTypedArray()) }.toTypedArray(), l.fault?.part?.name, l.fault?.cue, l.setDone, l.facing)
     }
+}
+
+/** Turns guesses for single pictures into a sign, or null. */
+class WebSignReader {
+    private val reader = SignReader()
+    /** Each guess is the hand as in [WebBody.hands], then how sure the model is of a thumbs up and of a palm. */
+    fun read(ms: Double, body: WebBody, shapes: Array<Array<Double>>, fingers: Array<Double>?): String? =
+        reader.read(ms.toLong(), body.body, shapes.associate(::guess), fingers?.let(::guess))?.name
+    private fun guess(g: Array<Double>) = Side.entries[g[0].toInt()] to Guess(g[1], g[2])
 }
 
 /** [sign] is "THUMB_UP" or "OPEN_PALM". */

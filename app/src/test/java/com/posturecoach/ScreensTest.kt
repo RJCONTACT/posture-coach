@@ -116,7 +116,7 @@ class ScreensTest {
         assertEquals(Phase.WAITING, model.phase); assertEquals(0, model.live.reps.size)
         tick(); ui.onNodeWithText("Thumbs up to start").assertIsDisplayed(); ui.onNodeWithText("Start countdown").assertIsDisplayed(); shot("2b-waiting")
         ui.runOnUiThread { val b = body(motion.pose(0.0)); for (i in 0..4) { model.onBody(t, b, Sign.THUMB_UP); t += 90 } }
-        tick(); ui.onNodeWithText("Keep holding").assertIsDisplayed()
+        tick(); ui.onNodeWithText("Thumbs up seen").assertIsDisplayed()
         ui.runOnUiThread { t = sign(model, t, Sign.THUMB_UP, body(motion.pose(0.0))) }
         tick(); ui.onNodeWithText("Get ready: 8").assertIsDisplayed(); ui.onNodeWithText("Get into position").assertIsDisplayed(); shot("2c-get-ready")
         repeat(40) { feed(0.0) }; assertEquals("time to pick up a weight", Phase.GET_READY, model.phase); repeat(52) { feed(0.0) }

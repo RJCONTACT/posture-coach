@@ -54,6 +54,8 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     var startsIn by mutableIntStateOf(0); private set
     /** True while a hand sign is being held but not yet long enough. */
     var holding by mutableStateOf(false); private set
+    /** Why the last set ended without the person asking for it, or null. */
+    var ended by mutableStateOf<String?>(null); private set
     var error by mutableStateOf<String?>(null)
     var restLeft by mutableIntStateOf(0); private set
     var restTotal by mutableIntStateOf(REST_SECONDS); private set
@@ -97,6 +99,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     private var rest: Job? = null
     private var spokenCue: Rule? = null
     private var spokenAt = 0L
+    private var noticedAt = 0L
     private var unseenSince = 0L
     private var ttsReady = false
     private val tts: TextToSpeech = TextToSpeech(app) { if (it == TextToSpeech.SUCCESS) voiceReady() }
@@ -270,7 +273,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     fun startSet() {
         val before = workout?.part ?: return
         workout = workout?.copy(last = null)
-        rest?.cancel(); coach = Coach(exercise, side); live = Live(reps = before); error = null; spokenCue = null; spokenAt = -CUE_GAP; unseenSince = 0
+        rest?.cancel(); coach = Coach(exercise, side); live = Live(reps = before); error = null; ended = null; spokenCue = null; spokenAt = -CUE_GAP; noticedAt = -NOTICE_GAP; unseenSince = 0
         phase = Phase.WAITING; thumb = Hold(Sign.THUMB_UP); palm = Hold(Sign.OPEN_PALM); holding = false; repEnds.clear()
         earlier = before; before.forEach { _ -> repEnds += Long.MIN_VALUE }
         screen = Screen.WORKING
@@ -281,7 +284,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     fun begin() {
         if (screen != Screen.WORKING || phase != Phase.WAITING) return
         phase = Phase.GET_READY; goAt = -1; startsIn = readySeconds; holding = false
-        say("Get ready.")
+        say("Get ready." + if (live.facing) " Turn your side to the phone." else "")
     }
 
     fun onBody(t: Long, body: Body?, sign: Sign? = null) {
@@ -296,12 +299,12 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         }
         val now = coach?.frame(t, body) ?: return
         val before = live.reps.size
-        live = if (phase == Phase.COUNTING) now.copy(reps = earlier + now.reps) else Live(now.seen, now.missing, earlier)
+        live = if (phase == Phase.COUNTING) now.copy(reps = earlier + now.reps) else Live(now.seen, now.missing, earlier, facing = now.facing)
         workout?.let { if (live.reps.size != it.part.size) put(it.copy(part = live.reps)) }
-        if (phase == Phase.WAITING) { val start = thumb.see(t, sign); holding = thumb.holding; if (start) begin() }
+        if (phase == Phase.WAITING) { val start = thumb.see(t, sign); notice(t, thumb.holding, "Thumbs up seen"); if (start) begin() }
         if (phase == Phase.COUNTING) {
             while (repEnds.size < live.reps.size) repEnds += t
-            val stop = palm.see(t, sign); holding = palm.holding
+            val stop = palm.see(t, sign); notice(t, palm.holding, "Palm seen")
             if (stop) {
                 // Letting go and lifting the hand can look like one more rep.
                 live = live.copy(reps = live.reps.take(repEnds.count { it <= palm.since - LIFT_MS }))
@@ -317,7 +320,13 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         if (live.seen) unseenSince = 0
         else if (unseenSince == 0L) unseenSince = t
         else if (t - unseenSince > 5000) { say(live.missing?.let { "I can't see your $it. Move back or tilt the phone." } ?: "I can't see you"); unseenSince = t + 10_000 }
-        if (live.setDone) finishSet()
+        if (live.setDone) finishSet(if (live.seen) "You stopped moving, so the set ended." else "You were out of view, so the set ended.")
+    }
+
+    /** Says that a sign was seen, so nobody has to walk up to the phone to check. */
+    private fun notice(t: Long, seen: Boolean, words: String) {
+        if (seen && !holding && t - noticedAt > NOTICE_GAP) { say(words); noticedAt = t }
+        holding = seen
     }
 
     fun toggleCamera() { cameraShown = !cameraShown; picture = null }
@@ -326,12 +335,13 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
 
     fun onError(message: String) { if (screen == Screen.WORKING) { error = message; say(message) } }
 
-    fun finishSet() {
-        hold()
+    /** [why] is given when the set ends without the person asking for it. */
+    fun finishSet(why: String? = null) {
+        hold(); ended = why
         val was = side; val result = keepSet()
         if (result == null) { error = "No reps were counted. Check where the phone is, then try again."; say("I didn't count any reps."); screen = Screen.READY; return }
         val w = workout!!; val next = w.next
-        say("Set done. ${reps(result.reps)}." + (if (result.fix.isEmpty()) "" else " Next time: ${result.fix}.") + when {
+        say((why?.let { "$it " } ?: "Set done. ") + "${reps(result.reps)}." + (if (result.fix.isEmpty()) "" else " Next time: ${result.fix}.") + when {
             was == Side.LEFT -> " Now your right side."
             !w.finished(w.index) -> " Rest for $restSeconds seconds."
             next != null -> " Next exercise: ${exercises.getValue(w.chosen[next]).name}."
@@ -363,5 +373,5 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
 
     init { restore() }
     override fun onCleared() { tts.shutdown() }
-    companion object { const val REST_SECONDS = 75; const val SWITCH_SECONDS = 20; const val READY_SECONDS = 8; const val CUE_GAP = 8000L; const val LIFT_MS = 700L }
+    companion object { const val REST_SECONDS = 75; const val SWITCH_SECONDS = 20; const val READY_SECONDS = 8; const val CUE_GAP = 8000L; const val NOTICE_GAP = 5000L; const val LIFT_MS = 700L }
 }

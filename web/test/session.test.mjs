@@ -41,6 +41,7 @@ test("the hand going up does not add a rep", () => {
 });
 test("a set ends by itself, and leaving early keeps the reps", () => {
   const w = session(); w.s.open(3); w.start(); w.reps(1); for (let i = 0; i < 115; i++) w.feed(0); assert.equal(w.s.screen, "rest");
+  assert.equal(w.s.ended, "You stopped moving, so the set ended."); assert.ok(w.said.at(-1).startsWith("You stopped moving, so the set ended. 1 rep."));
   w.start(); w.reps(2); w.s.home(); assert.equal(w.rows.length, 1); w.s.end(); assert.deepEqual(w.rows.map(r => r.reps), [1, 2]); w.s.home();
 });
 test("one-arm exercises do left, then right", () => {
@@ -115,7 +116,7 @@ test("the last set of an exercise can be carried on from the next exercise", () 
 });
 test("the countdown, reps and target are spoken, and corrections are not rushed", () => {
   const w = session(); w.s.open(3); w.s.readySeconds = 8; w.s.startSet(); w.sign("THUMB_UP"); for (let i = 0; i < 60; i++) w.feed(0); assert.equal(w.s.phase, "getready"); for (let i = 0; i < 40; i++) w.feed(0);
-  assert.ok(w.said[0].includes("Turn your side to the camera. Thumbs up")); assert.deepEqual(w.said.slice(1), ["Get ready.", "3", "2", "1", "Go"]);
+  assert.ok(w.said[0].includes("Turn your side to the camera. Thumbs up")); assert.deepEqual(w.said.slice(1), ["Thumbs up seen", "Get ready.", "3", "2", "1", "Go"]);
   w.said.length = 0; w.reps(12); assert.equal(w.s.goal, 12); assert.ok(w.said.includes("5")); assert.ok(w.said.includes("12. Target reached."));
   w.sign("OPEN_PALM"); assert.equal(w.said.at(-1), "Set done. 12 reps. Rest for 75 seconds."); w.said.length = 0;
   w.s.readySeconds = 3; w.start(); w.reps(4, -40); assert.ok(w.said.filter(x => x === "Don't swing your body").length <= 2); w.s.end(); w.s.home();

@@ -65,7 +65,7 @@ const clock = n => n < 60 ? `${n} seconds` : `${Math.floor(n / 60)}:${String(n %
 const figure = (id, extra = "") => `<canvas data-ex="${id}" ${extra}></canvas>`;
 
 /** Offers to carry on with the set that just ended, in case it ended by mistake. */
-const again = () => { const l = s.last; return l ? button("reopen", `Not finished? Continue ${l.index === s.index ? "that set" : s.exercises[s.workout.ids[l.index]].name}`, "pill wide") : ""; };
+const again = () => { const l = s.last; return l ? (s.ended ? `<p class="quiet">${s.ended}</p>` : "") + button("reopen", `Not finished? Continue ${l.index === s.index ? "that set" : s.exercises[s.workout.ids[l.index]].name}`, "pill wide") : ""; };
 /** The way out of a workout screen. The workout stays where it is. */
 const outOf = () => back("back", { routine: "Back to routine", library: "Back to exercises", own: "Back to home" }[s.workout.from]);
 
@@ -164,10 +164,11 @@ function update() {
   if (s.screen === "teach") return updateTeach();
   if (s.screen !== "working") return;
   const { live, phase } = s, n = live.reps.length, waiting = phase === "waiting";
-  const [cue, tone] = s.error ? [s.error, "bad"] : !loaded ? ["Loading the tracker", "dim"] : s.holding ? ["Keep holding", "good"] : phase === "getready" ? [`Get ready: ${s.startsIn}`, "good"]
+  const [cue, tone] = s.error ? [s.error, "bad"] : !loaded ? ["Loading the tracker", "dim"] : s.holding ? [waiting ? "Thumbs up seen" : "Palm seen", "good"] : phase === "getready" ? [`Get ready: ${s.startsIn}`, "good"]
     : live.cue ? [live.cue, "bad"] : !live.seen ? [live.missing ? `Can't see your ${live.missing}` : "Step into view", "dim"] : waiting ? [`Thumbs up to ${n ? "continue" : "start"}`, ""] : n && n === s.goal ? ["Target reached", "good"] : n ? ["Looking good", "good"] : ["Go", ""];
   const c = $(".cue"); set(c, cue); c.className = `cue ${tone}`;
-  set($(".hint"), s.error ? "" : !loaded ? "About 30 MB, only the first time" : !live.seen && phase !== "getready" ? (live.missing ? "Move back, or tilt the camera" : "The camera needs to see your whole body") : waiting ? "Hold it until the countdown starts" : phase === "getready" ? "Get into position" : "Hold up your open palm to finish");
+  set($(".hint"), s.error ? "" : !loaded ? "About 30 MB, only the first time" : !live.seen && phase !== "getready" ? (live.missing ? "Move back, or tilt the camera" : "The camera needs to see your whole body") : waiting ? (s.holding || !live.facing ? "Keep your thumb up until the countdown starts" : "Turn your side to the camera first")
+    : phase === "getready" ? (live.facing ? "Turn your side to the camera" : "Get into position") : s.holding ? "Keep your palm up to finish the set" : live.facing ? "Reps count. Turn your side to the camera for form checks" : "Hold up your open palm to finish");
   const w = $(".watch"); set(w, live.seen ? "Watching" : "Looking for you"); w.classList.toggle("on", live.seen);
   $(".stage").classList.toggle("bad", !!live.part); $(".stage").classList.toggle("cam", showCamera);
   set($('[data-k="done"]'), String(n)); const p = $(".p"); p.setAttribute("stroke-dasharray", `${s.goal ? Math.min(n / s.goal, 1) * 100 : 0} 200`); p.setAttribute("visibility", n ? "visible" : "hidden");
@@ -177,10 +178,10 @@ function update() {
 }
 function updateTeach() {
   const { phase } = teach, n = teach.reps, waiting = phase === "waiting", c = $(".cue"), w = $(".watch"), p = $(".p");
-  const [cue, tone] = teach.error ? [teach.error, "bad"] : !loaded ? ["Loading the tracker", "dim"] : teach.holding ? ["Keep holding", "good"] : phase === "getready" ? [`Hold still: ${teach.startsIn}`, "good"]
+  const [cue, tone] = teach.error ? [teach.error, "bad"] : !loaded ? ["Loading the tracker", "dim"] : teach.holding ? [waiting ? "Thumbs up seen" : "Palm seen", "good"] : phase === "getready" ? [`Hold still: ${teach.startsIn}`, "good"]
     : !teach.seen ? ["Step into view", "dim"] : waiting ? ["Thumbs up to start", ""] : n >= WANTED ? ["Show your palm to finish", "good"] : ["Do slow, full reps", ""];
   set(c, cue); c.className = `cue ${tone}`;
-  set($(".hint"), teach.error ? "" : !loaded ? "About 30 MB, only the first time" : waiting ? "Get into the starting position first" : phase === "getready" ? "Stay in the starting position" : n < 3 ? "It needs at least 3 matching reps" : "Hold up your open palm to finish");
+  set($(".hint"), teach.error ? "" : !loaded ? "About 30 MB, only the first time" : teach.holding ? (waiting ? "Keep your thumb up until the countdown starts" : "Keep your palm up to finish") : waiting ? "Get into the starting position first" : phase === "getready" ? "Stay in the starting position" : n < 3 ? "It needs at least 3 matching reps" : "Hold up your open palm to finish");
   set(w, teach.seen ? "Watching" : "Looking for you"); w.classList.toggle("on", teach.seen);
   set($('[data-k="done"]'), String(n)); p.setAttribute("stroke-dasharray", `${Math.min(n / WANTED, 1) * 100} 200`); p.setAttribute("visibility", n ? "visible" : "hidden");
   $('[data-act="begin"]').hidden = !waiting; $('[data-act="taught"]').hidden = phase !== "learning";

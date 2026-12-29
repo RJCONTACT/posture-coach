@@ -1,10 +1,10 @@
 // Reads the front camera and turns each picture into 33 body points, all inside the browser.
 // Pictures are never saved or sent. The site's security rules let the page contact only itself and Cloudflare's visit counter.
-import { FilesetResolver, PoseLandmarker, GestureRecognizer } from "./vendor/mediapipe-1.5.0/vision_bundle.mjs";
-import { WebBody } from "./algorithm/algorithm.mjs";
+import { FilesetResolver, PoseLandmarker, GestureRecognizer, ImageClassifier } from "./vendor/mediapipe-1.5.0/vision_bundle.mjs";
+import { WebBody, WebSignReader } from "./algorithm/algorithm.mjs";
 
 const FRAME_MS = 95;
-let loading = null, hands = 0;
+let loading = null, turn = 0;
 const here = p => new URL(p, import.meta.url).href;
 
 /** Downloads the tracker once. Later visits use the browser's own copy. */
@@ -13,8 +13,9 @@ export function load() {
     const files = await FilesetResolver.forVisionTasks(here("vendor/mediapipe-1.5.0/wasm"));
     const pose = await PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: here("models/pose_landmarker_lite.task"), delegate: "CPU" }, runningMode: "VIDEO", numPoses: 1 });
     // Posture checks and the buttons still work if hand signs can't load.
-    const signs = await GestureRecognizer.createFromOptions(files, { baseOptions: { modelAssetPath: here("models/gesture_recognizer.task"), delegate: "CPU" }, runningMode: "IMAGE", numHands: 1 }).catch(() => null);
-    return { pose, signs };
+    const fingers = await GestureRecognizer.createFromOptions(files, { baseOptions: { modelAssetPath: here("models/gesture_recognizer.task"), delegate: "CPU" }, runningMode: "IMAGE", numHands: 1 }).catch(() => null);
+    const gloves = await ImageClassifier.createFromOptions(files, { baseOptions: { modelAssetPath: here("models/hand_signs.tflite"), delegate: "CPU" }, runningMode: "IMAGE" }).catch(() => null);
+    return { pose, fingers, gloves };
   })().catch(e => { loading = null; throw e; });
 }
 
@@ -22,7 +23,7 @@ export class Camera {
   constructor(onBody, onError) { this.onBody = onBody; this.onError = onError; this.crop = document.createElement("canvas"); this.crop.width = this.crop.height = 256; }
 
   async start(video) {
-    const run = this.run = {};
+    const run = this.run = {}; this.reader = new WebSignReader();
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: "NoCamera" });
       const [stream, tools] = await Promise.all([
@@ -58,21 +59,22 @@ export class Camera {
     };
     step();
   }
-  look(video, now, { pose, signs }) {
+  look(video, now, { pose, fingers, gloves }) {
     const r = pose.detectForVideo(video, now), flat = r.landmarks[0], world = r.worldLandmarks[0], aspect = video.videoWidth / video.videoHeight;
     const body = flat && world ? new WebBody(flat.flatMap(p => [p.x * aspect, p.y]), world.flatMap(p => [p.x, p.y, p.z]), flat.map(p => p.visibility ?? 0)) : null;
     r.close?.();
-    this.onBody(now, body, body && signs ? this.sign(video, body, signs) : null);
+    this.onBody(now, body, body ? this.sign(video, now, body, fingers, gloves) : null);
   }
-  /** Looks at one raised hand per picture, cut out and enlarged. */
-  sign(video, body, signs) {
-    const areas = body.hands();
-    if (!areas.length) return null;
-    const [x, y, s] = areas[hands++ % areas.length], W = video.videoWidth, H = video.videoHeight, size = Math.min(s * H, W, H);
-    if (size < 24) return null;
-    const at = (v, max) => Math.min(Math.max(v * H, 0), max - size);
-    this.crop.getContext("2d", { willReadFrequently: true }).drawImage(video, at(x, W), at(y, H), size, size, 0, 0, 256, 256);
-    const best = signs.recognize(this.crop).gestures[0]?.[0];
-    return !best || best.score < .5 ? null : best.categoryName === "Thumb_Up" ? "THUMB_UP" : best.categoryName === "Open_Palm" ? "OPEN_PALM" : null;
+  /** Looks at the raised hands, cut out of the picture. The finger model is slow, so it takes the hands in turn. */
+  sign(video, now, body, fingers, gloves) {
+    const areas = body.hands(), W = video.videoWidth, H = video.videoHeight, mine = turn++ % (areas.length || 1), shapes = []; let joints = null;
+    areas.forEach(([x, y, s, hand], i) => {
+      const size = Math.min(s * H, W, H), at = (v, max) => Math.min(Math.max(v * H, 0), max - size);
+      if (size < 24) return;
+      this.crop.getContext("2d", { willReadFrequently: true }).drawImage(video, at(x, W), at(y, H), size, size, 0, 0, 256, 256);
+      if (gloves) { const c = gloves.classify(this.crop).classifications[0].categories, sure = n => c.find(q => q.categoryName === n)?.score ?? 0; shapes.push([hand, sure("Thumb_Up"), sure("Open_Palm")]); }
+      if (fingers && i === mine) { const best = fingers.recognize(this.crop).gestures[0]?.[0], sure = n => best?.categoryName === n ? best.score : 0; joints = [hand, sure("Thumb_Up"), sure("Open_Palm")]; }
+    });
+    return this.reader.read(now, body, shapes, joints);
   }
 }

@@ -19,8 +19,9 @@ Needs Android 9 or later on a 64-bit ARM phone, such as a Google Pixel.
 - Stand the phone upright, 2 to 3 metres away, with the screen facing you.
 - Hold a **thumbs up** to start counting. You then get 8 seconds to take hold of the weight. You can change that on the exercise screen.
 - Hold up an **open palm**, fingers pointing up, to finish the set.
+- Hand signs also work in gloves, both full-finger and half-finger gym gloves. Hold your hand still while you show one.
 - Good posture shows blue. The part to correct turns red, and the app says what to change.
-- Reps are in the panel at the bottom. A set also ends by itself 10 seconds after your last rep.
+- Reps are in the panel at the bottom. A set also ends by itself after 10 seconds without moving, or 30 seconds out of view. The app says why, and you can continue the set.
 - The camera is off while you rest.
 - Tap **Pause**, or go back, to put a set on hold with its reps kept. A thumbs up carries on. A rest can be paused too.
 - Reps are counted aloud, and the app says when you reach your target. If a set ended by mistake, tap **Not finished?** to carry on with it.
@@ -64,7 +65,9 @@ With JDK 17 and the Android SDK installed:
 ./gradlew :core:test :app:testDebugUnitTest :app:assembleRelease
 ```
 
-Body tracking uses Google's [MediaPipe Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker) (lite model). Hand signs use its [Gesture Recognizer](https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer).
+Body tracking uses Google's [MediaPipe Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker) (lite model). Hand signs use its [Gesture Recognizer](https://developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer), which doesn't recognise most gloves, and a small model of our own, `hand_signs.tflite`, which does.
+
+That model is [MobileNetV2](https://keras.io/api/applications/mobilenet/) (Apache 2.0), trained further on hands from [Open Images](https://storage.googleapis.com/openimages/web/index.html) with gloves painted on by a script.
 
 ## Licence
-[MIT](LICENSE): use the app code and the algorithm anywhere, including commercially, as long as you keep the copyright notice. MediaPipe and its body tracking and hand sign models are made by Google and have their own licence.
+[MIT](LICENSE): use the app code and the algorithm anywhere, including commercially, as long as you keep the copyright notice. MediaPipe, its body tracking model and the Gesture Recognizer are made by Google and have their own licence.

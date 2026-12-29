@@ -181,7 +181,10 @@ private fun Splash() = Column(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp
 }
 
 /** Offers to carry on with the set that just ended, in case it ended by mistake. */
-@Composable private fun Again(m: CoachModel) = m.last?.let { Pill("Not finished? Continue ${if (it.index == m.index) "that set" else m.nameOf(it)}", Modifier.padding(vertical = 10.dp).fillMaxWidth()) { m.reopen() } }
+@Composable private fun Again(m: CoachModel) = m.last?.let {
+    m.ended?.let { why -> Quiet(why) }
+    Pill("Not finished? Continue ${if (it.index == m.index) "that set" else m.nameOf(it)}", Modifier.padding(vertical = 10.dp).fillMaxWidth()) { m.reopen() }
+}
 
 /** The way out of a workout screen. The workout stays where it is. */
 @Composable private fun WayOut(m: CoachModel) = Back(if (m.alone) "Back to exercises" else "Back to routine") { m.back() }
@@ -274,7 +277,7 @@ private fun Working(m: CoachModel) {
         }
         val (cue, colour) = when {
             m.error != null -> m.error!! to Palette.wrong
-            m.holding -> "Keep holding" to Palette.accent
+            m.holding -> (if (m.phase == Phase.WAITING) "Thumbs up seen" else "Palm seen") to Palette.accent
             m.phase == Phase.GET_READY -> "Get ready: ${m.startsIn}" to Palette.accent
             fault != null -> fault.cue to Palette.wrong
             !live.seen -> (live.missing?.let { "Can't see your $it" } ?: "Step into view") to Palette.quiet
@@ -287,7 +290,13 @@ private fun Working(m: CoachModel) {
             cue, Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics { liveRegion = LiveRegionMode.Polite },
             color = colour, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
         )
-        Text(if (!live.seen && m.phase != Phase.GET_READY) (if (live.missing != null) "Move back, or tilt the phone" else "The phone needs to see your whole body") else when (m.phase) { Phase.WAITING -> "Hold it until the countdown starts"; Phase.GET_READY -> "Get into position"; Phase.COUNTING -> "Hold up your open palm to finish" }, Modifier.fillMaxWidth().padding(top = 4.dp), color = Palette.quiet, fontSize = 15.sp, textAlign = TextAlign.Center)
+        Text(if (!live.seen && m.phase != Phase.GET_READY) (if (live.missing != null) "Move back, or tilt the phone" else "The phone needs to see your whole body") else when {
+            m.phase == Phase.GET_READY -> if (live.facing) "Turn your side to the phone" else "Get into position"
+            m.phase == Phase.WAITING -> if (m.holding || !live.facing) "Keep your thumb up until the countdown starts" else "Turn your side to the phone first"
+            m.holding -> "Keep your palm up to finish the set"
+            live.facing -> "Reps count. Turn your side to the phone for form checks"
+            else -> "Hold up your open palm to finish"
+        }, Modifier.fillMaxWidth().padding(top = 4.dp), color = Palette.quiet, fontSize = 15.sp, textAlign = TextAlign.Center)
         Progress(m, live.reps.size)
         if (m.phase == Phase.WAITING) Big("Start countdown") { m.begin() }
         else Column(Modifier.card()) {

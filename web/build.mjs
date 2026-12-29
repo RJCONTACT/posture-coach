@@ -14,7 +14,7 @@ const vendor = join(dist, "vendor/mediapipe-1.5.0");
 mkdirSync(join(vendor, "wasm"), { recursive: true });
 for (const f of ["vision_bundle.mjs", "LICENSE", "wasm/vision_wasm_internal.js", "wasm/vision_wasm_internal.wasm"]) cpSync(join(mediapipe, f), join(vendor, f));
 mkdirSync(join(dist, "models"));
-for (const f of ["pose_landmarker_lite.task", "gesture_recognizer.task"]) cpSync(join(root, "app/src/main/assets", f), join(dist, "models", f));
+for (const f of ["pose_landmarker_lite.task", "gesture_recognizer.task", "hand_signs.tflite"]) cpSync(join(root, "app/src/main/assets", f), join(dist, "models", f));
 for (const d of ["exercises", "plans"]) cpSync(join(root, d), join(dist, "data", d), { recursive: true });
 const names = d => readdirSync(join(root, d)).filter(f => f.endsWith(".md")).map(f => f.slice(0, -3));
 // The README names the released app, so the website never links to one that is not out yet.

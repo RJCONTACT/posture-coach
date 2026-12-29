@@ -26,9 +26,14 @@ import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizer
+import com.google.mediapipe.tasks.vision.imageclassifier.ImageClassifier
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
+import com.posturecoach.core.Area
 import com.posturecoach.core.Body
+import com.posturecoach.core.Guess
+import com.posturecoach.core.Side
 import com.posturecoach.core.Sign
+import com.posturecoach.core.SignReader
 import com.posturecoach.core.V
 import com.posturecoach.core.handAreas
 import java.util.concurrent.LinkedBlockingQueue
@@ -51,8 +56,11 @@ class PoseCamera(
     private val main = Handler(Looper.getMainLooper())
     private var provider: ProcessCameraProvider? = null
     private var landmarker: PoseLandmarker? = null   // used on [worker] only
-    private var signs: GestureRecognizer? = null     // used on [worker] only
-    private var signsBroken = false
+    private var fingers: GestureRecognizer? = null   // finds finger joints, used on [worker] only
+    private var gloves: ImageClassifier? = null      // knows signs in gloves too, used on [worker] only
+    private var fingersBroken = false
+    private var glovesBroken = false
+    private var reader = SignReader()
     private var turnOf = 0
     private var lastRun = 0L
     @Volatile private var session = 0
@@ -69,7 +77,7 @@ class PoseCamera(
     fun stop() {
         session++
         provider?.unbindAll()
-        worker.execute { landmarker?.close(); landmarker = null; signs?.close(); signs = null }
+        worker.execute { landmarker?.close(); landmarker = null; fingers?.close(); fingers = null; gloves?.close(); gloves = null; reader = SignReader() }
     }
 
     fun close() { stop(); worker.shutdown() }
@@ -114,7 +122,7 @@ class PoseCamera(
                     pts.map { it.visibility().orElse(0f).toDouble() },
                 )
             }
-            val sign = body?.let { findSign(upright, it) }
+            val sign = body?.let { findSign(upright, it, now) }
             if (upright !== raw) raw.recycle()
             // A picture on screen is still being drawn, so the system clears it up instead.
             val shown = showPicture
@@ -125,26 +133,46 @@ class PoseCamera(
         }
     }
 
-    /** Looks at one raised hand per frame, cut out of the picture and enlarged. The cut-out is thrown away at once. */
-    private fun findSign(picture: Bitmap, body: Body): Sign? {
-        val areas = handAreas(body)
-        if (areas.isEmpty() || signsBroken) return null
-        val a = areas[turnOf++ % areas.size]
+    /** Looks at the raised hands, cut out of the picture. The cut-outs are thrown away at once. */
+    private fun findSign(picture: Bitmap, body: Body, now: Long): Sign? {
+        val areas = handAreas(body); val turn = turnOf++
+        val shapes = mutableMapOf<Side, Guess>(); var joints: Pair<Side, Guess>? = null
+        areas.forEachIndexed { i, a ->
+            val hand = cut(picture, a) ?: return@forEachIndexed
+            if (!glovesBroken) shape(hand)?.let { shapes[a.hand] = it }
+            if (!fingersBroken && i == turn % areas.size) joints = a.hand to joints(hand)
+            if (hand !== picture) hand.recycle()
+        }
+        return reader.read(now, body, shapes, joints)
+    }
+
+    private fun cut(picture: Bitmap, a: Area): Bitmap? {
         val size = (a.size * picture.height).toInt().coerceAtMost(minOf(picture.width, picture.height))
         if (size < 24) return null
         val x = (a.x * picture.height).toInt().coerceIn(0, picture.width - size)
         val y = (a.y * picture.height).toInt().coerceIn(0, picture.height - size)
-        return try {
-            val zoom = Matrix().apply { postScale(256f / size, 256f / size) }
-            val hand = Bitmap.createBitmap(picture, x, y, size, size, zoom, true)
-            val finder = signs ?: createSigns().also { signs = it }
-            val best = finder.recognize(BitmapImageBuilder(hand).build()).gestures().firstOrNull()?.firstOrNull()
-            if (hand !== picture) hand.recycle()
-            when { best == null || best.score() < 0.5f -> null; best.categoryName() == "Thumb_Up" -> Sign.THUMB_UP; best.categoryName() == "Open_Palm" -> Sign.OPEN_PALM; else -> null }
-        } catch (e: Exception) { signsBroken = true; null }   // posture checks and the buttons still work without it
+        return Bitmap.createBitmap(picture, x, y, size, size, Matrix().apply { postScale(256f / size, 256f / size) }, true)
     }
 
-    private fun createSigns() = GestureRecognizer.createFromOptions(context, GestureRecognizer.GestureRecognizerOptions.builder()
+    // Posture checks and the buttons still work without either model.
+    private fun shape(hand: Bitmap): Guess? = try {
+        val finder = gloves ?: createGloves().also { gloves = it }
+        val sure = finder.classify(BitmapImageBuilder(hand).build()).classificationResult().classifications().first().categories().associate { it.categoryName() to it.score().toDouble() }
+        Guess(sure["Thumb_Up"] ?: 0.0, sure["Open_Palm"] ?: 0.0)
+    } catch (e: Exception) { glovesBroken = true; null }
+
+    private fun joints(hand: Bitmap): Guess = try {
+        val finder = fingers ?: createFingers().also { fingers = it }
+        val best = finder.recognize(BitmapImageBuilder(hand).build()).gestures().firstOrNull()?.firstOrNull()
+        val sure = best?.score()?.toDouble() ?: 0.0
+        when (best?.categoryName()) { "Thumb_Up" -> Guess(thumb = sure); "Open_Palm" -> Guess(palm = sure); else -> Guess() }
+    } catch (e: Exception) { fingersBroken = true; Guess() }
+
+    private fun createGloves() = ImageClassifier.createFromOptions(context, ImageClassifier.ImageClassifierOptions.builder()
+        .setBaseOptions(BaseOptions.builder().setModelAssetPath("hand_signs.tflite").build())
+        .setRunningMode(RunningMode.IMAGE).build())
+
+    private fun createFingers() = GestureRecognizer.createFromOptions(context, GestureRecognizer.GestureRecognizerOptions.builder()
         .setBaseOptions(BaseOptions.builder().setModelAssetPath("gesture_recognizer.task").build())
         .setRunningMode(RunningMode.IMAGE).setNumHands(1).build())
 
