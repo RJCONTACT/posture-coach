@@ -14,7 +14,7 @@ elbow 150 to 100
 ## Watch for
 - back: hip under 140 | Keep your body in a straight line
 - arms: short pull | Pull your chest closer to the bar
-- arms: short return | Lower all the way
+- arms: short return | Lower yourself all the way
 
 ## Figure
 Start pose: 0 0.37 0 -72 0.27 1.07 -0.45 0.3 -1 1 0.1 0.08 0.8

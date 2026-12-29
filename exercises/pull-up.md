@@ -14,5 +14,5 @@ elbow 150 to 80
 
 ## Watch for
 - legs: hip moves over 35 | Keep your legs still
-- arms: short pull | Pull a little higher
-- arms: short return | Lower all the way
+- arms: short pull | Pull yourself a little higher
+- arms: short return | Lower yourself all the way

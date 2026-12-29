@@ -180,6 +180,9 @@ private fun Splash() = Column(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp
     Text(buildAnnotatedString { append("One"); withStyle(SpanStyle(color = Palette.accent)) { append("More") } }, fontSize = 36.sp, fontWeight = FontWeight.Bold)
 }
 
+/** Offers to carry on with the set that just ended, in case it ended by mistake. */
+@Composable private fun Again(m: CoachModel) = m.last?.let { Pill("Not finished? Continue ${if (it.index == m.index) "that set" else m.nameOf(it)}", Modifier.padding(vertical = 10.dp).fillMaxWidth()) { m.reopen() } }
+
 /** The way out of a workout screen. The workout stays where it is. */
 @Composable private fun WayOut(m: CoachModel) = Back(if (m.alone) "Back to exercises" else "Back to routine") { m.back() }
 
@@ -192,11 +195,15 @@ private fun Ready(m: CoachModel) {
     Column(Modifier.fillMaxSize()) {
         WayOut(m)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            m.last?.takeIf { it.index != m.index }?.let { Text("✓ ${m.nameOf(it)}. Next up:", color = Palette.accent, fontSize = 17.sp) }
             Title(ex.name)
             Quiet("${m.place} · target ${m.item.reps} reps" + if (m.side != null) " each side" else "")
             m.side?.let { Text("${it.label.replaceFirstChar(Char::uppercase)} side ${if (it == Side.LEFT) "first" else "next"}", Modifier.padding(vertical = 4.dp), color = Palette.accent, fontSize = 18.sp) }
             val last = m.lastTime
             Quiet(if (last.isEmpty()) "First time doing this one" else "Last time: " + last.groupBy { it.side }.entries.joinToString("; ") { (s, sets) -> "$s ".trimStart() + sets.joinToString(", ") { "${it.reps}" } } + " reps")
+            m.error?.let { Text(it, Modifier.padding(top = 6.dp), color = Palette.wrong) }
+            Text(if (ex.sideView) "Turn your side to the phone" else "Face the phone", Modifier.padding(top = 8.dp), color = Palette.accent, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            Again(m)
             Box(Modifier.padding(vertical = 14.dp).card().background(halo(Palette.accent))) { Figure(ex, null, true, Modifier.fillMaxWidth().height(280.dp).padding(16.dp), m.side) }
             Column(Modifier.card().padding(20.dp)) {
             Text("Phone position", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -216,6 +223,15 @@ private fun Ready(m: CoachModel) {
                 }
                 Pill("−15", Modifier.semantics { contentDescription = "15 seconds less rest" }) { m.changeRest(-15) }
                 Pill("+15", Modifier.semantics { contentDescription = "15 seconds more rest" }) { m.changeRest(15) }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.card().padding(20.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Time to get ready", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Quiet("${m.readySeconds} seconds to pick up your weight", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
+                Pill("−1", Modifier.semantics { contentDescription = "1 second less to get ready" }) { m.changeReady(-1) }
+                Pill("+1", Modifier.semantics { contentDescription = "1 second more to get ready" }) { m.changeReady(1) }
             }
             Spacer(Modifier.height(10.dp))
             Column(Modifier.card().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 14.dp)) { ex.steps.forEachIndexed { i, s -> Quiet("${i + 1}. $s", Modifier.padding(bottom = 6.dp)) } }
@@ -251,9 +267,9 @@ private fun Working(m: CoachModel) {
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp).clip(RoundedCornerShape(32.dp)).background(halo(if (fault != null) Palette.wrong else Palette.accent))) {
-            Figure(ex, fault?.part, true, Modifier.fillMaxSize().padding(8.dp), m.side)
-            // Mirrored, the way a selfie view looks, and see-through so the figure stays readable.
-            m.picture?.let { Image(it.asImageBitmap(), "You, live", Modifier.fillMaxSize().graphicsLayer { scaleX = -1f; alpha = 0.5f }, contentScale = ContentScale.Fit) }
+            // Mirrored, the way a selfie view looks. The person is in full view, and the figure moves to the corner.
+            m.picture?.let { Image(it.asImageBitmap(), "You, live", Modifier.fillMaxSize().graphicsLayer { scaleX = -1f }, contentScale = ContentScale.Fit) }
+            Figure(ex, fault?.part, true, if (m.cameraShown) Modifier.padding(12.dp).size(112.dp, 150.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xB8000000)).padding(6.dp) else Modifier.fillMaxSize().padding(8.dp), m.side)
             Pill(if (m.cameraShown) "Hide camera" else "Show camera", Modifier.align(Alignment.BottomEnd).padding(12.dp)) { m.toggleCamera() }
         }
         val (cue, colour) = when {
@@ -264,21 +280,22 @@ private fun Working(m: CoachModel) {
             !live.seen -> (live.missing?.let { "Can't see your $it" } ?: "Step into view") to Palette.quiet
             m.phase == Phase.WAITING -> "Thumbs up to ${if (live.reps.isEmpty()) "start" else "continue"}" to Palette.text
             live.reps.isEmpty() -> "Go" to Palette.text
+            live.reps.size == m.goal -> "Target reached" to Palette.accent
             else -> "Looking good" to Palette.accent
         }
         Text(
             cue, Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics { liveRegion = LiveRegionMode.Polite },
             color = colour, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
         )
-        Text(when (m.phase) { Phase.WAITING -> "Hold it until the countdown starts"; Phase.GET_READY -> "Get into position"; Phase.COUNTING -> "Hold up your open palm to finish" }, Modifier.fillMaxWidth().padding(top = 4.dp), color = Palette.quiet, fontSize = 15.sp, textAlign = TextAlign.Center)
+        Text(if (!live.seen && m.phase != Phase.GET_READY) (if (live.missing != null) "Move back, or tilt the phone" else "The phone needs to see your whole body") else when (m.phase) { Phase.WAITING -> "Hold it until the countdown starts"; Phase.GET_READY -> "Get into position"; Phase.COUNTING -> "Hold up your open palm to finish" }, Modifier.fillMaxWidth().padding(top = 4.dp), color = Palette.quiet, fontSize = 15.sp, textAlign = TextAlign.Center)
         Progress(m, live.reps.size)
-        if (m.phase == Phase.WAITING) Big("Start now") { m.begin() }
+        if (m.phase == Phase.WAITING) Big("Start countdown") { m.begin() }
         else Column(Modifier.card()) {
             Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 20.dp, vertical = 16.dp)) {
                 Text("Set details", Modifier.weight(1f)); Text(if (open) "Hide" else "Show", color = Palette.accent)
             }
             if (open) Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) {
-                Text("${live.reps.size} reps, ${live.reps.count { it.good }} good", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Text("${live.reps.size} reps, ${live.reps.count { it.good }} with good form", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                 Quiet(m.place)
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("Spoken cues", Modifier.weight(1f)); Switch(m.sound, { m.sound = it }) }
             }
@@ -293,10 +310,9 @@ private fun Working(m: CoachModel) {
 /** For information only: nothing here can be tapped or needs setting. The target comes from the plan. */
 @Composable
 private fun Progress(m: CoachModel, done: Int?) = Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-    // The ring is full at the lower end of the target, so 10 of "10-12".
-    val goal = Regex("\\d+").find(m.item.reps)?.value?.toInt() ?: 0
-    if (done != null) Ring(if (goal > 0) done.toFloat() / goal else 0f, 104.dp, 11.dp) {
-        Text("$done", fontSize = 32.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold); Text("Done", color = Palette.quiet, fontSize = 13.sp, lineHeight = 16.sp)
+    // The ring is full at the lower end of the target. The number is large enough to read from a few metres away.
+    if (done != null) Ring(if (m.goal > 0) done.toFloat() / m.goal else 0f, 128.dp, 12.dp) {
+        Text("$done", fontSize = 52.sp, lineHeight = 54.sp, fontWeight = FontWeight.Bold); Text("Reps", color = Palette.quiet, fontSize = 13.sp, lineHeight = 16.sp)
     }
     listOf("Target" to m.item.reps, "Last time" to (m.lastReps?.toString() ?: "–")).forEach { (label, value) ->
         Column(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(Palette.tint).padding(horizontal = 16.dp, vertical = 14.dp)) {
@@ -307,8 +323,8 @@ private fun Progress(m: CoachModel, done: Int?) = Row(Modifier.fillMaxWidth().pa
 
 @Composable
 private fun Result(r: SetResult) = Column(Modifier.padding(bottom = 10.dp).card().padding(20.dp)) {
-    Text("${r.exercise}: ${r.good} of ${r.reps} good", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-    Quiet(if (r.fix.isEmpty()) "No problems spotted" else "Work on: ${r.fix}")
+    Text("${r.exercise}: ${reps(r.reps)}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+    Quiet(if (r.fix.isEmpty()) "Good form all the way" else "${r.good} of ${r.reps} with good form. Work on: ${r.fix}")
 }
 
 @Composable internal fun Link(text: String, onClick: () -> Unit) =
@@ -351,10 +367,12 @@ private fun Rest(m: CoachModel) = Column(Modifier.fillMaxSize(), horizontalAlign
             Pill(if (m.restPaused) "Continue" else "Pause") { m.toggleRest() }
             Pill("+15 s", Modifier.semantics { contentDescription = "15 seconds more" }) { m.addRest(15) }
         }
+        m.error?.let { Text(it, color = Palette.wrong, textAlign = TextAlign.Center) }
         Quiet("Next: ${m.exercise.name}, ${m.setName.lowercase()}${m.side?.let { ", ${it.label} side" } ?: ""}. The camera is off.", Modifier.fillMaxWidth(), TextAlign.Center)
         if (m.side != null && m.exercise.sideView) Quiet("Turn so your ${m.side!!.label} side is nearest the phone.")
         Progress(m, null)
         m.results.lastOrNull()?.let { Result(it) }
+        Again(m)
     }
     Big("Start next set") { m.startSet() }
     Link("End workout") { m.end() }
@@ -365,7 +383,7 @@ private fun Done(m: CoachModel) = Column(Modifier.fillMaxSize()) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Spacer(Modifier.height(24.dp)); Title(if (m.workout?.let { it.doneCount < it.spots.size } == true) "Workout ended" else "Workout done")
         m.workout?.let { if (it.spots.size > 1) Quiet("${it.doneCount} of ${it.spots.size} exercises done") }
-        Spacer(Modifier.height(16.dp)); m.results.forEach { Result(it) }
+        Spacer(Modifier.height(16.dp)); m.results.forEach { Result(it) }; Again(m)
     }
     if (m.workout?.let { it.doneCount < it.spots.size } == true) { Pill("Keep going", Modifier.fillMaxWidth().height(52.dp)) { m.resume() }; Spacer(Modifier.height(10.dp)) }
     Big("Back to home") { m.home() }; Spacer(Modifier.height(16.dp))
@@ -398,7 +416,7 @@ private fun HistoryList(m: CoachModel) {
                     Column(Modifier.padding(bottom = 10.dp).card().padding(20.dp)) {
                         Text(name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                         rows.forEach { r ->
-                            Text("Set ${r.set}${if (r.side.isEmpty()) "" else ", ${r.side}"}: ${r.reps} reps, ${r.good} good", Modifier.padding(top = 6.dp))
+                            Text("Set ${r.set}${if (r.side.isEmpty()) "" else ", ${r.side}"}: ${reps(r.reps)}, ${r.good} with good form", Modifier.padding(top = 6.dp))
                             if (r.fix.isNotEmpty()) Quiet("Work on: ${r.fix}")
                         }
                     }

@@ -5,7 +5,7 @@ import { Session } from "./session.js";
 import { MOST, NAMES, asPlan, move, problem, read } from "./routines.js";
 import { CATEGORIES, GROUPS, Teach, WANTED, bodyPart, checks, cleanName, without } from "./teach.js";
 
-const app = document.getElementById("app"), KEY = "posture-coach-history", OWN = "posture-coach-exercises", REST_KEY = "posture-coach-rest", ROUTINES_KEY = "posture-coach-routines", WORKOUT_KEY = "posture-coach-workout";
+const app = document.getElementById("app"), KEY = "posture-coach-history", OWN = "posture-coach-exercises", REST_KEY = "posture-coach-rest", READY_KEY = "posture-coach-ready", ROUTINES_KEY = "posture-coach-routines", WORKOUT_KEY = "posture-coach-workout";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const cap = s => s[0].toUpperCase() + s.slice(1), $ = q => app.querySelector(q);
 const store = { load: () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }, save: rows => localStorage.setItem(KEY, JSON.stringify(rows)),
@@ -22,9 +22,8 @@ const motion = ex => motions[ex.id] ||= new WebMotion(ex);
 const button = (act, label, cls, extra = "") => `<button type="button" class="${cls}" data-act="${act}" ${extra}>${esc(label)}</button>`;
 const ring = (part, inner, cls = "") => `<div class="ring ${cls}"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="blue" x2="1" y2="1"><stop stop-color="#7cc4ff"/><stop offset="1" stop-color="#2f6bff"/></linearGradient></defs><circle cx="50" cy="50" r="44"/><circle class="p" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${Math.min(part, 1) * 100} 200" ${part > 0 ? "" : 'visibility="hidden"'}/></svg>${inner}</div>`;
 const back = (act, label) => `<button type="button" class="back" data-act="${act}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${esc(label)}</button>`;
-const goal = () => parseInt(s.item.reps, 10) || 0;
-const stats = done => `<div class="stats">${done == null ? "" : ring(0, `<b data-k="done">0</b><span>Done</span>`)}<div class="stat"><b>${esc(s.item.reps)}</b><span>Target</span></div><div class="stat"><b>${s.lastReps ?? "–"}</b><span>Last time</span></div></div>`;
-const result = r => `<div class="card"><h2>${esc(r.exercise)}: ${r.good} of ${r.reps} good</h2><p class="quiet">${r.fix ? `Work on: ${esc(r.fix)}` : "No problems spotted"}</p></div>`;
+const stats = done => `<div class="stats">${done == null ? "" : ring(0, `<b data-k="done">0</b><span>Reps</span>`)}<div class="stat"><b>${esc(s.item.reps)}</b><span>Target</span></div><div class="stat"><b>${s.lastReps ?? "–"}</b><span>Last time</span></div></div>`;
+const result = r => `<div class="card"><h2>${esc(r.exercise)}: ${part(r.reps)}</h2><p class="quiet">${r.fix ? `${r.good} of ${r.reps} with good form. Work on: ${esc(r.fix)}` : "Good form all the way"}</p></div>`;
 const ownItem = o => ({ options: [o.id], sets: o.sets, reps: String(o.reps), weight: "" });
 /** Reads people's own exercises: ones they taught, and ones added from the library, which have no text. One that can't be read is skipped, not deleted. */
 function loadOwn() {
@@ -65,6 +64,8 @@ const finder = () => `<label class="field" style="margin:12px 0">Search<input ty
 const clock = n => n < 60 ? `${n} seconds` : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")} minutes`;
 const figure = (id, extra = "") => `<canvas data-ex="${id}" ${extra}></canvas>`;
 
+/** Offers to carry on with the set that just ended, in case it ended by mistake. */
+const again = () => { const l = s.last; return l ? button("reopen", `Not finished? Continue ${l.index === s.index ? "that set" : s.exercises[s.workout.ids[l.index]].name}`, "pill wide") : ""; };
 /** The way out of a workout screen. The workout stays where it is. */
 const outOf = () => back("back", { routine: "Back to routine", library: "Back to exercises", own: "Back to home" }[s.workout.from]);
 
@@ -99,16 +100,18 @@ const screens = {
     ${library().map(e => exerciseRow(e, "pick")).join("")}
     ${button("new", "Can't find it? Teach a new exercise", "pill wide")}`,
   ready: () => { const ex = s.exercise, last = s.lastTime, detail = ex.camera.split(",").slice(1).join(",").trim(), sides = [...new Set(last.map(r => r.side))];
-    return `${outOf()}<h1>${esc(ex.name)}</h1>
+    const l = s.last, up = l && l.index !== s.index; return `${outOf()}${up ? `<p style="color:var(--accent)">✓ ${esc(s.exercises[s.workout.ids[l.index]].name)}. Next up:</p>` : ""}<h1>${esc(ex.name)}</h1>
     <p class="quiet">${place()} · target ${esc(s.item.reps)} reps${s.side ? " each side" : ""}</p>${s.side ? `<p style="color:var(--accent)">${cap(s.side)} side ${s.side === "left" ? "first" : "next"}</p>` : ""}
     <p class="quiet">${last.length ? `Last time: ${sides.map(k => `${k} ${last.filter(r => r.side === k).map(r => r.reps).join(", ")}`.trim()).join("; ")} reps` : "First time doing this one"}</p>
     ${s.error ? `<p class="danger">${esc(s.error)}</p>` : ""}
-    <div class="card show" style="margin-top:14px">${figure(ex.id, `data-play role="img" aria-label="Animation of ${esc(ex.name)}"`)}</div>
+    <p class="stand">${ex.sideView ? "Turn your side to the camera" : "Face the camera"}</p>
+    ${s.last ? `<div style="margin-top:14px">${again()}</div>` : ""}<div class="card show" style="margin-top:14px">${figure(ex.id, `data-play role="img" aria-label="Animation of ${esc(ex.name)}"`)}</div>
     <div class="card"><h2>${desk ? "Webcam position" : "Phone position"}</h2><p class="quiet">${desk ? "Step back until your whole body is in view, about 3 metres. Sound on helps, so you can hear the cues." : "Stand it upright 2 to 3 metres away, screen facing you."} ${ex.sideView ? "Turn your side to the camera" : "Face the camera"}${detail ? `, ${esc(detail)}` : ""}.</p></div>
     <div class="card"><h2>Hand signs</h2><p class="quiet">Hold a thumbs up to start counting. Hold up an open palm, fingers pointing up, to finish the set.</p></div>
     <div class="card"><ol class="quiet">${ex.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>
     ${ex.group && !builtIn.items.some(i => i.options.includes(ex.id)) ? `<p class="quiet" style="margin:4px 4px 14px">New and not yet tested with real people. If the count looks wrong, trust your own.</p>` : ""}
     <div class="card row"><div class="grow"><h2>Rest between sets</h2><p class="quiet" id="rest-length" role="status">${clock(s.restSeconds)}</p></div>${button("less", "−15", "pill", 'aria-label="15 seconds less rest"')}${button("more", "+15", "pill", 'aria-label="15 seconds more rest"')}</div>
+    <div class="card row"><div class="grow"><h2>Time to get ready</h2><p class="quiet" role="status" id="ready-length">${s.readySeconds} seconds to pick up your weight</p></div>${button("sooner", "−1", "pill", 'aria-label="1 second less to get ready"')}${button("later", "+1", "pill", 'aria-label="1 second more to get ready"')}</div>
     ${ownNow() ? `<div class="pair">${ownNow().text ? button("reteach", "Teach it again", "pill") + button("remove", "Delete exercise", "pill danger") : button("remove", "Remove from my exercises", "pill")}</div>` : s.workout.from === "library" && !s.own.some(o => o.id === ex.id) ? button("add", "Add to my exercises", "pill wide") : ""}
     <div class="bottom">${button("set", s.finished(s.index) ? "Do an extra set" : "Start set", "big")}${s.nextIndex == null ? "" : button("skip", "Skip for now", "link center wide")}</div>`; },
   new: () => `${back("back", newFrom === "library" ? "Back to exercises" : "Back to home")}<h1>Teach a new exercise</h1>
@@ -126,7 +129,7 @@ const screens = {
     <div class="stage"><video class="solo" playsinline muted autoplay aria-label="You, live"></video></div>
     <p class="cue" aria-live="polite"></p><p class="quiet hint"></p>
     <div class="stats">${ring(0, `<b data-k="done">0</b><span>Reps</span>`)}<div class="stat"><b>${WANTED}</b><span>Good reps to show</span></div></div>
-    ${button("begin", "Start now", "big")}<div class="pair">${button("back", "Back", "pill")}${button("taught", "Finish", "pill")}</div>`,
+    ${button("begin", "Start countdown", "big")}<div class="pair">${button("back", "Back", "pill")}${button("taught", "Finish", "pill")}</div>`,
   learnt: () => { const ex = s.exercises.draft; return `${back("back", "Back")}<h1>${esc(ex.name)}</h1><p class="quiet">Learnt from ${lesson.reps} reps. One rep is ${esc(ex.rep)}.</p>
     <div class="card show" style="margin-top:14px">${figure("draft", `data-play role="img" aria-label="The movement it learnt"`)}</div>
     <div class="card"><h2>What it will watch for</h2><p class="quiet">Switch off anything that doesn't matter for this exercise.</p>${checks(lesson.text).map((c, i) => `<label>${esc(c.cue)}<input type="checkbox" data-act="check" data-i="${i}" ${off.has(c.line) ? "" : "checked"}></label>`).join("")}</div>
@@ -135,7 +138,7 @@ const screens = {
   working: () => `<header class="row"><div class="grow"><h1>${esc(s.exercise.name)}</h1>${s.side ? `<span style="color:var(--accent)">${cap(s.side)} side</span>` : ""}</div><span class="watch"></span></header>
     <div class="stage">${figure(s.exercise.id, `data-play data-live role="img" aria-label="Animation of ${esc(s.exercise.name)}"`)}<video playsinline muted autoplay aria-label="You, live"></video>${button("camera", "", "pill")}</div>
     <p class="cue" aria-live="polite"></p><p class="quiet hint"></p>${stats(0)}
-    ${button("begin", "Start now", "big")}
+    ${button("begin", "Start countdown", "big")}
     <details><summary>Set details</summary><div><b data-k="count"></b><p class="quiet">${place()}</p><label>Spoken cues<input type="checkbox" data-act="sound" ${s.sound ? "checked" : ""}></label></div></details>
     <div class="pair">${button("pause", "Pause", "pill")}${button("finish", "Finish set", "pill")}</div>`,
   paused: () => { const n = s.workout.part.length; return `${outOf()}<h1>Paused</h1><p class="quiet">${esc(s.exercise.name)} · ${place()}${s.side ? `, ${s.side} side` : ""}</p>
@@ -144,14 +147,14 @@ const screens = {
     <div class="bottom">${button("set", "Continue set", "big")}<div class="pair">${n ? button("finish", "Finish set", "pill") : ""}${s.nextIndex == null ? "" : button("skip", "Next exercise", "pill")}</div>${button("end", "End workout", "link center wide")}</div>`; },
   rest: () => `${outOf()}<div class="rest"><h1 ${s.side === "right" ? 'style="color:var(--accent)"' : ""}>${s.side === "right" ? "Switch to your right side" : "Rest"}</h1>${ring(1, `<b data-k="left"></b>`, "huge")}
     <div class="pair" style="margin:0 0 14px">${button("shorter", "−15 s", "pill", 'aria-label="15 seconds less"')}${button("holdrest", "Pause", "pill")}${button("longer", "+15 s", "pill", 'aria-label="15 seconds more"')}</div>
-    <p class="quiet">Next: ${esc(s.exercise.name)}, ${setLabel().toLowerCase()}${s.side ? `, ${s.side} side` : ""}. The camera is off.${s.side && s.exercise.sideView ? ` Turn so your ${s.side} side is nearest the phone.` : ""}</p>${stats(null)}${s.results.length ? result(s.results.at(-1)) : ""}</div>
+    ${s.error ? `<p class="danger">${esc(s.error)}</p>` : ""}<p class="quiet">Next: ${esc(s.exercise.name)}, ${setLabel().toLowerCase()}${s.side ? `, ${s.side} side` : ""}. The camera is off.${s.side && s.exercise.sideView ? ` Turn so your ${s.side} side is nearest the phone.` : ""}</p>${stats(null)}${s.results.length ? result(s.results.at(-1)) : ""}${again()}</div>
     <div class="bottom">${button("set", "Start next set", "big")}${button("end", "End workout", "link center wide")}</div>`,
-  done: () => `<h1 style="margin:24px 0 16px">${s.doneCount < s.workout.items.length ? "Workout ended" : "Workout done"}</h1>${s.workout.items.length > 1 ? `<p class="quiet" style="margin-bottom:14px">${s.doneCount} of ${s.workout.items.length} exercises done</p>` : ""}${s.results.map(result).join("")}<div class="bottom">${s.doneCount < s.workout.items.length ? button("resume", "Keep going", "pill wide") : ""}${button("home", "Back to home", "big")}</div>`,
+  done: () => `<h1 style="margin:24px 0 16px">${s.doneCount < s.workout.items.length ? "Workout ended" : "Workout done"}</h1>${s.workout.items.length > 1 ? `<p class="quiet" style="margin-bottom:14px">${s.doneCount} of ${s.workout.items.length} exercises done</p>` : ""}${s.results.map(result).join("")}${again()}<div class="bottom">${s.doneCount < s.workout.items.length ? button("resume", "Keep going", "pill wide") : ""}${button("home", "Back to home", "big")}</div>`,
   history: () => { const days = {}; s.saved.forEach(r => { const d = new Date(r.time).toLocaleDateString(undefined, { dateStyle: "full" }); (days[d] ||= []).push(r); });
     return `${back("home", "Back to home")}<h1 style="margin-bottom:14px">History</h1><details class="note"><summary>About your data and this trial</summary><div><h2>Saved only in this browser</h2><p class="quiet">Your sets and reps are kept on this device, never pictures or video. The site counts visits, without cookies, but never sees your workouts. Clearing this site's data deletes your history. ${navigator.standalone || matchMedia("(display-mode: standalone)").matches ? "" : "On iPhone, use Share, then Add to Home Screen, or Safari may clear it after a week away."}</p>
     <h2 style="margin-top:14px">This is a trial version</h2><p class="quiet">Counts can be wrong. Exercises outside Upper Body Pull are new and less tested. More will be added based on your feedback.</p></div></details>
     ${s.saved.length ? "" : `<p style="margin-top:14px">Finish a set and it will show up here.</p>`}
-    ${Object.entries(days).reverse().map(([d, rows]) => `<p class="quiet day">${esc(d)}</p>${[...new Set(rows.map(r => r.exercise))].map(n => `<div class="card"><h2>${esc(n)}</h2>${rows.filter(r => r.exercise === n).map(r => `<p>Set ${r.set}${r.side ? `, ${esc(r.side)}` : ""}: ${r.reps} reps, ${r.good} good</p>${r.fix ? `<p class="quiet">Work on: ${esc(r.fix)}</p>` : ""}`).join("")}</div>`).join("")}`).join("")}
+    ${Object.entries(days).reverse().map(([d, rows]) => `<p class="quiet day">${esc(d)}</p>${[...new Set(rows.map(r => r.exercise))].map(n => `<div class="card"><h2>${esc(n)}</h2>${rows.filter(r => r.exercise === n).map(r => `<p>Set ${r.set}${r.side ? `, ${esc(r.side)}` : ""}: ${part(r.reps)}, ${r.good} with good form</p>${r.fix ? `<p class="quiet">Work on: ${esc(r.fix)}</p>` : ""}`).join("")}</div>`).join("")}`).join("")}
     ${s.saved.length ? button("clear", "Delete history", "link danger center") : ""}`; },
 };
 
@@ -162,13 +165,13 @@ function update() {
   if (s.screen !== "working") return;
   const { live, phase } = s, n = live.reps.length, waiting = phase === "waiting";
   const [cue, tone] = s.error ? [s.error, "bad"] : !loaded ? ["Loading the tracker", "dim"] : s.holding ? ["Keep holding", "good"] : phase === "getready" ? [`Get ready: ${s.startsIn}`, "good"]
-    : live.cue ? [live.cue, "bad"] : !live.seen ? [live.missing ? `Can't see your ${live.missing}` : "Step into view", "dim"] : waiting ? [`Thumbs up to ${n ? "continue" : "start"}`, ""] : n ? ["Looking good", "good"] : ["Go", ""];
+    : live.cue ? [live.cue, "bad"] : !live.seen ? [live.missing ? `Can't see your ${live.missing}` : "Step into view", "dim"] : waiting ? [`Thumbs up to ${n ? "continue" : "start"}`, ""] : n && n === s.goal ? ["Target reached", "good"] : n ? ["Looking good", "good"] : ["Go", ""];
   const c = $(".cue"); set(c, cue); c.className = `cue ${tone}`;
-  set($(".hint"), s.error ? "" : !loaded ? "About 30 MB, only the first time" : waiting ? "Hold it until the countdown starts" : phase === "getready" ? "Get into position" : "Hold up your open palm to finish");
+  set($(".hint"), s.error ? "" : !loaded ? "About 30 MB, only the first time" : !live.seen && phase !== "getready" ? (live.missing ? "Move back, or tilt the camera" : "The camera needs to see your whole body") : waiting ? "Hold it until the countdown starts" : phase === "getready" ? "Get into position" : "Hold up your open palm to finish");
   const w = $(".watch"); set(w, live.seen ? "Watching" : "Looking for you"); w.classList.toggle("on", live.seen);
-  $(".stage").classList.toggle("bad", !!live.part); $("video").classList.toggle("shown", showCamera);
-  set($('[data-k="done"]'), String(n)); const p = $(".p"); p.setAttribute("stroke-dasharray", `${goal() ? Math.min(n / goal(), 1) * 100 : 0} 200`); p.setAttribute("visibility", n ? "visible" : "hidden");
-  set($('[data-k="count"]'), `${n} reps, ${live.reps.filter(r => r.good).length} good`);
+  $(".stage").classList.toggle("bad", !!live.part); $(".stage").classList.toggle("cam", showCamera);
+  set($('[data-k="done"]'), String(n)); const p = $(".p"); p.setAttribute("stroke-dasharray", `${s.goal ? Math.min(n / s.goal, 1) * 100 : 0} 200`); p.setAttribute("visibility", n ? "visible" : "hidden");
+  set($('[data-k="count"]'), `${n} reps, ${live.reps.filter(r => r.good).length} with good form`);
   $('[data-act="begin"]').hidden = !waiting; $("details").hidden = waiting;
   set($('[data-act="camera"]'), showCamera ? "Hide camera" : "Show camera"); $('[data-act="finish"]').hidden = !n;
 }
@@ -191,6 +194,7 @@ function filter() {
   stills();
 }
 function setRest(n) { s.restSeconds = Math.min(600, Math.max(15, n)); try { localStorage.setItem(REST_KEY, s.restSeconds); } catch { /* it still counts for this visit */ } set($("#rest-length"), clock(s.restSeconds)); }
+function setReady(n) { s.readySeconds = Math.min(20, Math.max(3, n)); try { localStorage.setItem(READY_KEY, s.readySeconds); } catch { /* it still counts for this visit */ } set($("#ready-length"), `${s.readySeconds} seconds to pick up your weight`); }
 /** Reads the form. Returns false, with a message on screen, when something is missing. */
 function readForm() {
   const form = $("#new"); if (!form) return true;
@@ -204,7 +208,7 @@ const speak = text => { if (s.sound) say(text); };
 function startTeaching() {
   if (!readForm()) return;
   lesson = null; off = new Set();
-  teach = new Teach(draft, { say: speak, changed: () => s.screen === "teach" && render(), done: r => {
+  teach = new Teach(draft, { say: speak, ready: s.readySeconds, changed: () => s.screen === "teach" && render(), done: r => {
     if (r.problem) { formError = r.problem; return s.go("new"); }
     lesson = r; formError = ""; s.exercises.draft = new WebExercise("draft", r.text); delete motions.draft; s.go("learnt");
   } });
@@ -295,10 +299,10 @@ const actions = {
   keeproutine: saveRoutine,
   unroutine: () => { if (!confirm(`Delete ${routine.name}? Its history stays. This can't be undone.`)) return; try { saveRoutines({ active: "", rows: routines.rows.filter(r => r.id !== routine.id) }); s.home(); } catch { set($("#form-error"), "This could not be deleted. Your browser may be in private mode."); } },
   history: () => s.go("history"), open: b => s.open(+b.dataset.i), own: b => openOwn(b.dataset.id), swap: b => { const i = b.dataset.i; s.swap(+i); $(`[data-act="swap"][data-i="${i}"]`).focus(); },
-  workout: () => s.startWorkout(), home: () => { speechSynthesis?.cancel(); s.home(); }, set: () => { navigator.storage?.persist?.(); s.startSet(); }, resume: () => s.resume(), skip: () => s.skip(), pause: () => s.pause(), end: () => s.end(), holdrest: () => s.toggleRest(), begin: () => s.screen === "teach" ? teach.begin() : s.begin(),
+  workout: () => s.startWorkout(), home: () => { speechSynthesis?.cancel(); s.home(); }, set: () => { navigator.storage?.persist?.(); s.startSet(); }, resume: () => s.resume(), reopen: () => s.reopen(), skip: () => s.skip(), pause: () => s.pause(), end: () => s.end(), holdrest: () => s.toggleRest(), begin: () => s.screen === "teach" ? teach.begin() : s.begin(),
   library: () => { if (s.screen === "home") find = { q: "", group: "" }; s.go("library"); }, pick: b => { if (!openOwn(b.dataset.id)) s.pick(b.dataset.id); }, group: b => { find.group = b.dataset.g; filter(); },
   add: () => { const id = s.exercise.id, { sets, reps } = s.item; saveOwn([...s.own, { id, sets, reps }]); s.workout.from = "own"; s.persist(); render(); },
-  less: () => setRest(s.restSeconds - 15), more: () => setRest(s.restSeconds + 15), shorter: () => s.addRest(-15), longer: () => s.addRest(15),
+  sooner: () => setReady(s.readySeconds - 1), later: () => setReady(s.readySeconds + 1), less: () => setRest(s.restSeconds - 15), more: () => setRest(s.restSeconds + 15), shorter: () => s.addRest(-15), longer: () => s.addRest(15),
   new: () => { if (s.screen === "home" || s.screen === "library") { draft = { name: "", side: true, sets: 3, reps: 10 }; newFrom = s.screen; } formError = ""; s.go("new"); }, teach: startTeaching, taught: () => teach.finish(), keep: keepLesson,
   check: b => { const { line } = checks(lesson.text)[+b.dataset.i]; if (b.checked) off.delete(line); else off.add(line); },
   reteach: () => { const o = ownNow(); newFrom = "home"; draft = { id: o.id, name: s.exercise.name, side: s.exercise.sideView, sets: o.sets, reps: o.reps, category: o.category }; formError = ""; s.go("new"); },
@@ -326,6 +330,7 @@ try {
   s = new Session(builtIn, exercises, { store, say, changed: () => render(), replace: name => confirm(`End your ${name} workout and start this one? The sets you did stay in History.`) });
   camera = new Camera((t, body, sign) => (s.screen === "teach" ? teach : s).onBody(t, body, sign), m => (s.screen === "teach" ? teach : s).onError(m));
   s.restSeconds = Math.min(600, Math.max(15, Number(localStorage.getItem(REST_KEY)) || s.restSeconds));
+  s.readySeconds = Math.min(20, Math.max(3, Number(localStorage.getItem(READY_KEY)) || s.readySeconds));
   loadOwn(); routines = read(localStorage.getItem(ROUTINES_KEY)); s.restore(); followRoutine(); useActive(); history.replaceState(null, ""); render(); requestAnimationFrame(animate);
   app.addEventListener("input", e => { if (e.target.id === "find") { find.q = e.target.value; filter(); } else if (e.target.closest("#new, #routine")) set($("#form-error"), formError = ""); });
   app.addEventListener("submit", e => { e.preventDefault(); if (e.target.id === "routine") saveRoutine(); else startTeaching(); });

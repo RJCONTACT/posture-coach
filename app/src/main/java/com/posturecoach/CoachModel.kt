@@ -69,6 +69,12 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     var restSeconds by mutableIntStateOf(settings.getInt("rest", REST_SECONDS)); private set
     fun changeRest(seconds: Int) { restSeconds = (restSeconds + seconds).coerceIn(15, 600); settings.edit().putInt("rest", restSeconds).apply() }
 
+    /** Seconds between the thumbs up and the first rep, to pick up the weight. Kept on the phone. */
+    var readySeconds by mutableIntStateOf(settings.getInt("ready", READY_SECONDS)); private set
+    fun changeReady(seconds: Int) { readySeconds = (readySeconds + seconds).coerceIn(3, 20); settings.edit().putInt("ready", readySeconds).apply() }
+
+    /** The lower end of the target, so 10 of "10-12". 0 when there is none. */
+    val goal get() = Regex("\\d+").find(item.reps)?.value?.toInt() ?: 0
     val item get() = workout?.let { it.plan.items[it.index] } ?: plan.items[0]
     val exercise get() = exercises.getValue(workout?.let { it.chosen[it.index] } ?: chosen[0])
 
@@ -95,7 +101,10 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     private var ttsReady = false
     private val tts: TextToSpeech = TextToSpeech(app) { if (it == TextToSpeech.SUCCESS) voiceReady() }
 
-    private fun voiceReady() { ttsReady = true; tts.language = Locale.getDefault() }
+    private fun voiceReady() { ttsReady = true
+        // Every cue is in English, so another language's voice would read it wrongly.
+        tts.language = Locale.getDefault().let { if (it.language == "en") it else Locale.US }
+    }
     private fun say(s: String) { if (sound && ttsReady) tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, s) }
 
     /** The workout in progress, if it belongs to the routine on screen. */
@@ -232,6 +241,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     private fun keepSet(time: LocalDateTime = LocalDateTime.now()): SetResult? {
         val w = workout ?: return null; val reps = w.part
         if (reps.isEmpty()) return null
+        error = null
         val fix = reps.flatMap { it.faults }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key?.cue.orEmpty()
         val result = SetResult(exercise.name + (side?.let { ", ${it.label}" } ?: ""), reps.size, reps.count { it.good }, fix)
         val row = SavedSet(time, exercise.name, set, result.reps, result.good, fix, side?.label.orEmpty())
@@ -245,32 +255,47 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     /** Where the person is, such as "Exercise 2 of 5 · Set 1 of 3". */
     val place get() = (workout?.takeIf { it.spots.size > 1 }?.let { "Exercise ${it.index + 1} of ${it.spots.size} · " } ?: "") + setName
 
+    /** The set just finished, while it can still be carried on. */
+    val last get() = workout?.let { w -> w.last?.takeIf { w.part.isEmpty() } }
+    /** Undoes the end of the last set, for when it ended by mistake. Its reps go on from where they were. */
+    fun reopen() {
+        val w = workout ?: return; val l = last ?: return
+        val row = saved.lastOrNull()
+        if (row != null && row.exercise == nameOf(l) && row.set == l.spot.set && row.side == l.spot.side?.label.orEmpty()) { saved.removeAt(saved.lastIndex); runCatching { history.dropLast() } }
+        put(w.reopened()); startSet()
+    }
+    fun nameOf(l: Finished) = exercises.getValue(workout!!.chosen[l.index]).name
+
     /** Starts a set, or carries on with a paused one. */
     fun startSet() {
         val before = workout?.part ?: return
-        rest?.cancel(); coach = Coach(exercise, side); live = Live(reps = before); error = null; spokenCue = null; unseenSince = 0
+        workout = workout?.copy(last = null)
+        rest?.cancel(); coach = Coach(exercise, side); live = Live(reps = before); error = null; spokenCue = null; spokenAt = -CUE_GAP; unseenSince = 0
         phase = Phase.WAITING; thumb = Hold(Sign.THUMB_UP); palm = Hold(Sign.OPEN_PALM); holding = false; repEnds.clear()
         earlier = before; before.forEach { _ -> repEnds += Long.MIN_VALUE }
         screen = Screen.WORKING
-        say("${exercise.name}, ${if (set > item.sets) "extra set" else "set $set"}${side?.let { ", ${it.label} side" } ?: ""}. Thumbs up to ${if (before.isEmpty()) "start" else "continue"}.")
+        say("${exercise.name}, ${if (set > item.sets) "extra set" else "set $set"}${side?.let { ", ${it.label} side" } ?: ""}. ${if (set == 1 && before.isEmpty()) (if (exercise.sideView) "Turn your side to the phone. " else "Face the phone. ") else ""}Thumbs up to ${if (before.isEmpty()) "start" else "continue"}.")
     }
 
     /** Starts the short countdown, after a thumbs up or a tap. */
     fun begin() {
         if (screen != Screen.WORKING || phase != Phase.WAITING) return
-        phase = Phase.GET_READY; goAt = -1; startsIn = READY_SECONDS; holding = false
-        say("Get ready. Three, two, one.")
+        phase = Phase.GET_READY; goAt = -1; startsIn = readySeconds; holding = false
+        say("Get ready.")
     }
 
     fun onBody(t: Long, body: Body?, sign: Sign? = null) {
         if (screen != Screen.WORKING) return
         if (phase == Phase.GET_READY) {
-            if (goAt < 0) goAt = t + READY_SECONDS * 1000
-            startsIn = ((goAt - t + 999) / 1000).toInt().coerceAtLeast(0)
+            if (goAt < 0) goAt = t + readySeconds * 1000
+            val left = ((goAt - t + 999) / 1000).toInt().coerceAtLeast(0)
+            if (left != startsIn && left in 1..3) say("$left")
+            startsIn = left
             // Whatever moved before now was not part of the set.
             if (t >= goAt) { phase = Phase.COUNTING; coach = Coach(exercise, side); say("Go") }
         }
         val now = coach?.frame(t, body) ?: return
+        val before = live.reps.size
         live = if (phase == Phase.COUNTING) now.copy(reps = earlier + now.reps) else Live(now.seen, now.missing, earlier)
         workout?.let { if (live.reps.size != it.part.size) put(it.copy(part = live.reps)) }
         if (phase == Phase.WAITING) { val start = thumb.see(t, sign); holding = thumb.holding; if (start) begin() }
@@ -283,12 +308,15 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
                 finishSet(); return
             }
         }
+        // Counting aloud shows from a distance that reps are being seen. A correction is not talked over.
+        val n = live.reps.size
+        if (n > before && n == goal) say("$n. Target reached.") else if (n > before && t - spokenAt > 2000) say("$n")
         val fault = live.fault
         if (fault == null || holding) spokenCue = null
-        else if (fault != spokenCue && t - spokenAt > 2500) { say(fault.cue); spokenCue = fault; spokenAt = t }
+        else if (fault != spokenCue && t - spokenAt > CUE_GAP) { say(fault.cue); spokenCue = fault; spokenAt = t }
         if (live.seen) unseenSince = 0
         else if (unseenSince == 0L) unseenSince = t
-        else if (t - unseenSince > 5000) { say(live.missing?.let { "I can't see your $it" } ?: "I can't see you"); unseenSince = t + 10_000 }
+        else if (t - unseenSince > 5000) { say(live.missing?.let { "I can't see your $it. Move back or tilt the phone." } ?: "I can't see you"); unseenSince = t + 10_000 }
         if (live.setDone) finishSet()
     }
 
@@ -301,13 +329,18 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     fun finishSet() {
         hold()
         val was = side; val result = keepSet()
-        if (result == null) { say("No reps counted"); screen = Screen.READY; return }
-        say("Set done. ${result.reps} reps, ${result.good} good." + (if (result.fix.isEmpty()) "" else " Next time: ${result.fix}."))
+        if (result == null) { error = "No reps were counted. Check where the phone is, then try again."; say("I didn't count any reps."); screen = Screen.READY; return }
         val w = workout!!; val next = w.next
+        say("Set done. ${reps(result.reps)}." + (if (result.fix.isEmpty()) "" else " Next time: ${result.fix}.") + when {
+            was == Side.LEFT -> " Now your right side."
+            !w.finished(w.index) -> " Rest for $restSeconds seconds."
+            next != null -> " Next exercise: ${exercises.getValue(w.chosen[next]).name}."
+            else -> " Workout done."
+        })
         when {
             was == Side.LEFT -> { screen = Screen.REST; countDown(SWITCH_SECONDS) }
             !w.finished(w.index) -> { screen = Screen.REST; countDown(restSeconds) }
-            next != null -> { put(w.copy(index = next)); enter() }
+            next != null -> { val problem = error; put(w.copy(index = next)); enter(); error = problem }
             else -> screen = Screen.DONE
         }
     }
@@ -315,7 +348,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     private fun countDown(seconds: Int) {
         restLeft = seconds; restTotal = seconds; restPaused = false
         rest = viewModelScope.launch {
-            while (restLeft > 0) { if (restPaused) { delay(200); continue }; if (restLeft == 10) say("Ten seconds"); delay(1000); if (!restPaused) restLeft-- }
+            while (restLeft > 0) { if (restPaused) { delay(200); continue }; if (restLeft == 10) say("Rest ends in ten seconds"); delay(1000); if (!restPaused) restLeft-- }
             startSet()
         }
     }
@@ -330,5 +363,5 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
 
     init { restore() }
     override fun onCleared() { tts.shutdown() }
-    companion object { const val REST_SECONDS = 75; const val SWITCH_SECONDS = 20; const val READY_SECONDS = 3; const val LIFT_MS = 700L }
+    companion object { const val REST_SECONDS = 75; const val SWITCH_SECONDS = 20; const val READY_SECONDS = 8; const val CUE_GAP = 8000L; const val LIFT_MS = 700L }
 }

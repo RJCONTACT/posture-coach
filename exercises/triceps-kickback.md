@@ -13,7 +13,7 @@ elbow 100 to 150
 
 ## Watch for
 - arms: upper arm moves over 30 | Keep your upper arms still
-- back: lean moves over 18 | Keep your body still
+- back: lean moves over 18 | Don't rock your body
 - arms: short pull | Straighten your arms fully
 - arms: short return | Bring your forearms back down
 

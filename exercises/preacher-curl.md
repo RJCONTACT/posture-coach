@@ -12,9 +12,9 @@ Camera: side
 elbow 145 to 75
 
 ## Watch for
-- back: lean moves over 14 | Keep your body still
+- back: lean moves over 14 | Don't rock your body
 - arms: short pull | Curl a little higher
-- arms: short return | Lower a little further
+- arms: short return | Lower the weight a little further
 
 ## Figure
 Start pose: 0 0.5 0 10 0.18 0.66 0.52 0.1 -1 0.4 0.13 0.06 0.38

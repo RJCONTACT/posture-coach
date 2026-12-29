@@ -12,7 +12,7 @@ function body(ex, p, lean = 0, flip = false) {
 }
 function session() {
   const w = { rows: [], saved: null, said: [], clock: new Date(2026, 11, 28, 18).getTime(), t: 1000 };
-  w.reload = () => { w.s = new Session(plan, exercises, { store: { load: () => structuredClone(w.rows), save: r => { w.rows = structuredClone(r); }, loadWorkout: () => structuredClone(w.saved), saveWorkout: x => { w.saved = structuredClone(x); } }, say: x => w.said.push(x), now: () => w.clock, replace: name => { w.asked = name; return w.answer; } }); w.s.restore(); };
+  w.reload = () => { clearInterval(w.s?.timer); w.s = new Session(plan, exercises, { store: { load: () => structuredClone(w.rows), save: r => { w.rows = structuredClone(r); }, loadWorkout: () => structuredClone(w.saved), saveWorkout: x => { w.saved = structuredClone(x); } }, say: x => w.said.push(x), now: () => w.clock, replace: name => { w.asked = name; return w.answer; } }); w.s.readySeconds = 3; w.s.restore(); };
   w.reload();
   w.feed = (p, sign = null, lean = 0, flip = false) => { w.s.onBody(w.t, body(w.s.exercise, p, lean, flip), sign); w.t += 90; };
   w.sign = (x, flip) => { for (let i = 0; i < 20 && w.s.screen === "working"; i++) w.feed(0, x, 0, flip); };
@@ -104,3 +104,20 @@ test("a rest can be paused", async () => {
   const w = session(); w.s.open(3); w.start(); w.reps(1); w.sign("OPEN_PALM"); w.s.toggleRest(); w.clock += 600000; await new Promise(r => setTimeout(r, 300)); assert.deepEqual([w.s.screen, w.s.restLeft], ["rest", 75]);
   w.s.addRest(15); assert.equal(w.s.restLeft, 90); w.s.toggleRest(); w.clock += 10000; await new Promise(r => setTimeout(r, 300)); assert.equal(w.s.restLeft, 80); w.s.home();
 });
+test("a set that ended by mistake can be carried on, and is saved once", () => {
+  const w = session(); w.s.startWorkout(); const id = w.s.exercise.name; w.start(); w.reps(2); w.sign("OPEN_PALM"); assert.equal(w.rows.length, 1); w.reload(); w.s.resume();
+  assert.equal(w.s.last.part.length, 2); w.s.reopen(); assert.deepEqual([w.s.screen, w.s.set, w.s.live.reps.length, w.rows.length, w.s.results.length], ["working", 1, 2, 0, 0]);
+  w.start(); w.reps(1); w.sign("OPEN_PALM"); assert.deepEqual(w.rows.map(r => [r.exercise, r.set, r.reps]), [[id, 1, 3]]); w.s.startSet(); assert.equal(w.s.last, null); w.s.home();
+});
+test("the last set of an exercise can be carried on from the next exercise", () => {
+  const w = session(); w.s.open(3); const sets = w.s.item.sets; for (let i = 0; i < sets; i++) { w.start(); w.reps(1); w.sign("OPEN_PALM"); }
+  assert.equal(w.s.index, 4); w.s.reopen(); assert.deepEqual([w.s.index, w.s.set, w.rows.length], [3, sets, sets - 1]); w.s.home();
+});
+test("the countdown, reps and target are spoken, and corrections are not rushed", () => {
+  const w = session(); w.s.open(3); w.s.readySeconds = 8; w.s.startSet(); w.sign("THUMB_UP"); for (let i = 0; i < 60; i++) w.feed(0); assert.equal(w.s.phase, "getready"); for (let i = 0; i < 40; i++) w.feed(0);
+  assert.ok(w.said[0].includes("Turn your side to the camera. Thumbs up")); assert.deepEqual(w.said.slice(1), ["Get ready.", "3", "2", "1", "Go"]);
+  w.said.length = 0; w.reps(12); assert.equal(w.s.goal, 12); assert.ok(w.said.includes("5")); assert.ok(w.said.includes("12. Target reached."));
+  w.sign("OPEN_PALM"); assert.equal(w.said.at(-1), "Set done. 12 reps. Rest for 75 seconds."); w.said.length = 0;
+  w.s.readySeconds = 3; w.start(); w.reps(4, -40); assert.ok(w.said.filter(x => x === "Don't swing your body").length <= 2); w.s.end(); w.s.home();
+});
+test("a set with no reps says so", () => { const w = session(); w.s.open(3); w.start(); w.sign("OPEN_PALM"); assert.equal(w.s.screen, "ready"); assert.match(w.s.error, /No reps/); assert.equal(w.rows.length, 0); });
