@@ -262,7 +262,7 @@ class ScreensTest {
     @Test fun swapFromAMenu() {
         ui.mainClock.autoAdvance = false
         val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
-        ui.runOnUiThread { model.show(null) }; tick(1500)
+        ui.runOnUiThread { model.show("", model.builtIn) }; tick(1500)
         ui.onNodeWithContentDescription("Swap Lat Pulldown").performClick(); tick(); ui.onNodeWithText("Similar exercises").assertIsDisplayed(); ui.onNodeWithText("✓ Chosen now").assertIsDisplayed(); shot("21-swap")
         assertEquals(listOf("lat-pulldown", "pull-up", "straight-arm-pulldown"), model.swaps.first.take(3).map { it.id }); assertEquals("already in the routine", false, "seated-cable-row" in (model.swaps.first + model.swaps.second).map { it.id })
         tap("Back to routine"); assertEquals("nothing changed", "lat-pulldown", model.chosen[0])
