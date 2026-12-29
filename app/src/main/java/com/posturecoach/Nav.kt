@@ -4,7 +4,14 @@ import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,10 +59,13 @@ private val NAV = 66.dp
 private val INK = Color(0xFF14203A)
 private val IDLE = Color(0xFFC3CDDF)
 
-/** A page that scrolls under the floating bar. */
+/** The three pages, which scroll under the floating bar. The logo and the bar stay where they are while one page fades into the next. */
 @Composable
-internal fun Tabbed(m: CoachModel, tab: Tab, content: @Composable ColumnScope.() -> Unit) {
+internal fun Tabbed(m: CoachModel, tab: Tab, content: @Composable ColumnScope.(Tab) -> Unit) {
     val scroll = rememberScrollState(); val go = rememberCoroutineScope()
+    // The next page starts at its top. The one that fades out stays where it was scrolled to.
+    var left by remember { mutableIntStateOf(0) }
+    DisposableEffect(tab) { onDispose { left = scroll.value; scroll.dispatchRawDelta(-scroll.value.toFloat()) } }
     var small by remember { mutableStateOf(false) }
     val watch = remember { object : NestedScrollConnection {
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
@@ -69,8 +79,12 @@ internal fun Tabbed(m: CoachModel, tab: Tab, content: @Composable ColumnScope.()
         Column(
             Modifier.fillMaxSize().drawWithContent { if (!drawContext.canvas.nativeCanvas.isHardwareAccelerated) drawContent() else { page.record { drawRect(Palette.bg); this@drawWithContent.drawContent() }; drawLayer(page) } }
                 .nestedScroll(watch).verticalScroll(scroll).statusBarsPadding().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = below + NAV + 24.dp),
-            content = content,
-        )
+        ) {
+            Brand()
+            AnimatedContent(tab, transitionSpec = { (fadeIn(tween(240, 60)) togetherWith fadeOut(tween(120))) using null }, label = "page") { page ->
+                Column(Modifier.fillMaxWidth().graphicsLayer { if (page != tab) translationY = -left.toFloat() }) { content(page) }
+            }
+        }
         Bar(tab, small, page, scroll, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, bottom = below)) { to ->
             small = false
             if (to == tab) go.launch { scroll.animateScrollTo(0) } else m.go(to)
@@ -81,22 +95,28 @@ internal fun Tabbed(m: CoachModel, tab: Tab, content: @Composable ColumnScope.()
 @Composable
 private fun Bar(now: Tab, small: Boolean, page: GraphicsLayer, scroll: ScrollState, modifier: Modifier, go: (Tab) -> Unit) = BoxWithConstraints(modifier.fillMaxWidth()) {
     val part by animateFloatAsState(if (small) 1f else 0f, label = "nav")
+    val at = animateFloatAsState(now.ordinal.toFloat(), tween(320, easing = CubicBezierEasing(.3f, 0f, .1f, 1f)), label = "tab")
     val width = lerp(maxWidth, NAV, part); val shape = RoundedCornerShape(33.dp)
     Box(Modifier.size(width, NAV)) {
         Box(Modifier.matchParentSize().shadow(14.dp, shape, clip = false).clip(shape).glass(page, scroll).border(1.dp, Brush.verticalGradient(listOf(Color(0x73FFFFFF), Color(0x47FFFFFF))), shape))
         // The names go first and the house comes last, so the two are never on top of each other.
-        if (part < .6f) Row(Modifier.requiredWidth(maxOf(width, 200.dp)).height(NAV).padding(7.dp).alpha(1 - part / .6f), Arrangement.spacedBy(2.dp)) { Tab.entries.forEach { t -> Item(t, t == now, Modifier.weight(1f)) { go(t) } } }
+        if (part < .6f) Box(Modifier.requiredWidth(maxOf(width, 200.dp)).height(NAV).padding(7.dp).alpha(1 - part / .6f)) {
+            // The frost behind the selected tab glides to the next one.
+            val each = (maxOf(width, 200.dp) - 18.dp) / 3
+            Box(Modifier.offset { IntOffset(((each + 2.dp) * at.value).roundToPx(), 0) }.size(each, 52.dp).clip(RoundedCornerShape(26.dp)).frost())
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { Tab.entries.forEach { t -> Item(t, t == now, Modifier.weight(1f)) { go(t) } } }
+        }
         else Box(Modifier.matchParentSize().clip(CircleShape).selectable(now == Tab.HOME, role = Role.Tab) { go(Tab.HOME) }.semantics { contentDescription = "Home" }, Alignment.Center) { Draw(Icon.HOME, 26.dp, Color.White, Modifier.alpha((part - .6f) / .4f)) }
     }
 }
 
 @Composable
 private fun Item(tab: Tab, on: Boolean, modifier: Modifier, click: () -> Unit) = Box(modifier.height(52.dp)) {
-    val color = if (on) INK else IDLE
+    val color by animateColorAsState(if (on) INK else IDLE, tween(250), label = "ink")
     // A fixed text size keeps the three names in their places. The page itself follows the phone's text size.
     val fixed = with(LocalDensity.current) { 13.dp.toSp() }; val line = with(LocalDensity.current) { 16.dp.toSp() }
     Column(
-        Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp)).then(if (on) Modifier.frost() else Modifier).selectable(on, role = Role.Tab, onClick = click)
+        Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp)).selectable(on, role = Role.Tab, onClick = click)
             .semantics { if (tab == Tab.INSIGHTS) contentDescription = "Insights, coming soon" },
         Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
     ) {

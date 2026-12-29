@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize(), color = Palette.bg, contentColor = Palette.text) {
                     BackHandler(model.screen != Screen.HOME) { model.back() }
                     val tab = Tab.entries.firstOrNull { it.screen == model.screen }
-                    if (splash) Splash() else if (tab != null) key(tab) { Tabbed(model, tab) { when (tab) { Tab.HOME -> Home(model); Tab.HISTORY -> HistoryList(model); Tab.INSIGHTS -> Insights(model) } } }
+                    if (splash) Splash() else if (tab != null) Tabbed(model, tab) { when (it) { Tab.HOME -> Home(model); Tab.HISTORY -> HistoryList(model); Tab.INSIGHTS -> Insights(model) } }
                     else Box(Modifier.safeDrawingPadding().padding(horizontal = 16.dp)) {
                         when (model.screen) {
                             Screen.PLAN -> PlanScreen(model)
@@ -460,7 +460,7 @@ internal fun ColumnScope.HistoryList(m: CoachModel) {
     var open by remember { mutableStateOf(false) }
     var weighing by remember { mutableStateOf<List<SavedSet>?>(null) }
     val day = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL) }
-            Spacer(Modifier.height(8.dp)); Title("History")
+            Title("History")
             Column(Modifier.padding(top = 12.dp).card()) {
                 Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 20.dp, vertical = 16.dp)) {
                     Text("About your data and this trial", Modifier.weight(1f)); Text(if (open) "Hide" else "Show", color = Palette.accent)

@@ -2,7 +2,7 @@
 @font-face { font-family:Figtree; src:url(figtree.woff2) format("woff2"); font-weight:300 900; font-display:swap }
 :root { --card:#12161f; --tint:#16294d; --text:#f3f6fc; --quiet:#a6b0c3; --accent:#5b9dff; --wrong:#ff5a4f; --well:#0b0e14; --line:#262e3c; --ontint:#cfe0ff; --glow:linear-gradient(120deg,#1b6ef3,#2b45d4); color-scheme:dark }
 * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent }
-html { background:#000; color:var(--text); font:16px/1.45 Figtree,system-ui,sans-serif; font-variant-numeric:tabular-nums; -webkit-text-size-adjust:100% }
+html { background:#000; color:var(--text); font:16px/1.45 Figtree,system-ui,sans-serif; font-variant-numeric:tabular-nums; -webkit-text-size-adjust:100%; scrollbar-gutter:stable }
 body { min-height:100vh; min-height:100dvh }
 main { max-width:560px; margin:0 auto; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column;
   padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)) }
@@ -70,12 +70,14 @@ button[disabled] { opacity:.4; cursor:default }
 .top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 10px; margin:4px 0 12px } .top .back { margin:0 }
 
 /* Home, History and Insights, with the floating bar. */
+.page { flex:1; display:flex; flex-direction:column } .page.leaving { position:fixed; pointer-events:none }
 .tabbed { padding-bottom:calc(max(16px,env(safe-area-inset-bottom)) + 90px) }
 .bar { padding:4px 0 16px } .brand { display:flex; align-items:center; gap:10px; font-size:20px }
 .nav { position:fixed; z-index:5; left:max(16px,calc(50% - 264px)); bottom:max(16px,env(safe-area-inset-bottom)); width:min(528px,calc(100% - 32px)); height:66px; padding:6px; display:flex; gap:2px; border-radius:33px; border:1px solid rgba(255,255,255,.28); background:rgba(28,36,54,.96); box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 28px rgba(0,0,0,.45); transition:width .25s }
 @supports (backdrop-filter:blur(9px)) or (-webkit-backdrop-filter:blur(9px)) { .nav { background:rgba(150,180,235,.16); -webkit-backdrop-filter:blur(9px) saturate(1.7); backdrop-filter:blur(9px) saturate(1.7) } }
-.tab { position:relative; flex:1; min-width:0; height:52px; border-radius:26px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:13px; line-height:16px; letter-spacing:.1px; color:#c3cddf; transition:opacity .15s .1s }
-.tab[aria-current] { color:#14203a; font-weight:600; box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 1px 0 rgba(255,255,255,.7); background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 .5 .5 0 0 -.38'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(180deg,rgba(222,232,250,.86),rgba(196,210,236,.76)) }
+.tab { position:relative; flex:1; min-width:0; height:52px; border-radius:26px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:13px; line-height:16px; letter-spacing:.1px; color:#c3cddf; transition:opacity .15s .1s,color .25s }
+.tab .icon, .tab .name { position:relative } .tab .name::after { content:attr(data-name); display:block; height:0; overflow:hidden; visibility:hidden; font-weight:600 }
+.tab[aria-current] { color:#14203a; font-weight:600 } .tab[aria-current]::before { content:""; position:absolute; z-index:-1; top:0; left:0; width:100%; height:100%; border-radius:inherit; box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 1px 0 rgba(255,255,255,.7); background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 .5 .5 0 0 -.38'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(180deg,rgba(222,232,250,.86),rgba(196,210,236,.76)) }
 .soon { background:#33415f; box-shadow:inset 0 0 0 1px rgba(255,255,255,.26); color:#eaf0fb; font-weight:500; border-radius:99px; padding:0 8px; font-size:11px; line-height:18px; letter-spacing:.2px; white-space:nowrap } .tab .soon { position:absolute; top:-16px; left:50%; transform:translateX(-50%) } .title .soon { font-size:14px; padding:3px 12px }
 .only { position:absolute; inset:0; border-radius:33px; display:grid; place-content:center; color:#fff; opacity:0; visibility:hidden; transition:opacity .15s }
 .nav.small { width:66px } .nav.small .tab { opacity:0; visibility:hidden; transition:none } .nav.small .only { opacity:1; visibility:visible; transition-delay:.1s }
@@ -105,8 +107,8 @@ button[disabled] { opacity:.4; cursor:default }
 
 @media (min-width:900px) {
   main { max-width:640px } main.tabbed, main.compare:has(.split) { max-width:1072px } h1 { font-size:36px } .hero.going h1 { font-size:26px } .work h1 { font-size:22px } main:not(.work) { padding-top:24px }
-  .tabbed { padding-bottom:40px } .bar { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:0 0 32px } .title { gap:12px } .title h1:not(:last-child):not(:has(+ .soon)) { flex:1 } .title .ai, .title .labelled { flex:none; padding:0 18px }
-  .nav { position:static; width:auto; height:60px; border-radius:30px; gap:4px } .nav.small { width:auto } .nav .only { display:none } .tab, .nav.small .tab { opacity:1; visibility:visible; flex:none; height:46px; border-radius:23px; padding:0 20px; flex-direction:row; gap:10px; font-size:16px; line-height:20px; letter-spacing:0 } .tab .icon { width:22px; height:22px } .tab .soon { position:static; transform:none }
+  .tabbed { padding-bottom:40px } .bar { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:0 0 32px } .title { gap:12px; min-height:48px } .title h1:not(:last-child):not(:has(+ .soon)) { flex:1 } .title .ai, .title .labelled { flex:none; padding:0 18px }
+  .nav { position:relative; left:auto; bottom:auto; width:auto; height:60px; border-radius:30px; gap:4px } .nav.small { width:auto } .nav .only { display:none } .tab, .nav.small .tab { opacity:1; visibility:visible; flex:none; height:46px; border-radius:23px; padding:0 20px; flex-direction:row; gap:10px; font-size:16px; line-height:20px; letter-spacing:0 } .tab .icon { width:22px; height:22px } .tab .soon { position:static; transform:none }
   .tiles { grid-template-columns:repeat(3,minmax(0,1fr)) } .cards, .examples { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:start; margin-bottom:12px } .cards .card, .examples .card { margin:0 } .pair.two, .links { max-width:640px } .tabbed .links { margin-left:auto; margin-right:auto; width:100% }
 }
 @media (prefers-reduced-motion:reduce) { .nav, .nav * { transition:none !important } }

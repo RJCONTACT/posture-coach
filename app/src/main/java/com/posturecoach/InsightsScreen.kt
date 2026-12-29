@@ -21,7 +21,6 @@ private val examples = listOf(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ColumnScope.Insights(m: CoachModel) {
-    Spacer(Modifier.height(8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Title("Insights"); SoonTag("Coming soon", 14, 12.dp, Modifier.align(Alignment.CenterVertically)) }
     Quiet("Your progress will show here, worked out from the sets in your History.", Modifier.padding(top = 12.dp, bottom = 14.dp))
     examples.forEach { (title, about, icon) ->

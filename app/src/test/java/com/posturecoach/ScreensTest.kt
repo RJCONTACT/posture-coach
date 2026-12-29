@@ -4,6 +4,7 @@ import android.Manifest
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.activity.compose.setContent
@@ -363,6 +364,12 @@ class ScreensTest {
         // Scrolling down leaves only the house. Scrolling up brings the names back.
         ui.onRoot().performTouchInput { swipeUp(centerY, centerY - 600f) }; tick(1500); ui.onNodeWithContentDescription("Home").assertIsDisplayed(); ui.onNodeWithText("Insights").assertDoesNotExist(); shot("37-scrolled"); glass("37-glass")
         ui.onRoot().performTouchInput { swipeDown(centerY, centerY + 200f) }; tick(1500); ui.onNodeWithText("Insights").assertIsDisplayed(); shot("38-scrolled-up"); glass("38-glass")
+        // The logo, the bar and the titles stay in the same place on all three pages, also half way through a change.
+        fun place() = listOf("OneMore", "Home").map { ui.onAllNodesWithText(it, useUnmergedTree = true)[0].getUnclippedBoundsInRoot() }
+        ui.onNodeWithText("Home").performClick(); tick(1000); val still = place(); val top = ui.onNodeWithText("Your routines").getUnclippedBoundsInRoot().top
+        ui.onRoot().performTouchInput { swipeUp(centerY, centerY - 400f) }; tick(1000); ui.onRoot().performTouchInput { swipeDown(centerY, centerY + 60f) }; tick(1000); ui.runOnUiThread { model.go(Tab.HISTORY) }; tick(100); assertEquals(still, place()); shot("39-changing"); glass("39-changing-glass"); tick(1000)
+        assertEquals(still, place()); assertEquals(top, ui.onAllNodesWithText("History")[0].getUnclippedBoundsInRoot().top)
+        ui.runOnUiThread { model.go(Tab.INSIGHTS) }; tick(1000); assertEquals(still, place()); assertEquals(top, ui.onAllNodesWithText("Insights")[0].getUnclippedBoundsInRoot().top); shot("39-insights")
         ui.onRoot().performTouchInput { swipeUp(centerY, centerY - 600f) }; tick(1500); ui.onNodeWithContentDescription("Home").performClick(); tick(1500); ui.onNodeWithText("Your routines").assertIsDisplayed()
         // There is no bar inside a routine.
         tap("Upper Body Pull"); ui.onNodeWithText("History").assertDoesNotExist(); ui.runOnUiThread { model.home(); model.clearHistory() }
