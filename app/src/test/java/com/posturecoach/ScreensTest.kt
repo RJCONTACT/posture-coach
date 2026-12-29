@@ -286,6 +286,37 @@ class ScreensTest {
         for (id in model.exercises.keys) assertEquals(id, true, Routines.swaps(listOf(id), model.exercises, emptyList()).first.size > 1)
     }
 
+    @Test fun changeRoutinesWithAnAssistant() {
+        ui.mainClock.autoAdvance = false
+        val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
+        val clipboard = ui.activity.getSystemService(android.content.ClipboardManager::class.java)
+        // Scrolling needs the clock to run. Nothing on these pages moves by itself, so it comes to rest.
+        fun scroll(node: androidx.compose.ui.test.SemanticsNodeInteraction) = node.also { ui.mainClock.autoAdvance = true; it.performScrollTo(); ui.waitForIdle(); ui.mainClock.autoAdvance = false }
+        fun push(label: String) { scroll(ui.onNodeWithContentDescription(label)).performClick(); tick() }
+        ui.runOnUiThread { model.edit(Routine(name = "Leg day", items = listOf(Pick("barbell-back-squat", 3, 10), Pick("leg-extension", 3, 12)))); model.keepRoutine(); model.home() }; tick(1500)
+        scroll(ui.onNodeWithText("Change with AI")).performClick(); tick(); ui.onNodeWithText("Copy my routines").performClick(); tick()
+        val copied = clipboard.primaryClip!!.getItemAt(0).text.toString()
+        assertEquals(true, "# Leg day\n1. Barbell Back Squat: 3 x 10\n" in copied && "# Upper Body Pull" in copied); ui.onNodeWithText("Copied. Now paste it into Gemini or Claude.").assertIsDisplayed(); shot("24-ai-copy")
+        fun paste(text: String) { ui.runOnUiThread { clipboard.setPrimaryClip(android.content.ClipData.newPlainText("", text)) }; scroll(ui.onNodeWithText("Paste")).performClick(); tick(); tap("Check changes") }
+        paste(copied); assertEquals("This is the same as what you have, so there is nothing to change.", model.answerError)
+        paste("Hello"); assertEquals(CoachModel.NO_ROUTINE, model.answerError); scroll(ui.onNodeWithText(CoachModel.NO_ROUTINE)); shot("25-ai-nothing")
+        paste("Here you go:\n\n# Leg day\n1. Barbell Back Squat: 4 x 10, 40 kg\n2. Walking Lunge: 3 x 12\n3. Moon Walk: 3 x 12\n\nEnjoy!")
+        ui.onNodeWithText("Check changes").assertIsDisplayed(); ui.onNodeWithText("Sort out 2 lines above to save.").assertIsDisplayed(); shot("26-ai-problems")
+        push("Use Forward Lunge for Walking Lunge: 3 x 12"); push("Leave out Moon Walk: 3 x 12"); shot("27-ai-changes")
+        val before = model.routines.toList(); assertEquals("nothing saved yet", 3, before.single().items[0].sets); tap("Save changes"); ui.onNodeWithText("Changes saved").assertIsDisplayed(); shot("28-ai-saved")
+        val again = CoachModel(model.getApplication())
+        assertEquals("kept after a restart", listOf(Pick("barbell-back-squat", 4, 10), Pick("forward-lunge", 3, 12)), again.routines.single().items); assertEquals(before.single().id, again.routines.single().id); assertEquals(40.0, again.weightOf(again.exercises.getValue("barbell-back-squat"))!!, 0.0)
+        push("Undo these changes"); assertEquals(before, CoachModel(model.getApplication()).routines.toList()); assertEquals(null, model.weightOf(model.exercises.getValue("barbell-back-squat")))
+        // From a routine's own page only that one is copied. One that comes with the app becomes a copy.
+        ui.runOnUiThread { model.home(); model.show("", model.builtIn) }; tick(); scroll(ui.onNodeWithText("Change with AI")).performClick(); tick(); tap("Copy Upper Body Pull")
+        assertEquals(false, "# Leg day" in clipboard.primaryClip!!.getItemAt(0).text); paste("# Upper Body Pull\n1. Lat Pulldown: 5 x 10-12"); tap("Save changes")
+        assertEquals(listOf("Leg day", "My Upper Body Pull"), model.routines.map { it.name }); assertEquals(4, model.builtIn.items[0].sets); tap("Done"); assertEquals(Screen.HOME, model.screen)
+        // The open routine and a workout in progress follow the change, and going back takes one step at a time.
+        ui.runOnUiThread { model.show(model.routines[0]); model.startWorkout(); model.back(); model.assist(); model.answerWith("# Leg day\n1. Leg Extension: 5 x 8"); model.checkAnswer(); model.back(); assertEquals(null, model.check); model.checkAnswer(); model.keepAnswer() }
+        assertEquals(5, model.plan.items.single().sets)
+        ui.runOnUiThread { model.back(); assertEquals(Screen.HOME, model.screen); model.routines.toList().forEach { model.show(it); model.edit(it); model.deleteRoutine() }; model.clearHistory() }
+    }
+
     /** Draws every exercise the way the lists do, so a broken figure is easy to spot. */
     @Test fun everyFigure() {
         val all = Routines.find(ViewModelProvider(ui.activity)[CoachModel::class.java].exercises.values, "", "")

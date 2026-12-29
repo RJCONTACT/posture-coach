@@ -2,6 +2,7 @@ import { WebExercise, WebMotion, WebPlan, parseWeight, setsInWords, stepWeight, 
 import { Camera, load } from "./camera.js";
 import { drawFigure } from "./figure.js";
 import { Session } from "./session.js";
+import { Assist, EXAMPLE } from "./assist.js";
 import { MOST, NAMES, asPlan, move, problem, read } from "./routines.js";
 import { CATEGORIES, GROUPS, Teach, WANTED, bodyPart, checks, cleanName, without } from "./teach.js";
 
@@ -18,6 +19,7 @@ const desk = matchMedia("(hover: hover) and (pointer: fine)").matches;   // a co
 let teach = null, draft = { name: "", side: true, sets: 3, reps: 10 }, lesson = null, off = new Set(), formError = "";
 let find = { q: "", group: "" };
 let android = {}, builtIns = {}, routines = { rows: [], active: "" }, routine = null, unedited = "", newFrom = "home";   // routine is the one being edited, unedited is how it was
+let assist = null;   // the routines being changed with an assistant
 let weighing = "";   // the day and exercise whose weights are being changed in History
 let s, camera, motions = {}, drawn = "", showCamera = false, loaded = false, lock = null, started = performance.now();
 const motion = ex => motions[ex.id] ||= new WebMotion(ex);
@@ -83,11 +85,14 @@ const historyCard = (d, n, rows) => { const key = `${d}|${n}`, word = rows.some(
     <p class="danger" role="alert" id="form-error"></p><div class="pair">${button("unweigh", "Cancel", "pill")}${button("keepweights", "Save", "pill")}</div></form>`;
   return `<div class="card"><h2>${esc(n)}</h2>${rows.map(r => `<p>${esc(setName(r))}: ${part(r.reps)}${atWeight(r.weight)}, ${r.good} with good form</p>${r.fix ? `<p class="quiet">Work on: ${esc(r.fix)}</p>` : ""}`).join("")}${button("weigh", word, "pill", `style="margin-top:12px" data-key="${esc(key)}" aria-label="${esc(`${word}, ${n}, ${d}`)}"`)}</div>`; };
 
+const changeList = () => assist.check.changes.map(c => `<div class="card"><h2>${esc(c.title)}</h2>${c.lines.map(l => `<p>${esc(l)}</p>`).join("")}</div>`).join("");
+
 const screens = {
   home: () => `<header class="row" style="gap:10px"><img class="logo" src="icon.svg" alt=""><b class="grow">OneMore</b>${button("history", "History", "pill")}</header>
     ${s.begun ? current() : ""}<h1 style="margin:10px 0 14px">Your routines</h1>
     ${[...Object.entries(builtIns).map(([id, plan]) => ({ id, plan })), ...routines.rows.map(r => ({ id: r.id, plan: asPlan(r, s.exercises) }))].map(routineRow).join("")}
     ${button("routine", "+ New routine", "pill wide")}
+    ${button("assist", "Change with AI", "pill wide")}
     <h2 class="day">My exercises</h2>${s.own.map(o => itemRow(o.item, o.id, `data-act="own" data-id="${esc(o.id)}"`)).join("")}
     ${button("library", `Browse all ${library().length} exercises`, "pill wide")}
     ${button("new", "Teach a new exercise", "pill wide")}
@@ -96,7 +101,7 @@ const screens = {
   plan: () => `${back("home", "All routines")}
     <div class="hero row"><div class="grow"><p>${going(s.key) ? `${s.doneCount} of ${s.workout.items.length} exercises done` : "Your routine"}</p><h1>${esc(s.plan.name)}</h1></div>${s.chosen.length ? figure(s.chosen[0], 'data-tint aria-hidden="true"') : ""}</div>
     ${s.plan.items.length ? s.plan.items.map((it, i) => itemRow(it, s.chosen[i], `data-act="open" data-i="${i}"`, i)).join("") : `<p class="quiet day">The exercises in this routine were deleted. Edit it to add others.</p>`}
-    ${activeRoutine() ? button("edit", "Edit this routine", "pill wide") : ""}
+    ${activeRoutine() ? button("edit", "Edit this routine", "pill wide") : ""}${s.plan.items.length ? button("assist", "Change with AI", "pill wide") : ""}
     ${s.plan.items.length ? `<div class="bottom">${going(s.key) ? button("resume", "Continue workout", "big") + button("end", "End workout", "link center wide") : button("workout", "Start workout", "big")}</div>` : ""}`,
   swap: () => { const now = s.exercises[s.chosen[s.swapping]], planned = s.plan.items[s.swapping].options[0], { similar, others } = s.swaps(partOf), body = partOf(s.exercises[planned]);
     const list = (title, rows) => rows.length ? `<h2 class="day">${title}</h2>${rows.map(e => exerciseRow(e, "swap", e === now ? "✓ Chosen now" : e.id === planned ? "In your routine" : "")).join("")}` : "";
@@ -110,6 +115,24 @@ const screens = {
     <p class="danger" role="alert" id="form-error">${esc(formError)}</p>
     ${routine.id ? button("unroutine", "Delete routine", "link danger center") : ""}
     <div class="bottom">${button("keeproutine", "Save routine", "big")}</div>`,
+  assist: () => `${back("back", assist.only ? "Back to routine" : "All routines")}<h1>Change with AI</h1>
+    <p class="quiet" style="margin:6px 0 14px">Ask an assistant such as Gemini or Claude to change ${esc(assist.only ?? "your routines")} or make a new one.</p>
+    <div class="card"><h2>1. Copy</h2><p class="quiet">Paste this into the assistant and add what you want, such as "4 sets of everything". It holds ${assist.only ? "this routine" : "your routines"} and weights, not your history. What you paste there goes to that company.</p>
+    ${button("copyout", assist.only ? `Copy ${assist.only}` : "Copy my routines", "pill wide", 'style="margin:12px 0 0"')}<p id="copied" role="status" style="color:var(--accent)"></p></div>
+    <form class="card" id="answer" novalidate><h2><label for="answer-text">2. Paste the answer</label></h2><p class="quiet" id="answer-help">The whole reply is fine. You see every change before it is saved.</p>
+    <textarea id="answer-text" rows="7" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="answer-help" placeholder="${esc(EXAMPLE)}">${esc(assist.text)}</textarea>
+    <div class="pair">${button("pastein", "Paste", "pill")}${button("clearanswer", "Clear", "pill")}</div>
+    <p class="danger lines" role="alert" id="form-error">${esc(assist.error)}</p></form>
+    <div class="bottom">${button("checkanswer", "Check changes", "big", assist.text.trim() ? "" : "hidden")}</div>`,
+  changes: () => { const c = assist.check, left = c.problems.length; return `${back("back", "Back to the text")}<h1>Check changes</h1><p class="quiet" style="margin:6px 0 14px">Nothing is saved yet.</p>
+    ${c.problems.map((p, i) => `<div class="card"><h2>${esc(p.text)}</h2><p class="danger">${esc(p.why)}</p>${p.options.length ? `<p class="quiet" style="margin-top:10px">Use one of these instead?</p>` : ""}
+      ${p.options.map(id => button("settle", s.exercises[id].name, "pill wide", `data-i="${i}" data-id="${esc(id)}" aria-label="Use ${esc(s.exercises[id].name)} for ${esc(p.text)}"`)).join("")}
+      ${p.canSkip ? button("settle", "Leave it out", "pill wide", `data-i="${i}" data-id="" aria-label="Leave out ${esc(p.text)}"`) : `<p class="quiet" style="margin-top:10px">Go back to the text to change it.</p>`}</div>`).join("")}
+    ${changeList()}${c.notes.map(n => `<p class="quiet" style="margin:0 4px 8px">${esc(n)}</p>`).join("")}
+    <p class="danger" role="alert" id="form-error"></p>
+    <div class="bottom">${c.ready ? button("keepanswer", "Save changes", "big") : `<p class="quiet" role="status" style="text-align:center">${left ? `Sort out ${left} ${left === 1 ? "line" : "lines"} above to save.` : "There is nothing left to save."}</p>`}${button("home", "Cancel", "link center wide")}</div>`; },
+  changed: () => `<h1 style="margin:24px 0 14px">Changes saved</h1>${changeList()}<p class="danger" role="alert" id="form-error"></p>${button("undoanswer", "Undo", "pill wide", 'aria-label="Undo these changes"')}
+    <div class="bottom">${button("home", "Done", "big")}</div>`,
   choosing: () => `${back("back", "Back to routine")}<h1>Choose exercises</h1>${finder()}
     ${library().map(e => exerciseRow(e, "toggle")).join("")}
     <div class="bottom">${button("chosen", "", "big", 'id="chosen"')}</div>`,
@@ -266,12 +289,40 @@ function saveRoutine() {
   } catch { formError = "This routine could not be saved. Your browser may be in private mode."; }
   set($("#form-error"), formError); $("#form-error").scrollIntoView({ block: "center" });
 }
+/** Opens the page for changing routines with an assistant, for the routine on screen or for all of them. */
+function openAssist() { assist = new Assist(builtIns, routines.rows, s.exercises, e => s.weightOf(e), s.screen === "plan" ? routines.active : null); s.go("assist"); }
+function answerWith(text) { $("#answer-text").value = assist.text = text; set($("#form-error"), assist.error = ""); $('[data-act="checkanswer"]').hidden = !text.trim(); }
+async function copyOut() {
+  const text = assist.question(); let ok = true;
+  try { await navigator.clipboard.writeText(text); } catch {
+    // Older browsers only copy what is selected on the page.
+    const box = document.createElement("textarea"); box.value = text; box.readOnly = true; box.style.cssText = "position:fixed;top:0;opacity:0"; document.body.append(box); box.select(); ok = document.execCommand("copy"); box.remove();
+  }
+  set($("#copied"), ok ? "Copied. Now paste it into Gemini or Claude." : "This browser did not allow copying.");
+}
+async function pasteIn() {
+  let text = null; try { text = await navigator.clipboard.readText(); } catch { /* not allowed, so the person pastes by hand */ }
+  if (s.screen !== "assist") return;
+  if (text?.trim()) return answerWith(text);
+  $("#answer-text").focus(); set($("#form-error"), text == null ? "This browser did not allow it. Press and hold in the box, then choose Paste." : "There is no text to paste yet.");
+}
+function checkAnswer() { if (assist.read($("#answer-text").value)) s.go("changes"); else { set($("#form-error"), assist.error); $("#form-error").scrollIntoView({ block: "center" }); } }
+function keepAnswer() {
+  const before = { routines, weights: s.weights }, stamp = Date.now(), next = assist.result(routines.rows, s.weights, i => `routine-${stamp}-${i}`);
+  try { saveRoutines({ ...routines, rows: next.rows }); } catch { return set($("#form-error"), "This could not be saved. Your browser may be in private mode."); }
+  s.putWeights(next.weights); assist.undo = before; s.go("changed");
+}
+/** Puts the routines and weights back to how they were before the answer was saved. */
+function undoAnswer() {
+  try { saveRoutines(assist.undo.routines); } catch { return set($("#form-error"), "This could not be undone. Your browser may be in private mode."); }
+  s.putWeights(assist.undo.weights); assist.undo = null; s.go("assist");
+}
 const filming = () => s.screen === "working" || s.screen === "teach";
 const stills = () => app.querySelectorAll("canvas[data-ex]:not([data-play])").forEach(c => { const ex = s.exercises[c.dataset.ex]; drawFigure(c, motion(ex), ex.works, { p: .6, tint: "tint" in c.dataset ? [255, 255, 255] : null }); });
 
 function render() {
   // Rebuild the page only when the screen itself changes; otherwise just refresh the numbers.
-  const w = s.workout, key = [s.screen, w && [w.index, w.spots.map(x => x.set + (x.side || "")), w.part.length && s.screen !== "working", w.from, w.ids],  s.screen === "plan" ? s.chosen : "", s.own.length, routines.active, s.screen === "routine" ? routine.items.map(i => i.id).join("|") : "", s.screen === "history" ? s.saved.length + weighing : ""].join();
+  const w = s.workout, key = [s.screen, w && [w.index, w.spots.map(x => x.set + (x.side || "")), w.part.length && s.screen !== "working", w.from, w.ids],  s.screen === "plan" ? s.chosen : "", s.own.length, routines.active, s.screen === "routine" ? routine.items.map(i => i.id).join("|") : "", s.screen === "history" ? s.saved.length + weighing : "", s.screen === "changes" ? Object.entries(assist.choices) : ""].join();
   if (key !== drawn) {
     const moved = drawn.split(",")[0] !== s.screen; drawn = key;
     if (!filming()) camera.stop();
@@ -285,7 +336,7 @@ function render() {
   update();
 }
 /** How far each screen is from home, so the browser's and the phone's back button move inside the app instead of leaving it. */
-const depth = { home: 0, plan: 1, library: 1, history: 1, routine: 1, new: 1, choosing: 2, teach: 2, learnt: 2, ready: 2, swap: 3, working: 3, paused: 3, rest: 3, done: 3 };
+const depth = { home: 0, plan: 1, library: 1, history: 1, routine: 1, new: 1, assist: 2, changes: 3, changed: 3, choosing: 2, teach: 2, learnt: 2, ready: 2, swap: 3, working: 3, paused: 3, rest: 3, done: 3 };
 let at = 0;
 function track() {
   const want = depth[s.screen];
@@ -297,6 +348,8 @@ function goBack() {
   if (s.screen === "working") return s.pause();
   if (["ready", "paused", "rest"].includes(s.screen)) { const { from, key } = s.workout; if (from === "routine") { choose(key); return s.leave("plan"); } return s.leave(from === "library" ? "library" : "home"); }
   if (s.screen === "swap") return s.go(s.swapFrom);
+  if (s.screen === "changes") return s.go("assist");
+  if (s.screen === "assist" && assist.only) return s.go("plan");
   if (s.screen === "choosing") return s.go("routine");
   if (s.screen === "routine") { readRoutine(); if (JSON.stringify(routine) !== unedited && !confirm("Leave without saving? Your changes to this routine will be lost.")) return; return s.go(routine.id ? "plan" : "home"); }
   if (s.screen === "teach" || s.screen === "learnt") { formError = ""; return s.go("new"); }
@@ -328,6 +381,8 @@ const actions = {
   choosing: () => { readRoutine(); formError = ""; find = { q: "", group: "" }; s.go("choosing"); countChosen(); }, chosen: () => s.go("routine"),
   toggle: b => { const id = b.dataset.id, i = routine.items.findIndex(x => x.id === id); if (i >= 0) routine.items.splice(i, 1); else if (routine.items.length < MOST) routine.items.push({ id, sets: 3, reps: 10 }); b.setAttribute("aria-pressed", routine.items.some(x => x.id === id)); countChosen(); },
   keeproutine: saveRoutine,
+  assist: openAssist, copyout: copyOut, pastein: pasteIn, clearanswer: () => { answerWith(""); $("#answer-text").focus(); }, checkanswer: checkAnswer, keepanswer: keepAnswer, undoanswer: undoAnswer,
+  settle: b => { assist.settle(assist.check.problems[+b.dataset.i].key, b.dataset.id); render(); ($('[data-act="settle"]') ?? $('[data-act="keepanswer"]'))?.focus(); },
   unroutine: () => { if (!confirm(`Delete ${routine.name}? Its history stays. This can't be undone.`)) return; try { saveRoutines({ active: "", rows: routines.rows.filter(r => r.id !== routine.id) }); s.home(); } catch { set($("#form-error"), "This could not be deleted. Your browser may be in private mode."); } },
   lighter: () => nudge(-1), heavier: () => nudge(1),
   weigh: b => { weighing = b.dataset.key; render(); $("#weigh input").focus(); }, unweigh: () => closeWeigh(), keepweights: keepWeights,
@@ -368,11 +423,11 @@ try {
   s.restSeconds = Math.min(600, Math.max(15, Number(localStorage.getItem(REST_KEY)) || s.restSeconds));
   s.readySeconds = Math.min(20, Math.max(3, Number(localStorage.getItem(READY_KEY)) || s.readySeconds));
   loadOwn(); routines = read(localStorage.getItem(ROUTINES_KEY), Object.keys(builtIns)); s.restore(); followRoutine(); useActive(); history.replaceState(null, ""); render(); requestAnimationFrame(animate);
-  app.addEventListener("input", e => { if (e.target.id === "find") { find.q = e.target.value; filter(); } else if (e.target.id === "weight") { if (!badWeight(e.target.value)) { s.weight = parseWeight(e.target.value) ?? null; lighterOff(); } } else if (e.target.closest("#new, #routine, #weigh")) set($("#form-error"), formError = ""); });
+  app.addEventListener("input", e => { if (e.target.id === "find") { find.q = e.target.value; filter(); } else if (e.target.id === "weight") { if (!badWeight(e.target.value)) { s.weight = parseWeight(e.target.value) ?? null; lighterOff(); } } else if (e.target.id === "answer-text") answerWith(e.target.value); else if (e.target.closest("#new, #routine, #weigh")) set($("#form-error"), formError = ""); });
   // Something that isn't a weight goes back to the last one that was.
   app.addEventListener("change", e => { if (e.target.id === "weight") e.target.value = weightNumber(s.weight); });
   app.addEventListener("keydown", e => { if (e.target.id === "weight" && e.key === "Enter") e.target.blur(); });
-  app.addEventListener("submit", e => { e.preventDefault(); if (e.target.id === "weigh") keepWeights(); else if (e.target.id === "routine") saveRoutine(); else startTeaching(); });
+  app.addEventListener("submit", e => { e.preventDefault(); if (e.target.id === "answer") checkAnswer(); else if (e.target.id === "weigh") keepWeights(); else if (e.target.id === "routine") saveRoutine(); else startTeaching(); });
 } catch (e) { console.error(e); app.textContent = "OneMore couldn't load. Check your connection and reload the page."; }
 // The logo stays just long enough to be seen.
 const splash = document.getElementById("splash");

@@ -25,7 +25,7 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.util.UUID
 
-enum class Screen { HOME, PLAN, SWAP, LIBRARY, EDIT, CHOOSE, READY, WORKING, PAUSED, REST, DONE, HISTORY }
+enum class Screen { HOME, PLAN, SWAP, LIBRARY, EDIT, CHOOSE, READY, WORKING, PAUSED, REST, DONE, HISTORY, ASSIST }
 /** A set waits for a thumbs up, gives time to take hold of the weight, then counts. */
 enum class Phase { WAITING, GET_READY, COUNTING }
 
@@ -270,12 +270,56 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     }
     fun deleteRoutine() { if (store(routines.filter { it.id != draft.id })) { followRoutine(); key = ""; use(builtIn); screen = Screen.HOME } }
 
+    /** The answer from an assistant such as Gemini, as pasted. */
+    var answer by mutableStateOf(""); private set
+    /** What the answer would change, while that is on screen. Nothing is kept until it is saved. */
+    var check by mutableStateOf<Check?>(null); private set
+    var answerError by mutableStateOf<String?>(null); private set
+    /** True just after saving, while it can still be undone. */
+    var answered by mutableStateOf(false); private set
+    /** The routine the page was opened from, or null for all of them. */
+    var asking by mutableStateOf<Known?>(null); private set
+    private var choices = emptyMap<String, String>()
+    private var undo: Pair<List<Routine>, Map<String, Double>>? = null
+    private val names get() = exercises.mapValues { it.value.name }
+    private val lifted get() = exercises.values.mapNotNull { e -> weightOf(e)?.let { e.id to it } }.toMap()
+    private val known get() = builtIns.map { (id, p) -> Known(id, p.name, p.items.map { Entry(it.options.first(), it.sets, it.reps) }, true) } +
+        routines.map { r -> Known(r.id, r.name, r.items.map { Entry(it.exercise, it.sets, "${it.reps}") }) }
+    /** Opens the page for changing routines with an assistant, for the routine on screen or for all of them. */
+    fun assist() {
+        asking = if (screen == Screen.PLAN) known.firstOrNull { it.id == key } else null
+        answer = ""; check = null; answerError = null; answered = false; screen = Screen.ASSIST
+    }
+    /** The text to give to the assistant. */
+    fun question() = Answer.copy(asking?.let(::listOf) ?: known, names, lifted)
+    fun answerWith(text: String) { answer = text.take(Answer.LONGEST + 1); answerError = null }
+    fun checkAnswer() { choices = emptyMap(); look(); val c = check ?: return
+        if (c.problems.isEmpty() && c.changes.isEmpty()) { check = null; answerError = if (c.found) "This is the same as what you have, so there is nothing to change." else NO_ROUTINE }
+    }
+    private fun look() { answerError = null; check = Answer.check(answer, known, names, lifted, choices) }
+    /** Settles a problem with an exercise id, or leaves the line out with [Answer.SKIP]. */
+    fun settle(p: Problem, choice: String) { choices = choices + (p.key to choice); look() }
+    fun keepAnswer() {
+        val c = check?.takeIf { it.ready } ?: return; val old = routines.toList() to weights
+        val new = c.keeps.map { k -> Routine(k.id.ifEmpty { UUID.randomUUID().toString() }, k.name, k.rows.map { Pick(it.exercise, it.sets, it.reps.toInt()) }) }
+        if (!store(old.first.map { r -> new.firstOrNull { it.id == r.id } ?: r } + new.filter { n -> old.first.none { it.id == n.id } })) { answerError = "This could not be saved. Check your phone's free storage."; return }
+        putWeights(weights + c.weights); undo = old; answered = true; refresh()
+    }
+    /** Puts the routines and weights back to how they were before the answer was saved. */
+    fun undoAnswer() {
+        val (rows, kg) = undo ?: return
+        if (!store(rows)) { answerError = "This could not be undone. Check your phone's free storage."; return }
+        putWeights(kg); undo = null; answered = false; check = null; answerError = null; refresh()
+    }
+    private fun refresh() { followRoutine(); active?.let { show(it) }; screen = Screen.ASSIST }
+
     /** One screen back. Nothing in a workout is lost: a set is paused first, and leaving keeps the place. */
     fun back() = when (screen) {
         Screen.WORKING -> pause()
         Screen.READY, Screen.PAUSED, Screen.REST -> leaveFor(if (alone) Screen.LIBRARY else Screen.PLAN)
         Screen.SWAP -> screen = swapFrom
         Screen.CHOOSE -> { draftError = null; screen = Screen.EDIT }
+        Screen.ASSIST -> if (answered) home() else if (check != null) { check = null; answerError = null } else if (asking != null) screen = Screen.PLAN else home()
         Screen.EDIT -> if (draft == before) leave() else leaving = true
         else -> home()
     }
@@ -419,5 +463,6 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
 
     init { restore() }
     override fun onCleared() { tts.shutdown() }
-    companion object { private const val FIRST_PLAN = "upper-body-pull"; const val REST_SECONDS = 75; const val SWITCH_SECONDS = 20; const val READY_SECONDS = 8; const val CUE_GAP = 8000L; const val NOTICE_GAP = 5000L; const val LIFT_MS = 700L }
+    companion object { private const val FIRST_PLAN = "upper-body-pull"; const val REST_SECONDS = 75; const val SWITCH_SECONDS = 20; const val READY_SECONDS = 8; const val CUE_GAP = 8000L; const val NOTICE_GAP = 5000L; const val LIFT_MS = 700L
+        const val NO_ROUTINE = "No routine was found in this text. It should look like this:\n\n# Leg day\n1. Barbell Back Squat: 4 x 10, 40 kg\n2. Forward Lunge: 3 x 12" }
 }

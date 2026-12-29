@@ -37,6 +37,32 @@ fun weightLabel(kg: Double?): String = Weight.label(kg)
 fun stepWeight(kg: Double?, by: Double): Double? = Weight.step(kg, by)
 fun setsInWords(reps: Array<Int>, sides: Array<String>, kg: Array<Double?>): String = Weight.summary(reps.toList(), sides.toList(), kg.toList())
 
+/** One of the routines the app has, for [askAssistant] and [readAnswer]. The lists go together. */
+class WebKnown(id: String, name: String, exercises: Array<String>, sets: Array<Int>, reps: Array<String>, builtIn: Boolean) {
+    internal val known = Known(id, name, exercises.indices.map { Entry(exercises[it], sets[it], reps[it]) }, builtIn)
+}
+private fun pairs(p: Array<Array<String>>) = p.associate { it[0] to it[1] }
+private fun kilos(p: Array<Array<String>>) = pairs(p).mapValues { it.value.toDouble() }
+/** The text to give to an assistant. [names] and [weights] are pairs of an exercise id and its name or kilograms. */
+fun askAssistant(routines: Array<WebKnown>, names: Array<Array<String>>, weights: Array<Array<String>>): String = Answer.copy(routines.map { it.known }, pairs(names), kilos(weights))
+/** What an assistant's answer would change. [choices] are pairs of a problem's key and an exercise id, or empty to leave it out. */
+fun readAnswer(text: String, routines: Array<WebKnown>, names: Array<Array<String>>, weights: Array<Array<String>>, choices: Array<Array<String>>): WebCheck =
+    WebCheck(Answer.check(text, routines.map { it.known }, pairs(names), kilos(weights), pairs(choices)))
+class WebCheck internal constructor(c: Check) {
+    val found = c.found
+    val ready = c.ready
+    val keeps = c.keeps.map { WebKeep(it.id, it.name, it.rows.map { r -> WebKeepItem(r.exercise, r.sets, r.reps.toInt()) }.toTypedArray()) }.toTypedArray()
+    val weights = c.weights.map { WebLift(it.key, it.value) }.toTypedArray()
+    val changes = c.changes.map { WebChange(it.title, it.lines.toTypedArray()) }.toTypedArray()
+    val problems = c.problems.map { WebProblem(it.key, it.text, it.why, it.options.toTypedArray(), it.canSkip) }.toTypedArray()
+    val notes = c.notes.toTypedArray()
+}
+class WebKeep(val id: String, val name: String, val items: Array<WebKeepItem>)
+class WebKeepItem(val id: String, val sets: Int, val reps: Int)
+class WebLift(val id: String, val kg: Double)
+class WebChange(val title: String, val lines: Array<String>)
+class WebProblem(val key: String, val text: String, val why: String, val options: Array<String>, val canSkip: Boolean)
+
 class WebRep(val good: Boolean, val cues: Array<String>)
 class WebLive(val seen: Boolean, val missing: String?, val reps: Array<WebRep>, val part: String?, val cue: String?, val setDone: Boolean, val facing: Boolean)
 

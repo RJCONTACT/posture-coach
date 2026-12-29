@@ -53,6 +53,7 @@ internal fun Home(m: CoachModel) = Column(Modifier.fillMaxSize().verticalScroll(
     m.builtIns.forEach { (id, p) -> RoutineRow(m, p, id) { m.show(id, p) } }
     m.routines.forEach { r -> key(r.id) { RoutineRow(m, m.planOf(r), r.id) { m.show(r) } } }
     Pill("+ New routine", Modifier.fillMaxWidth().height(52.dp)) { m.edit(Routine()) }
+    Pill("Change with AI", Modifier.padding(top = 10.dp).fillMaxWidth().height(52.dp)) { m.assist() }
     Text("Exercises", Modifier.padding(top = 28.dp, bottom = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
     Pill("Browse all ${m.exercises.size} exercises", Modifier.fillMaxWidth().height(52.dp)) { m.browse() }
     Text(
@@ -114,6 +115,7 @@ internal fun PlanScreen(m: CoachModel) = Column(Modifier.fillMaxSize()) {
             }
         }
         m.active?.let { r -> Pill("Edit this routine", Modifier.fillMaxWidth().height(52.dp)) { m.edit(r) } }
+        if (m.plan.items.isNotEmpty()) Pill("Change with AI", Modifier.padding(top = if (m.active == null) 0.dp else 10.dp).fillMaxWidth().height(52.dp)) { m.assist() }
     }
     if (m.plan.items.isNotEmpty()) {
         Spacer(Modifier.height(12.dp))

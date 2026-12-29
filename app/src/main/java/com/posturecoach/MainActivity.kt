@@ -129,6 +129,7 @@ class MainActivity : ComponentActivity() {
                             Screen.REST -> Rest(model)
                             Screen.DONE -> Done(model)
                             Screen.HISTORY -> HistoryList(model)
+                            Screen.ASSIST -> Assist(model)
                         }
                     }
                     if (model.replacing != null) Ask("End your current workout?", "${model.workout?.plan?.name} isn't finished. The sets you did stay in History.", "End it and start", "Keep it", { model.replace(false) }) { model.replace(true) }

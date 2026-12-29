@@ -28,6 +28,7 @@ Another body tracker works too if you put its joints in the same order. Only sho
 - `Exercise.kt`: reads exercise and plan files
 - `Coach.kt`: rep counting and posture checks
 - `Gesture.kt`: where to look for a hand sign, and whether it was held long enough (optional)
+- `Answer.kt`: routines as text for an AI assistant to change, and its answer checked (optional)
 - `Motion.kt`: 3D poses for the animated figure (optional)
 
 The posture limits are drafts, tested with simulated movement only.
