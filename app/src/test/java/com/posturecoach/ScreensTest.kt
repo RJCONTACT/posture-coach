@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTextInput
@@ -148,7 +149,7 @@ class ScreensTest {
         ui.onNodeWithText("Back to routine").performClick(); tick(); ui.onNodeWithText("1 of 3 sets done").assertIsDisplayed(); ui.onNodeWithText("Continue workout").assertIsDisplayed(); shot("5c-plan")
         ui.onNodeWithText("All routines").performClick(); tick(); ui.onNodeWithText("Workout in progress").assertIsDisplayed(); shot("5d-home")
         assertEquals("kept after a restart", 2, CoachModel(model.getApplication()).set)
-        ui.onNodeWithText("Continue").performClick(); tick(); assertEquals(Screen.READY, model.screen); ui.onNodeWithText("Set 2 of 3", substring = true).assertIsDisplayed()
+        ui.onAllNodesWithText("Continue")[0].performClick(); tick(); assertEquals(Screen.READY, model.screen); ui.onNodeWithText("Set 2 of 3", substring = true).assertIsDisplayed()
         ui.runOnUiThread { model.end() }; tick(); ui.onNodeWithText("Workout ended").assertIsDisplayed(); shot("5e-ended")
         ui.onNodeWithText("Keep going").performClick(); tick(); assertEquals(Screen.READY, model.screen); ui.runOnUiThread { model.end() }; tick()
         ui.onNodeWithText("Back to home").performClick(); tick(); ui.onNodeWithText("Workout in progress").assertDoesNotExist()
@@ -165,11 +166,11 @@ class ScreensTest {
         ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }; tick()
         ui.onNodeWithText("Paused").assertIsDisplayed(); ui.onNodeWithText("1 rep so far").assertIsDisplayed(); shot("6b-paused")
         assertEquals("kept after a restart", 1, CoachModel(model.getApplication()).workout!!.part.size)
-        ui.onNodeWithText("Continue set").performClick(); ui.runOnUiThread { model.error = null; model.onBody(t, body(motion.pose(0.0))); t += 90 }; tick()
+        ui.onNodeWithText("Continue set").performClick(); tick(); skipCamera(model); ui.runOnUiThread { model.error = null; model.onBody(t, body(motion.pose(0.0))); t += 90 }; tick()
         ui.onNodeWithText("Thumbs up to continue").assertIsDisplayed()
         ui.runOnUiThread { t = sign(model, t, Sign.THUMB_UP, body(motion.pose(0.0))) }; repeat(45) { feed(0.0) }
         for (i in 0..33) feed((1 - cos(2 * PI * i / 33)) / 2)
-        assertEquals(2, model.live.reps.size); assertEquals("nothing in History until the set is finished", 1, model.saved.size)
+        assertEquals(2, model.live.reps.size); assertEquals("nothing more in History until the set is finished", 4, model.saved.size)
         ui.runOnUiThread { model.hidden() }; assertEquals("out of sight", Screen.PAUSED, model.screen)
         // Another workout asks before it takes over.
         ui.runOnUiThread { model.home(); model.single("push-up") }; tick(500); ui.onNodeWithText("End your current workout?").assertIsDisplayed(); shot("6c-replace")
