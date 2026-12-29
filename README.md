@@ -33,7 +33,7 @@ Body tracking runs on the phone. The app has no internet permission, so it canno
 The website keeps your camera picture, routines and history on your device too. It counts visits with Cloudflare Web Analytics, without cookies.
 
 ## Add an exercise
-There are 69 exercises in `exercises/`. To add one, add a Markdown file there, and list it in `plans/` if it belongs in the workout. No code is needed. The checks are plain lines:
+There are 72 exercises in `exercises/`. To add one, add a Markdown file there, and list it in `plans/` if it belongs in the workout. No code is needed. The checks are plain lines:
 
 ```
 ## Rep

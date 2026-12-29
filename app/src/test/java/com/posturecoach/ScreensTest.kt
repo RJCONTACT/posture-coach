@@ -203,7 +203,7 @@ class ScreensTest {
     @Test fun oneExerciseFromTheList() {
         ui.mainClock.autoAdvance = false
         val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
-        tick(1500); ui.onNodeWithText("Browse all 69 exercises").performScrollTo().performClick(); tick(); tap("Chest"); shot("16-library")
+        tick(1500); ui.onNodeWithText("Browse all 72 exercises").performScrollTo().performClick(); tick(); tap("Chest"); shot("16-library")
         ui.onNodeWithText("8 exercises").assertIsDisplayed(); tap("Bench Press"); shot("17-bench-press")
         ui.onNodeWithText("Set 1 of 3 · target 10 reps").assertIsDisplayed()
         tap("Back to exercises"); assertEquals("the search is still there", "chest", model.group); assertEquals(Screen.LIBRARY, model.screen)
@@ -215,7 +215,7 @@ class ScreensTest {
     @Test fun everyFigure() {
         val all = Routines.find(ViewModelProvider(ui.activity)[CoachModel::class.java].exercises.values, "", "")
         ui.runOnUiThread { ui.activity.setContent { Column(Modifier.fillMaxSize().background(Palette.bg)) { all.chunked(7).forEach { row -> Row(Modifier.weight(1f)) { row.forEach { Still(it, Modifier.weight(1f).fillMaxHeight().padding(3.dp)) } } } } } }
-        ui.waitForIdle(); shot("18-figures"); assertEquals(69, all.size)
+        ui.waitForIdle(); shot("18-figures"); assertEquals(72, all.size)
     }
 
     @Test fun oneSidedExerciseDoesLeftThenRight() {
