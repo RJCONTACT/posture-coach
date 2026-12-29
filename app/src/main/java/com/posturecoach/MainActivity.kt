@@ -164,9 +164,9 @@ class MainActivity : ComponentActivity() {
     ) { icon?.let { Draw(it, 20.dp, Palette.onTint, Modifier.padding(end = 10.dp)) }; Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
 
 /** A 17 sp button with an icon as tall as its text. [ai] is white, which is kept for AI. */
-@Composable internal fun Labelled(text: String, icon: Icon, ai: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) =
+@Composable internal fun Labelled(text: String, icon: Icon, ai: Boolean, modifier: Modifier = Modifier, side: Dp = 14.dp, onClick: () -> Unit) =
     Button(
-        onClick, modifier.heightIn(min = 48.dp), shape = CircleShape, contentPadding = PaddingValues(horizontal = 14.dp),
+        onClick, modifier.heightIn(min = 48.dp), shape = CircleShape, contentPadding = PaddingValues(horizontal = side),
         colors = ButtonDefaults.buttonColors(containerColor = if (ai) Color.White else Palette.tint, contentColor = if (ai) Color(0xFF12307A) else Palette.onTint),
     ) { Draw(icon, 15.dp, if (ai) Color(0xFF1B6EF3) else Palette.onTint, Modifier.padding(end = 9.dp).wrapContentWidth(unbounded = true)); Text(text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
 
@@ -439,7 +439,7 @@ private fun Rest(m: CoachModel) = Column(Modifier.fillMaxSize(), horizontalAlign
         Progress(m, null)
         m.results.lastOrNull()?.let { Result(it) }
     }
-    Big("Start next set") { m.startSet() }
+    Spacer(Modifier.height(12.dp)); Big("Start next set") { m.startSet() }
     Link("End workout") { m.end() }
 }
 

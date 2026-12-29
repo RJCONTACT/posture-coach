@@ -368,6 +368,17 @@ class ScreensTest {
         tap("Upper Body Pull"); ui.onNodeWithText("History").assertDoesNotExist(); ui.runOnUiThread { model.home(); model.clearHistory() }
     }
 
+    /** A narrow phone with the text set larger. Nothing may be cut off or pushed off the screen. */
+    @Config(sdk = [34], qualifiers = "w360dp-h740dp-xhdpi")
+    @Test fun smallPhoneWithLargeText() {
+        shot("40-small-splash"); RuntimeEnvironment.setFontScale(1.3f); ui.activityRule.scenario.recreate(); ui.mainClock.autoAdvance = false
+        val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
+        tick(1500); shot("40-small-home"); ui.runOnUiThread { model.show("", model.builtIn) }; tick(); shot("41-small-plan")
+        ui.runOnUiThread { model.assist() }; tick(); shot("42-small-ai"); ui.runOnUiThread { model.answerWith("# Upper Body Pull\n1. Lat Pulldown: 5 x 10-12, 40 kg\n2. Walking Lunge: 3 x 10\n3. Hammer Curl\n4. Dip: 3 x 8"); model.checkAnswer() }; tick(); shot("43-small-preview")
+        ui.runOnUiThread { model.home(); model.open(0); model.startSet() }; tick(); shot("44-small-set"); ui.runOnUiThread { model.end(); model.home(); model.clearHistory() }
+        RuntimeEnvironment.setFontScale(1f)
+    }
+
     /** Draws every exercise the way the lists do, so a broken figure is easy to spot. */
     @Test fun everyFigure() {
         val all = Routines.find(ViewModelProvider(ui.activity)[CoachModel::class.java].exercises.values, "", "")

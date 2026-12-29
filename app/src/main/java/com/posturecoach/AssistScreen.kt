@@ -107,7 +107,7 @@ private fun ColumnScope.TextPage(m: CoachModel) {
                 if (nothing.isNotEmpty()) Wrong(nothing, Modifier.padding(top = 12.dp))
             }
             if (m.answered) Big("See changes", Modifier.padding(top = 12.dp)) { m.checkAnswer() }
-            Spacer(Modifier.weight(1f).heightIn(min = 24.dp))
+            Spacer(Modifier.height(24.dp)); Spacer(Modifier.weight(1f))
             Text("Ask for your change in", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Row(Modifier.padding(vertical = 10.dp), Arrangement.spacedBy(10.dp)) {
                 Assistant.entries.forEach { a -> Button(
@@ -174,7 +174,7 @@ private fun ColumnScope.Changes(m: CoachModel, p: Preview) {
     // A new routine has nothing before it, and neither has a list that still has to be put right.
     val special = p.matches || p.over > 0; val two = !p.fresh && !special; val one = two && m.oneAtATime
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Back(if (m.several) "All changes" else "Back to the answer", Modifier) { m.back() }
+        Back(if (m.several) "All changes" else "Back to the answer", Modifier.weight(1f, false).padding(end = 10.dp)) { m.back() }
         if (two) Row(Modifier.clip(CircleShape).background(Palette.tint)) {
             for ((on, icon, says) in listOf(Triple(false, Icon.TOGETHER, "Before and after together"), Triple(true, Icon.ONE_AT_A_TIME, "Before and after one at a time")))
                 Box(Modifier.size(48.dp).clip(CircleShape).background(if (one == on) Palette.accent else Color.Transparent).selectable(one == on, role = Role.Tab) { m.viewOne(on) }.semantics { contentDescription = says }, Alignment.Center) { Draw(icon, 24.dp, if (one == on) Color(0xFF00183D) else Palette.onTint) }
@@ -275,8 +275,8 @@ private fun Together(m: CoachModel, r: Row, n: Int) {
             // The weight is only named when it is different, or it would look like a change.
             fun said(x: Item) = x.amount() + if (was!!.kg == now.kg) "" else ", " + (x.kg?.let(Weight::label) ?: "no weight")
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Palette.well).padding(horizontal = 14.dp, vertical = 9.dp), Arrangement.spacedBy(5.dp)) {
-                Row { Text("Before", Modifier.width(62.dp), color = Palette.quiet); Text(said(was!!), color = Palette.quiet, textDecoration = TextDecoration.LineThrough) }
-                Row { Text("After", Modifier.width(62.dp), color = Look.CHANGED.tag, fontWeight = FontWeight.Medium); Text(said(now), fontWeight = FontWeight.SemiBold) }
+                Row { Text("Before", Modifier.widthIn(min = 62.dp).padding(end = 10.dp), color = Palette.quiet); Text(said(was!!), color = Palette.quiet, textDecoration = TextDecoration.LineThrough) }
+                Row { Text("After", Modifier.widthIn(min = 62.dp).padding(end = 10.dp), color = Look.CHANGED.tag, fontWeight = FontWeight.Medium); Text(said(now), fontWeight = FontWeight.SemiBold) }
             }
         }
         RowKind.SWAPPED -> Column(Modifier.lit(Look.CHANGED, 20).padding(10.dp)) {

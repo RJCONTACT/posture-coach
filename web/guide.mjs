@@ -27,11 +27,12 @@ export function guide(files, android) {
 <meta property="og:title" content="How OneMore counts reps and checks form"><meta property="og:description" content="A free rep counter that uses your camera, without recording.">
 <meta property="og:image" content="${SITE}/share.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main class="guide">
-<header class="row" style="gap:10px"><img class="logo" src="icon.svg" alt="" width="32" height="32"><b class="grow">OneMore</b><a class="pill" href="./">Open the app</a></header>
+<header class="row" style="gap:10px"><img class="logo" src="icon.svg" alt="" width="34" height="34"><b class="grow">OneMore</b><a class="pill" href="./">Open the app</a></header>
 <h1>A rep counter that watches your form</h1>
 <p>OneMore uses your phone camera or webcam to count your reps and tell you which body part to correct. It is free, runs in your browser and never records you.</p>
 <h2>How it works</h2>

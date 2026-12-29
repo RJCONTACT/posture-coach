@@ -17,9 +17,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -47,7 +49,6 @@ private fun Exercise.about() = group.replaceFirstChar(Char::uppercase) + " · " 
 /** What the routine trains, from its planned exercises or the ones it was swapped for. */
 internal fun CoachModel.muscles(plan: Plan, ids: List<String> = plan.items.map { it.options.first() }) = Muscles.of(plan.items.zip(ids) { item, id -> exercises.getValue(id).muscles to item.sets })
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ColumnScope.Home(m: CoachModel) {
     Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -56,9 +57,13 @@ internal fun ColumnScope.Home(m: CoachModel) {
     }
     m.going?.let { Current(m, it) }
     Title("Your routines"); Spacer(Modifier.height(12.dp))
-    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(10.dp)) {
-        Labelled("Change with AI", Icon.SPARK, true, Modifier.weight(187f)) { m.assist() }
-        Labelled("New routine", Icon.PLUS, false, Modifier.weight(161f)) { m.edit(Routine()) }
+    BoxWithConstraints {
+        // Side by side when both names fit, with less room at the sides on a narrow phone. Larger text puts one above the other.
+        val names = 216.dp * LocalDensity.current.fontScale + 58.dp; val side = if (maxWidth >= names + 56.dp) 14.dp else 9.dp
+        val ai = @Composable { mod: Modifier -> Labelled("Change with AI", Icon.SPARK, true, mod, side) { m.assist() } }
+        val new = @Composable { mod: Modifier -> Labelled("New routine", Icon.PLUS, false, mod, side) { m.edit(Routine()) } }
+        if (maxWidth >= names + 36.dp) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { ai(Modifier.weight(187f)); new(Modifier.weight(161f)) }
+        else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { ai(Modifier.fillMaxWidth()); new(Modifier.fillMaxWidth()) }
     }
     SavedNote(m)
     Spacer(Modifier.height(12.dp))
@@ -108,9 +113,9 @@ private fun Tile(m: CoachModel, plan: Plan, id: String, modifier: Modifier, open
         Body(m.muscles(plan), 43.dp, Modifier.align(Alignment.CenterHorizontally))
         Text(plan.name, Modifier.padding(top = 8.dp), fontSize = 18.sp, lineHeight = 21.6.sp, fontWeight = FontWeight.Bold)
         Quiet(if (plan.items.isEmpty()) "No exercises left" else count(plan.items.size), Modifier.padding(top = 2.dp))
-        Spacer(Modifier.weight(1f).heightIn(min = 8.dp))
+        Spacer(Modifier.weight(1f))
         val word = if (m.going?.routine == id) "Continue" else "Start"
-        if (plan.items.isNotEmpty()) Pill(word, Modifier.fillMaxWidth().semantics { contentDescription = "$word ${plan.name}" }) { open(); m.startWorkout() }
+        if (plan.items.isNotEmpty()) Pill(word, Modifier.padding(top = 8.dp).fillMaxWidth().semantics { contentDescription = "$word ${plan.name}" }) { open(); m.startWorkout() }
     }
 
 /** The blue card at the top of a routine, and of a preview of one. */
@@ -157,7 +162,7 @@ internal fun PlanScreen(m: CoachModel) = Box(Modifier.fillMaxSize()) {
                 m.plan.items.forEachIndexed { i, item ->
                     val ex = m.exercises.getValue(m.chosen[i])
                     val done = w?.let { it.spots[i].set - 1 } ?: 0; val all = w?.finished(i) == true; val now = w?.index == i && !all
-                    if (i > 0) Line(Modifier.padding(horizontal = 6.dp))
+                    if (i > 0) Line(Modifier.padding(horizontal = 6.dp).alpha(if (now || w?.index == i - 1 && !w.finished(i - 1)) 0f else 1f))
                     // Their own weight, or else the planned one. That belongs to the planned exercise, not to a swap.
                     val detail = if (all) "✓ Done" else if (done > 0) "$done of ${item.sets} sets done" else "${item.sets} sets of ${item.reps}" + (m.weightOf(ex)?.let { " · ${Weight.label(it)}" } ?: if (m.chosen[i] == item.options.first() && item.weight.isNotEmpty()) " · ${item.weight}" else "")
                     // The one to carry on with stands out.
