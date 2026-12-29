@@ -17,7 +17,7 @@ const text = async p => { const r = await fetch(p); if (!r.ok) throw new Error(p
 const desk = matchMedia("(hover: hover) and (pointer: fine)").matches;   // a computer, not a phone
 let teach = null, draft = { name: "", side: true, sets: 3, reps: 10 }, lesson = null, off = new Set(), formError = "";
 let find = { q: "", group: "" };
-let android = {}, builtIn, routines = { rows: [], active: "" }, routine = null, unedited = "", newFrom = "home";   // routine is the one being edited, unedited is how it was
+let android = {}, builtIns = {}, routines = { rows: [], active: "" }, routine = null, unedited = "", newFrom = "home";   // routine is the one being edited, unedited is how it was
 let weighing = "";   // the day and exercise whose weights are being changed in History
 let s, camera, motions = {}, drawn = "", showCamera = false, loaded = false, lock = null, started = performance.now();
 const motion = ex => motions[ex.id] ||= new WebMotion(ex);
@@ -49,13 +49,13 @@ const itemRow = (it, id, open, i) => { const ex = s.exercises[id], w = open.incl
 const categoryOf = e => e.group || s.own.find(o => o.id === e.id)?.category || "other", partOf = e => bodyPart(categoryOf(e)) ?? "other";
 const library = () => Object.values(s.exercises).filter(e => e.id !== "draft").sort((a, b) => [...GROUPS, "other"].indexOf(partOf(a)) - [...GROUPS, "other"].indexOf(partOf(b)) || a.name.localeCompare(b.name));
 const activeRoutine = () => routines.rows.find(r => r.id === routines.active);
-const useActive = () => { const r = activeRoutine(); s.use(r ? asPlan(r, s.exercises) : builtIn, r?.id ?? ""); };
+const useActive = () => { const r = activeRoutine(); s.use(r ? asPlan(r, s.exercises) : builtIns[routines.active], routines.active); };
 /** Saves first, so nothing on screen claims to be kept when it wasn't. */
 function saveRoutines(next) { localStorage.setItem(ROUTINES_KEY, JSON.stringify(next)); routines = next; followRoutine(); useActive(); }
 /** Keeps the workout in progress in step with its routine, which may have been changed or deleted. */
 function followRoutine() {
   const w = s.workout; if (w?.from !== "routine") return;
-  const r = routines.rows.find(x => x.id === w.key), plan = w.key ? r && asPlan(r, s.exercises) : builtIn;
+  const r = routines.rows.find(x => x.id === w.key), plan = builtIns[w.key] ?? (r && asPlan(r, s.exercises));
   if (plan?.items.length) s.replan(plan, w.key); else s.close();
 }
 const going = id => s.begun && s.workout.from === "routine" && s.workout.key === id;
@@ -86,7 +86,7 @@ const historyCard = (d, n, rows) => { const key = `${d}|${n}`, word = rows.some(
 const screens = {
   home: () => `<header class="row" style="gap:10px"><img class="logo" src="icon.svg" alt=""><b class="grow">OneMore</b>${button("history", "History", "pill")}</header>
     ${s.begun ? current() : ""}<h1 style="margin:10px 0 14px">Your routines</h1>
-    ${[{ id: "", plan: builtIn }, ...routines.rows.map(r => ({ id: r.id, plan: asPlan(r, s.exercises) }))].map(routineRow).join("")}
+    ${[...Object.entries(builtIns).map(([id, plan]) => ({ id, plan })), ...routines.rows.map(r => ({ id: r.id, plan: asPlan(r, s.exercises) }))].map(routineRow).join("")}
     ${button("routine", "+ New routine", "pill wide")}
     <h2 class="day">My exercises</h2>${s.own.map(o => itemRow(o.item, o.id, `data-act="own" data-id="${esc(o.id)}"`)).join("")}
     ${button("library", `Browse all ${library().length} exercises`, "pill wide")}
@@ -127,7 +127,7 @@ const screens = {
     <div class="card"><h2>${desk ? "Webcam position" : "Phone position"}</h2><p class="quiet">${desk ? "Step back until your whole body is in view, about 3 metres. Sound on helps, so you can hear the cues." : "Stand it upright 2 to 3 metres away, screen facing you."} ${ex.sideView ? "Turn your side to the camera" : "Face the camera"}${detail ? `, ${esc(detail)}` : ""}.</p></div>
     <div class="card"><h2>Hand signs</h2><p class="quiet">Hold a thumbs up to start counting. Hold up an open palm, fingers pointing up, to finish the set.</p></div>
     <div class="card"><ol class="quiet">${ex.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>
-    ${ex.group && !builtIn.items.some(i => i.options.includes(ex.id)) ? `<p class="quiet" style="margin:4px 4px 14px">New and not yet tested with real people. If the count looks wrong, trust your own.</p>` : ""}
+    ${ex.group && !builtIns[""].items.some(i => i.options.includes(ex.id)) ? `<p class="quiet" style="margin:4px 4px 14px">New and not yet tested with real people. If the count looks wrong, trust your own.</p>` : ""}
     <div class="card row"><div class="grow"><h2>Rest between sets</h2><p class="quiet" id="rest-length" role="status">${clock(s.restSeconds)}</p></div>${button("less", "−15", "pill", 'aria-label="15 seconds less rest"')}${button("more", "+15", "pill", 'aria-label="15 seconds more rest"')}</div>
     <div class="card row"><div class="grow"><h2>Time to get ready</h2><p class="quiet" role="status" id="ready-length">${s.readySeconds} seconds to pick up your weight</p></div>${button("sooner", "−1", "pill", 'aria-label="1 second less to get ready"')}${button("later", "+1", "pill", 'aria-label="1 second more to get ready"')}</div>
     ${ownNow() ? `<div class="pair">${ownNow().text ? button("reteach", "Teach it again", "pill") + button("remove", "Delete exercise", "pill danger") : button("remove", "Remove from my exercises", "pill")}</div>` : s.workout.from === "library" && !s.own.some(o => o.id === ex.id) ? button("add", "Add to my exercises", "pill wide") : ""}
@@ -259,7 +259,7 @@ function readRoutine() {
 function reorder(i, by) { readRoutine(); routine.items = move(routine.items, i, by); s.go("routine"); const at = q => $(`[data-act="${q}"][data-i="${i + by}"]:not([disabled])`); (at(by < 0 ? "up" : "down") || at(by < 0 ? "down" : "up")).focus(); }
 const countChosen = () => { const n = routine.items.length; set($("#chosen"), n >= MOST ? `Done, ${n} is the most` : n ? `Done, ${n} chosen` : "Done"); };
 function saveRoutine() {
-  readRoutine(); formError = problem(routine, [{ id: "built-in", name: builtIn.name }, ...routines.rows]);
+  readRoutine(); formError = problem(routine, [...(routine.name === activeRoutine()?.name ? [] : Object.values(builtIns).map(p => ({ id: "built-in", name: p.name }))), ...routines.rows]);
   if (!formError) try {
     const row = { id: routine.id || `routine-${Date.now()}`, name: routine.name, items: routine.items.map(i => ({ id: i.id, sets: Number(i.sets), reps: Number(i.reps) })) };
     saveRoutines({ active: row.id, rows: routine.id ? routines.rows.map(r => r.id === row.id ? row : r) : [...routines.rows, row] }); return s.go(routine.id ? "plan" : "home");
@@ -359,12 +359,15 @@ function animate(now) {
 try {
   const list = JSON.parse(await text("data/index.json"));
   const exercises = Object.fromEntries(Object.entries(list.exercises).map(([id, t]) => [id, new WebExercise(id, t)]));
-  android = list.android; builtIn = new WebPlan(await text(`data/plans/${list.plan}.md`));
-  s = new Session(builtIn, exercises, { store, say, changed: () => render(), replace: name => confirm(`End your ${name} workout and start this one? The sets you did stay in History.`) });
+  android = list.android; 
+  // Upper Body Pull is first, with an empty id, as in workouts saved before there were others.
+  const first = "upper-body-pull", plans = [first, ...list.plans.filter(p => p !== first)];
+  builtIns = Object.fromEntries(await Promise.all(plans.map(async p => [p === first ? "" : p, new WebPlan(await text(`data/plans/${p}.md`))])));
+  s = new Session(builtIns[""], exercises, { store, say, changed: () => render(), replace: name => confirm(`End your ${name} workout and start this one? The sets you did stay in History.`) });
   camera = new Camera((t, body, sign) => (s.screen === "teach" ? teach : s).onBody(t, body, sign), m => (s.screen === "teach" ? teach : s).onError(m));
   s.restSeconds = Math.min(600, Math.max(15, Number(localStorage.getItem(REST_KEY)) || s.restSeconds));
   s.readySeconds = Math.min(20, Math.max(3, Number(localStorage.getItem(READY_KEY)) || s.readySeconds));
-  loadOwn(); routines = read(localStorage.getItem(ROUTINES_KEY)); s.restore(); followRoutine(); useActive(); history.replaceState(null, ""); render(); requestAnimationFrame(animate);
+  loadOwn(); routines = read(localStorage.getItem(ROUTINES_KEY), Object.keys(builtIns)); s.restore(); followRoutine(); useActive(); history.replaceState(null, ""); render(); requestAnimationFrame(animate);
   app.addEventListener("input", e => { if (e.target.id === "find") { find.q = e.target.value; filter(); } else if (e.target.id === "weight") { if (!badWeight(e.target.value)) { s.weight = parseWeight(e.target.value) ?? null; lighterOff(); } } else if (e.target.closest("#new, #routine, #weigh")) set($("#form-error"), formError = ""); });
   // Something that isn't a weight goes back to the last one that was.
   app.addEventListener("change", e => { if (e.target.id === "weight") e.target.value = weightNumber(s.weight); });

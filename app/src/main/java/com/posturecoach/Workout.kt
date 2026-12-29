@@ -24,7 +24,7 @@ data class Finished(val index: Int, val spot: Spot, val part: List<RepResult>)
  * The website has the same rules in session.js. Nothing here is about screens.
  */
 data class Workout(
-    /** The routine's id, empty for the built-in one, or null for one exercise picked from the list. */
+    /** The routine's id, empty for Upper Body Pull, or null for one exercise picked from the list. */
     val routine: String?,
     val plan: Plan,
     /** The exercise chosen for each item. */
