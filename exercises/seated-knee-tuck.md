@@ -1,5 +1,6 @@
 # Seated Knee Tuck
 Group: core
+Similar: core
 Equipment: bench
 Works: core
 Camera: side

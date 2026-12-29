@@ -1,5 +1,6 @@
 # Good Morning
 Group: legs
+Similar: hips
 Equipment: barbell
 Works: legs, back
 Camera: side

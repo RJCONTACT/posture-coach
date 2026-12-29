@@ -1,5 +1,6 @@
 # Leg Extension
 Group: legs
+Similar: squat
 Equipment: machine
 Works: legs
 Camera: side

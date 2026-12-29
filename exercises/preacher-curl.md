@@ -1,5 +1,6 @@
 # Preacher Curl
 Group: arms
+Similar: biceps
 Equipment: barbell, preacher bench
 Works: arms
 Camera: side

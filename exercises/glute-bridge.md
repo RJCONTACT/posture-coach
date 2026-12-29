@@ -1,5 +1,6 @@
 # Glute Bridge
 Group: legs
+Similar: hips
 Equipment: none
 Works: legs
 Camera: side

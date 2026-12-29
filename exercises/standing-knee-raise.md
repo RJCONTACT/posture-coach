@@ -1,5 +1,6 @@
 # Standing Knee Raise
 Group: core
+Similar: core
 Equipment: none
 Works: core, legs
 Camera: side, with the working leg nearest

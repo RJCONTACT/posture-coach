@@ -1,5 +1,6 @@
 # Hanging Leg Raise
 Group: core
+Similar: core
 Equipment: pull-up bar
 Works: core
 Camera: side, far enough to see your whole body

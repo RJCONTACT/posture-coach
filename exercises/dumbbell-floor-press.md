@@ -1,5 +1,6 @@
 # Dumbbell Floor Press
 Group: chest
+Similar: chest press
 Equipment: dumbbells
 Works: chest, arms
 Camera: side

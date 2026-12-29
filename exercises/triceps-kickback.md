@@ -1,5 +1,6 @@
 # Triceps Kickback
 Group: arms
+Similar: triceps
 Equipment: dumbbells
 Works: arms
 Camera: side

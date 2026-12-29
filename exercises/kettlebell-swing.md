@@ -1,5 +1,6 @@
 # Kettlebell Swing
 Group: legs
+Similar: hips
 Equipment: kettlebell
 Works: legs, back
 Camera: side

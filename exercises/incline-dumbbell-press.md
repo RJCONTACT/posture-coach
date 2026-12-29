@@ -1,5 +1,6 @@
 # Incline Dumbbell Press
 Group: chest
+Similar: chest press
 Equipment: dumbbells, bench
 Works: chest, arms
 Camera: side

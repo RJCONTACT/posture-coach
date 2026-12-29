@@ -1,5 +1,6 @@
 # Bench Dip
 Group: arms
+Similar: triceps
 Equipment: bench
 Works: arms
 Camera: side

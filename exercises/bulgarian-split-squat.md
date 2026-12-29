@@ -1,5 +1,6 @@
 # Bulgarian Split Squat
 Group: legs
+Similar: lunge
 Equipment: bench
 Works: legs
 Camera: side, with the front leg nearest

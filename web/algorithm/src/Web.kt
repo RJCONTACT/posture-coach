@@ -15,6 +15,7 @@ class WebExercise(val id: String, text: String) {
     val eachSide = ex.eachSide
     val group = ex.group
     val equipment = ex.equipment
+    val similar = ex.similar
     val rep = "${ex.repMetric.label} ${ex.repFrom.toInt()}° to ${ex.repTo.toInt()}°"
     val weightTitle = ex.weightTitle
     val weightHint = ex.weightHint

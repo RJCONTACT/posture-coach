@@ -1,5 +1,6 @@
 # Skull Crusher
 Group: arms
+Similar: triceps
 Equipment: barbell, bench
 Works: arms
 Camera: side
