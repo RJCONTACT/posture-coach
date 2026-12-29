@@ -144,6 +144,10 @@ class ScreensTest {
         model.addRest(15); assertEquals(left + 15, model.restLeft); model.addRest(-15); assertEquals(left, model.restLeft)
         ui.onNodeWithText("+15 s").assertIsDisplayed()
 
+        // A set that ended by mistake goes on with its reps, and is saved once.
+        ui.onNodeWithText("Not finished? Continue Dumbbell Bicep Curl, 2 reps").performScrollTo().performClick(); tick(); skipCamera(model)
+        assertEquals(Screen.WORKING, model.screen); assertEquals(1, model.set); assertEquals(2, model.live.reps.size); assertEquals(0, CoachModel(model.getApplication()).saved.size)
+        ui.runOnUiThread { model.finishSet() }; tick(); assertEquals(Screen.REST, model.screen); assertEquals(1, CoachModel(model.getApplication()).saved.size)
         // The rest can be held, and leaving it keeps the place.
         ui.onNodeWithText("Pause").performClick(); val held = model.restLeft; tick(5000); assertEquals(held, model.restLeft); shot("5b-rest-paused"); ui.onNodeWithText("Continue").performClick(); tick()
         ui.onNodeWithText("Back to routine").performClick(); tick(); ui.onNodeWithText("1 of 3 sets done").assertIsDisplayed(); ui.onNodeWithText("Continue workout").assertIsDisplayed(); shot("5c-plan")

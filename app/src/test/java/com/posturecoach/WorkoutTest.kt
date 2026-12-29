@@ -42,6 +42,11 @@ class WorkoutTest {
         assertEquals("an exercise is gone", null, Workout.read(w.write(), all - "push-up"))
     }
 
+    @Test fun aFinishedSetCanBeCarriedOn() {
+        val rep = RepResult(listOf(all.getValue("barbell-curl").rules.first())); val during = start().copy(part = listOf(rep, rep)); val after = during.kept(done)
+        assertEquals(after, Workout.read(after.write(), all)); assertEquals(during, after.reopened()); assertEquals(during, after.copy(index = 2).reopened()); assertEquals(null, during.reopened())
+    }
+
     @Test fun aChangedRoutineKeepsProgress() {
         val w = start().kept(done).follow(Plan("Mine", listOf(item("push-up"), item("barbell-curl", 3))), all)
         assertEquals(1, w.index); assertEquals(listOf(Spot(1), Spot(2)), w.spots); assertEquals(0, w.follow(Plan("Mine", listOf(item("push-up"))), all).index)

@@ -21,5 +21,8 @@ class History(private val file: File) {
         file.appendText(listOf(time, s.exercise, s.set, s.reps, s.good, s.fix, s.side).joinToString("\t", postfix = "\n") { "$it".replace(Regex("[\\t\\n]"), " ") })
     }
 
+    /** Takes back the newest set. */
+    fun dropLast() { if (file.exists()) file.writeText(file.readLines().dropLast(1).joinToString("") { "$it\n" }) }
+
     fun clear() { file.delete() }
 }

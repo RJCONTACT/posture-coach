@@ -10,16 +10,16 @@ const nobody = { seen: false, missing: null, reps: [], part: null, cue: null, se
 export function readWorkout(w, exercises) {
   try {
     const ok = w.items.length && w.ids.length === w.items.length && w.spots.length === w.items.length && w.ids.every(id => exercises[id]) && w.items[w.index]
-      && w.items.every(i => i.sets > 0 && Array.isArray(i.options)) && w.spots.every(p => p.set > 0) && w.part.every(r => Array.isArray(r.cues)) && Array.isArray(w.results) && w.at > 0;
+      && w.items.every(i => i.sets > 0 && Array.isArray(i.options)) && w.spots.every(p => p.set > 0) && [...w.part, ...(w.last?.part ?? [])].every(r => Array.isArray(r.cues)) && (!w.last || w.items[w.last.index] && w.last.spot.set > 0) && Array.isArray(w.results) && w.at > 0;
     return ok ? w : null;
   } catch { return null; }
 }
 
 /**
  * [workout] is the one workout in progress, or null. It is saved after every rep, so closing the page loses nothing:
- * { from, key, name, items, ids, spots, index, part, results, at }
+ * { from, key, name, items, ids, spots, index, part, last, results, at }
  * from is "routine", "library" or "own"; key is the routine's id; ids are the exercises chosen; spots says which set and side
- * comes next in each exercise; part holds the reps of a set that was started but not finished; at is when it last changed.
+ * comes next in each exercise; last is the set just finished, until another one starts; part holds the reps of a set that was started but not finished; at is when it last changed.
  */
 export class Session {
   /** [store] has load(), save(rows), loadWorkout() and saveWorkout(workout). [say] speaks. [changed] is called after anything on screen may differ. [replace] asks whether to end the named workout and start another. */
@@ -56,7 +56,7 @@ export class Session {
   /** Shows another routine. A workout in progress is not touched. */
   use(plan, key = "") { this.plan = plan; this.key = key; this.chosen = this.here ? [...this.here.ids] : plan.items.map(i => i.options[0]); }
   go(screen) { this.screen = screen; this.changed(); }
-  swap(i) { const o = this.plan.items[i].options; this.chosen[i] = o[(o.indexOf(this.chosen[i]) + 1) % o.length]; if (this.here) { this.here.ids[i] = this.chosen[i]; this.here.spots[i] = this.first(this.chosen[i]); this.persist(); } this.changed(); }
+  swap(i) { const o = this.plan.items[i].options; this.chosen[i] = o[(o.indexOf(this.chosen[i]) + 1) % o.length]; if (this.here) { this.here.ids[i] = this.chosen[i]; this.here.spots[i] = this.first(this.chosen[i]); this.here.last = null; this.persist(); } this.changed(); }
   first(id) { return { set: 1, side: this.exercises[id].eachSide ? "left" : null }; }
 
   persist() { const w = this.workout; if (w) w.at = this.now(); try { this.store.saveWorkout?.(this.begun ? w : null); } catch { /* it still counts for this visit */ } }
@@ -68,7 +68,7 @@ export class Session {
   /** Starts a new workout, unless another one is in progress and the person wants to keep it. */
   startNew(w, i) {
     if (this.begun && !this.replace(this.workout.name)) return false;
-    this.close(); this.workout = { ...w, spots: w.ids.map(id => this.first(id)), index: i, part: [], results: [], at: this.now() }; this.show(); return true;
+    this.close(); this.workout = { ...w, spots: w.ids.map(id => this.first(id)), index: i, part: [], last: null, results: [], at: this.now() }; this.show(); return true;
   }
   /** Opens one exercise of the routine being shown, in the workout in progress if there is one. */
   open(i) {
@@ -106,7 +106,7 @@ export class Session {
     const w = this.workout; if (w?.from !== "routine" || w.key !== key) return;
     const now = w.ids[w.index], ids = plan.items.map(i => i.options.find(o => w.ids.includes(o)) ?? i.options[0]); if (!ids.includes(now)) this.keepPart();
     const spots = ids.map(id => w.spots[w.ids.indexOf(id)] ?? this.first(id));
-    Object.assign(w, { name: plan.name, items: plan.items, ids, spots, index: Math.max(0, ids.indexOf(now)) }); this.persist();
+    Object.assign(w, { name: plan.name, items: plan.items, ids, spots, index: Math.max(0, ids.indexOf(now)), last: null }); this.persist();
   }
   clearHistory() { this.saved = []; this.store.save([]); this.changed(); }
 
@@ -120,15 +120,26 @@ export class Session {
     this.workout.results.push(result);
     this.saved.push({ time, exercise: this.exercise.name, set: this.set, reps: reps.length, good, fix, side: this.side || "" });
     try { this.store.save(this.saved); } catch { this.error = "This set could not be saved. Your browser may be in private mode."; }
+    this.workout.last = { index: this.index, spot: { ...spot }, part: reps };
     if (spot.side === "left") spot.side = "right"; else { spot.set++; if (spot.side) spot.side = "left"; }
     this.workout.part = []; this.persist();
     return result;
   }
 
+  /** The set just finished, while it can still be carried on. */
+  get last() { const w = this.workout; return w?.last && !w.part.length ? w.last : null; }
+  /** Undoes the end of the last set, for when it ended by mistake. Its reps go on from where they were. */
+  reopen() {
+    const { last, workout: w } = this; if (!last) return;
+    const row = this.saved.at(-1), { name } = this.exercises[w.ids[last.index]];
+    if (row?.exercise === name && row.set === last.spot.set && row.side === (last.spot.side || "")) { this.saved.pop(); try { this.store.save(this.saved); } catch { /* it is still right on this page */ } }
+    w.results.pop(); w.index = last.index; w.spots[w.index] = last.spot; w.part = last.part; w.last = null; this.persist(); this.startSet();
+  }
+
   /** Starts a set, or carries on with a paused one. */
   startSet() {
     clearInterval(this.timer);
-    this.base = this.workout.part;
+    this.base = this.workout.part; this.workout.last = null;
     this.coach = new WebCoach(this.exercise, this.side); this.live = { ...nobody, reps: this.base }; this.error = null; this.spoken = null; this.spokenAt = 0; this.unseen = 0;
     this.phase = "waiting"; this.thumb = new WebHold("THUMB_UP"); this.palm = new WebHold("OPEN_PALM"); this.holding = false; this.ends = this.base.map(() => -Infinity);
     this.say(`${this.exercise.name}, ${this.setName.toLowerCase()}${this.side ? `, ${this.side} side` : ""}. Thumbs up to ${this.base.length ? "continue" : "start"}.`);

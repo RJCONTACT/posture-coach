@@ -245,9 +245,21 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     /** Where the person is, such as "Exercise 2 of 5 · Set 1 of 3". */
     val place get() = (workout?.takeIf { it.spots.size > 1 }?.let { "Exercise ${it.index + 1} of ${it.spots.size} · " } ?: "") + setName
 
+    /** The set just finished, while it can still be carried on. */
+    val last get() = workout?.let { w -> w.last?.takeIf { w.part.isEmpty() } }
+    /** Undoes the end of the last set, for when it ended by mistake. Its reps go on from where they were. */
+    fun reopen() {
+        val w = workout ?: return; val l = last ?: return
+        val row = saved.lastOrNull()
+        if (row != null && row.exercise == nameOf(l) && row.set == l.spot.set && row.side == l.spot.side?.label.orEmpty()) { saved.removeAt(saved.lastIndex); runCatching { history.dropLast() } }
+        put(w.reopened()); startSet()
+    }
+    fun nameOf(l: Finished) = exercises.getValue(workout!!.chosen[l.index]).name
+
     /** Starts a set, or carries on with a paused one. */
     fun startSet() {
         val before = workout?.part ?: return
+        workout = workout?.copy(last = null)
         rest?.cancel(); coach = Coach(exercise, side); live = Live(reps = before); error = null; spokenCue = null; unseenSince = 0
         phase = Phase.WAITING; thumb = Hold(Sign.THUMB_UP); palm = Hold(Sign.OPEN_PALM); holding = false; repEnds.clear()
         earlier = before; before.forEach { _ -> repEnds += Long.MIN_VALUE }

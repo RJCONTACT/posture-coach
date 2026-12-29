@@ -16,6 +16,9 @@ data class Spot(val set: Int = 1, val side: Side? = null) {
     fun after() = if (side == Side.LEFT) copy(side = Side.RIGHT) else Spot(set + 1, side?.let { Side.LEFT })
 }
 
+/** A set that was just finished: where it was and its reps, so it can be carried on if it ended by mistake. */
+data class Finished(val index: Int, val spot: Spot, val part: List<RepResult>)
+
 /**
  * The one workout in progress. It is saved after every rep, so leaving or closing the app loses nothing.
  * The website has the same rules in session.js. Nothing here is about screens.
@@ -31,6 +34,8 @@ data class Workout(
     /** Reps of a set that was started but not finished. */
     val part: List<RepResult> = emptyList(),
     val results: List<SetResult> = emptyList(),
+    /** The set just finished, until another one starts. */
+    val last: Finished? = null,
     /** When it last changed, in milliseconds. */
     val at: Long = 0,
 ) {
@@ -44,14 +49,16 @@ data class Workout(
     val over get() = part.isEmpty() && doneCount == spots.size
 
     /** After the current set was saved: this exercise moves on to its next side or set. */
-    fun kept(r: SetResult) = copy(part = emptyList(), results = results + r, spots = spots.toMutableList().also { it[index] = spot.after() })
+    fun kept(r: SetResult) = copy(last = Finished(index, spot, part), part = emptyList(), results = results + r, spots = spots.toMutableList().also { it[index] = spot.after() })
+    /** Undoes the end of the last set. */
+    fun reopened() = last?.let { l -> copy(last = null, part = l.part, index = l.index, results = results.dropLast(1), spots = spots.toMutableList().also { it[l.index] = l.spot }) }
     fun swapped(i: Int, id: String, all: Map<String, Exercise>) =
-        copy(chosen = chosen.toMutableList().also { it[i] = id }, spots = spots.toMutableList().also { it[i] = first(id, all) })
+        copy(last = null, chosen = chosen.toMutableList().also { it[i] = id }, spots = spots.toMutableList().also { it[i] = first(id, all) })
 
     /** After the routine was changed: the same exercises keep their progress. */
     fun follow(new: Plan, all: Map<String, Exercise>): Workout {
         val ids = new.items.map { item -> item.options.firstOrNull { it in chosen } ?: item.options.first() }
-        return copy(plan = new, chosen = ids, spots = ids.map { id -> spots.getOrNull(chosen.indexOf(id)) ?: first(id, all) }, index = ids.indexOf(chosen[index]).coerceAtLeast(0))
+        return copy(last = null, plan = new, chosen = ids, spots = ids.map { id -> spots.getOrNull(chosen.indexOf(id)) ?: first(id, all) }, index = ids.indexOf(chosen[index]).coerceAtLeast(0))
     }
 
     fun write(): String = JSONObject().put("routine", routine ?: JSONObject.NULL).put("name", plan.name).put("index", index).put("at", at)
@@ -59,11 +66,13 @@ data class Workout(
             JSONObject().put("options", JSONArray(it.options)).put("sets", it.sets).put("reps", it.reps).put("weight", it.weight)
                 .put("chosen", chosen[i]).put("set", spots[i].set).put("side", spots[i].side?.label.orEmpty())
         }))
-        .put("part", JSONArray(part.map { r -> JSONArray(r.faults.map { it.cue }) }))
+        .put("part", cues(part))
+        .apply { last?.let { put("last", JSONObject().put("index", it.index).put("set", it.spot.set).put("side", it.spot.side?.label.orEmpty()).put("part", cues(it.part))) } }
         .put("results", JSONArray(results.map { JSONObject().put("exercise", it.exercise).put("reps", it.reps).put("good", it.good).put("fix", it.fix) }))
         .toString()
 
     companion object {
+        private fun cues(part: List<RepResult>) = JSONArray(part.map { r -> JSONArray(r.faults.map { it.cue }) })
         /** A workout nobody came back to for this long is over. */
         const val KEEP_MS = 12 * 3600 * 1000L
 
@@ -78,15 +87,20 @@ data class Workout(
             val o = JSONObject(text!!); val rows = o.getJSONArray("items").objects()
             val chosen = rows.map { it.getString("chosen") }; val index = o.getInt("index")
             require(chosen.isNotEmpty() && index in chosen.indices && chosen.all { it in all })
-            val rules = all.getValue(chosen[index]).rules
+            fun spot(r: JSONObject) = Spot(r.getInt("set").coerceAtLeast(1), Side.entries.firstOrNull { it.label == r.getString("side") })
+            fun part(r: JSONObject, i: Int) = r.getJSONArray("part").let { p ->
+                val rules = all.getValue(chosen[i]).rules
+                (0 until p.length()).map { n -> RepResult(p.getJSONArray(n).strings().mapNotNull { cue -> rules.firstOrNull { it.cue == cue } }) }
+            }
             Workout(
                 if (o.isNull("routine")) null else o.getString("routine"),
                 Plan(o.getString("name"), rows.map { PlanItem(it.getJSONArray("options").strings().filter { id -> id in all }, it.getInt("sets").coerceAtLeast(1), it.getString("reps"), it.getString("weight")) }),
                 chosen,
-                rows.map { r -> Spot(r.getInt("set").coerceAtLeast(1), Side.entries.firstOrNull { it.label == r.getString("side") }) },
+                rows.map(::spot),
                 index,
-                o.getJSONArray("part").let { p -> (0 until p.length()).map { i -> RepResult(p.getJSONArray(i).strings().mapNotNull { cue -> rules.firstOrNull { it.cue == cue } }) } },
+                part(o, index),
                 o.getJSONArray("results").objects().map { SetResult(it.getString("exercise"), it.getInt("reps"), it.getInt("good"), it.getString("fix")) },
+                o.optJSONObject("last")?.let { l -> l.getInt("index").let { Finished(it, spot(l), part(l, it)) } },
                 o.getLong("at"),
             )
         }.getOrNull()

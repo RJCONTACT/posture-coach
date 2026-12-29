@@ -180,6 +180,9 @@ private fun Splash() = Column(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp
     Text(buildAnnotatedString { append("One"); withStyle(SpanStyle(color = Palette.accent)) { append("More") } }, fontSize = 36.sp, fontWeight = FontWeight.Bold)
 }
 
+/** Offers to carry on with the set that just ended, in case it ended by mistake. */
+@Composable private fun Again(m: CoachModel) = m.last?.let { Pill("Not finished? Continue ${m.nameOf(it)}, ${reps(it.part.size)}", Modifier.padding(vertical = 10.dp).fillMaxWidth()) { m.reopen() } }
+
 /** The way out of a workout screen. The workout stays where it is. */
 @Composable private fun WayOut(m: CoachModel) = Back(if (m.alone) "Back to exercises" else "Back to routine") { m.back() }
 
@@ -197,6 +200,7 @@ private fun Ready(m: CoachModel) {
             m.side?.let { Text("${it.label.replaceFirstChar(Char::uppercase)} side ${if (it == Side.LEFT) "first" else "next"}", Modifier.padding(vertical = 4.dp), color = Palette.accent, fontSize = 18.sp) }
             val last = m.lastTime
             Quiet(if (last.isEmpty()) "First time doing this one" else "Last time: " + last.groupBy { it.side }.entries.joinToString("; ") { (s, sets) -> "$s ".trimStart() + sets.joinToString(", ") { "${it.reps}" } } + " reps")
+            Again(m)
             Box(Modifier.padding(vertical = 14.dp).card().background(halo(Palette.accent))) { Figure(ex, null, true, Modifier.fillMaxWidth().height(280.dp).padding(16.dp), m.side) }
             Column(Modifier.card().padding(20.dp)) {
             Text("Phone position", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -355,6 +359,7 @@ private fun Rest(m: CoachModel) = Column(Modifier.fillMaxSize(), horizontalAlign
         if (m.side != null && m.exercise.sideView) Quiet("Turn so your ${m.side!!.label} side is nearest the phone.")
         Progress(m, null)
         m.results.lastOrNull()?.let { Result(it) }
+        Again(m)
     }
     Big("Start next set") { m.startSet() }
     Link("End workout") { m.end() }
@@ -365,7 +370,7 @@ private fun Done(m: CoachModel) = Column(Modifier.fillMaxSize()) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Spacer(Modifier.height(24.dp)); Title(if (m.workout?.let { it.doneCount < it.spots.size } == true) "Workout ended" else "Workout done")
         m.workout?.let { if (it.spots.size > 1) Quiet("${it.doneCount} of ${it.spots.size} exercises done") }
-        Spacer(Modifier.height(16.dp)); m.results.forEach { Result(it) }
+        Spacer(Modifier.height(16.dp)); m.results.forEach { Result(it) }; Again(m)
     }
     if (m.workout?.let { it.doneCount < it.spots.size } == true) { Pill("Keep going", Modifier.fillMaxWidth().height(52.dp)) { m.resume() }; Spacer(Modifier.height(10.dp)) }
     Big("Back to home") { m.home() }; Spacer(Modifier.height(16.dp))
