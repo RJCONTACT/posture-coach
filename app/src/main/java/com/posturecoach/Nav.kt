@@ -9,6 +9,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -66,7 +67,7 @@ internal fun Tabbed(m: CoachModel, tab: Tab, content: @Composable ColumnScope.()
     val below = maxOf(16.dp, bars + 8.dp)
     Box(Modifier.fillMaxSize()) {
         Column(
-            Modifier.fillMaxSize().drawWithContent { page.record { drawRect(Palette.bg); this@drawWithContent.drawContent() }; drawLayer(page) }
+            Modifier.fillMaxSize().drawWithContent { if (!drawContext.canvas.nativeCanvas.isHardwareAccelerated) drawContent() else { page.record { drawRect(Palette.bg); this@drawWithContent.drawContent() }; drawLayer(page) } }
                 .nestedScroll(watch).verticalScroll(scroll).statusBarsPadding().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = below + NAV + 24.dp),
             content = content,
         )
@@ -129,6 +130,7 @@ private fun Modifier.glass(page: GraphicsLayer, scroll: ScrollState): Modifier {
     LaunchedEffect(behind, blur) { behind.renderEffect = frosted(blur) }
     return onGloballyPositioned { at = it.positionInRoot() }.drawBehind {
         scroll.value // Draws again whenever the page moves.
+        if (!drawContext.canvas.nativeCanvas.isHardwareAccelerated) { drawRect(Color(0xF51C2436)); return@drawBehind }
         // A little more than the bar, so the blur has something to take in at the edges.
         val more = (blur * 3).roundToInt()
         behind.record(size = IntSize(size.width.roundToInt() + more * 2, size.height.roundToInt() + more * 2)) { translate(more - at.x, more - at.y) { drawLayer(page) } }

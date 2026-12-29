@@ -151,7 +151,7 @@ What I want: """
     private fun similar(name: String, names: Map<String, String>): List<String> {
         fun parts(s: String) = words(s).split(" ").flatMap { w -> " $w ".windowed(2) }.toSet()
         val a = parts(name)
-        return names.map { (id, n) -> val b = parts(n); id to 2.0 * a.count { it in b } / (a.size + b.size) }.sortedByDescending { it.second }.let { all -> all.filter { it.second > .3 && it.second > all[0].second * .6 } }.take(3).map { it.first }
+        return names.map { (id, n) -> val b = parts(n); id to 2.0 * a.count { it in b } / (a.size + b.size) }.sortedByDescending { it.second }.let { all -> all.filter { it.second > .3 && it.second > all[0].second * .7 } }.take(3).map { it.first }
     }
 
     /** The answer to an AMOUNT problem. */

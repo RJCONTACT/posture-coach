@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.posturecoach.core.BodyMap
 import com.posturecoach.core.Muscles
 import com.posturecoach.core.Shape
@@ -36,7 +37,7 @@ val Figtree = FontFamily(listOf(400, 500, 600, 700).map { Font(R.font.figtree, F
 
 /** Figtree everywhere, with digits of the same width, so numbers don't jump as they change. */
 val Type = Typography().run {
-    fun TextStyle.ours() = copy(fontFamily = Figtree, fontFeatureSettings = "tnum")
+    fun TextStyle.ours() = copy(fontFamily = Figtree, fontFeatureSettings = "tnum", letterSpacing = 0.sp)
     Typography(
         displayLarge.ours(), displayMedium.ours(), displaySmall.ours(), headlineLarge.ours(), headlineMedium.ours(), headlineSmall.ours(), titleLarge.ours(), titleMedium.ours(), titleSmall.ours(),
         bodyLarge.ours(), bodyMedium.ours(), bodySmall.ours(), labelLarge.ours(), labelMedium.ours(), labelSmall.ours(),

@@ -122,7 +122,7 @@ internal fun Hero(over: String, name: String, muscles: Muscles) =
             Text(name, color = Color.White, fontSize = 32.sp, lineHeight = 37.sp, fontWeight = FontWeight.Bold)
             if (muscles.label.isNotEmpty()) Text(muscles.label, color = Color.White, fontSize = 16.sp, lineHeight = 21.sp)
         }
-        Body(muscles, 48.dp, colors = MapColors.GLOW, gap = 8.dp)
+        Body(muscles, 54.dp, colors = MapColors.GLOW)
     }
 
 @Composable internal fun Line(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(1.dp).background(Palette.divider))

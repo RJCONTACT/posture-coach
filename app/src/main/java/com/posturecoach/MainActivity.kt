@@ -263,7 +263,7 @@ private fun Ready(m: CoachModel) {
             if (m.builtIn.items.none { ex.id in it.options }) Quiet("This one is new and not yet tested with real people. If the count looks wrong, trust your own.", Modifier.padding(horizontal = 4.dp, vertical = 12.dp))
             Spacer(Modifier.height(12.dp))
         }
-        if (denied) Text("OneMore needs the camera to check your posture. It never records.", Modifier.padding(vertical = 8.dp), color = Palette.wrong)
+        Spacer(Modifier.height(12.dp)); if (denied) Text("OneMore needs the camera to check your posture. It never records.", Modifier.padding(vertical = 8.dp), color = Palette.wrong)
         Big(if (denied) "Open settings" else if (m.workout?.finished(m.index) == true) "Do an extra set" else "Start set") {
             val ok = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
             when {

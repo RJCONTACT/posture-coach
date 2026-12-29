@@ -85,7 +85,7 @@ private fun ColumnScope.TextPage(m: CoachModel) {
         val tall = maxHeight
         Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = tall)) {
             Title("Change with AI")
-            Quiet(if (m.answered) "Your answer is in. See what changes before you save." else "Copy your ${if (only == null) "routines" else "routine"}, ask for your change, then paste the answer here.", Modifier.padding(top = 10.dp, bottom = 12.dp))
+            Quiet(if (m.answered && m.answerError == null) "Your answer is in. See what changes before you save." else "Copy your ${if (only == null) "routines" else "routine"}, ask for your change, then paste the answer here.", Modifier.padding(top = 10.dp, bottom = 12.dp))
             Column(Modifier.card().padding(16.dp)) {
                 Heading(only ?: "All your routines", Modifier.padding(bottom = 12.dp))
                 val bad = m.answerError != null
@@ -144,7 +144,7 @@ private fun ColumnScope.Several(m: CoachModel, c: Check) {
         m.answerError?.let { Wrong(it, Modifier.padding(vertical = 8.dp)) }
         Spacer(Modifier.height(12.dp))
     }
-    val ready = c.previews.filter { it.ready }; val wrong = c.previews.sumOf { it.problems }
+    Spacer(Modifier.height(12.dp)); val ready = c.previews.filter { it.ready }; val wrong = c.previews.sumOf { it.problems }
     if (wrong > 0) Big("Fix ${many(wrong, "problem")}") { m.view(c.previews.first { it.problems > 0 }) }
     else Big(if (ready.isEmpty()) "Nothing to save" else if (ready.size == 1) "Save ${ready[0].name}" else "Save all ${ready.size} routines", enabled = ready.isNotEmpty()) { m.keepAnswer(ready) }
     if (wrong > 0 && ready.isNotEmpty()) Pill("Save only the ${if (ready.size == 1) "one" else "${ready.size}"} that ${if (ready.size == 1) "is" else "are"} ready", Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(min = 58.dp)) { m.keepAnswer(ready) }
@@ -198,7 +198,7 @@ private fun ColumnScope.Changes(m: CoachModel, p: Preview) {
         Column(Modifier.card().padding(8.dp), Arrangement.spacedBy(4.dp)) {
             when {
                 special -> p.rows.filter { it.kind != RowKind.REMOVED }.forEachIndexed { i, r -> Spare(m, r, i + 1, p.over > 0) }
-                p.fresh || p.replaces && !one -> p.rows.filter { it.kind != RowKind.REMOVED }.forEachIndexed { i, r -> if (r.problem != null) Trouble(m, r, i + 1) else Plain(m, r.now!!, i + 1) }
+                p.fresh || p.replaces && !one -> p.rows.filter { it.kind != RowKind.REMOVED }.forEachIndexed { i, r -> if (r.problem != null) Trouble(m, r, i + 1) else { if (i > 0) Line(Modifier.padding(horizontal = 6.dp)); Plain(m, r.now!!, i + 1) } }
                 one && before -> p.before.forEachIndexed { i, x ->
                     val r = p.rows.firstOrNull { it.was?.exercise == x.exercise }
                     Side(m, x, i + 1, if (r?.kind == RowKind.CHANGED) Look.CHANGED else if (r?.kind == RowKind.REMOVED || r?.kind == RowKind.SWAPPED) Look.REMOVED else null)
@@ -215,7 +215,7 @@ private fun ColumnScope.Changes(m: CoachModel, p: Preview) {
         if (asked.isNotEmpty()) Text(asked, Modifier.padding(horizontal = 4.dp, vertical = 8.dp).spoken(), color = Palette.accent)
         Spacer(Modifier.height(12.dp))
     }
-    val problems = p.rows.count { it.problem != null }
+    Spacer(Modifier.height(12.dp)); val problems = p.rows.count { it.problem != null }
     when {
         p.over > 0 -> Big("Leave out ${p.over} to save", enabled = false) {}
         p.matches -> {

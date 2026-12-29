@@ -356,7 +356,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         val ready = all.filter { it.ready }.ifEmpty { return }; val old = routines.toList() to weights
         val keeps = ready.mapNotNull { p -> if (p.replaces && !(replace ?: replaces(p))) p.asNew else p.keep }
         val new = keeps.map { k -> Routine(k.id.ifEmpty { UUID.randomUUID().toString() }, k.name, k.rows.map { Pick(it.exercise, it.sets, it.reps.toInt()) }) }
-        if (!store(new.filter { n -> old.first.none { it.id == n.id } } .let { more -> old.first.map { r -> new.firstOrNull { it.id == r.id } ?: r } + more })) { answerError = "This could not be saved. Check your phone's free storage."; return }
+        if (!store(old.first.map { r -> new.firstOrNull { it.id == r.id } ?: r } + new.filter { n -> old.first.none { it.id == n.id } })) { answerError = "This could not be saved. Check your phone's free storage."; return }
         putWeights(weights + ready.flatMap { it.weights.entries }.associate { it.key to it.value }); undo = old
         check = null; answer = ""; given = ""; followRoutine()
         val one = ready.singleOrNull()
@@ -374,7 +374,8 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         val (rows, kg) = undo ?: return
         if (!store(rows)) { savedNote = "This could not be undone. Check your phone's free storage."; return }
         putWeights(kg); undo = null; savedNote = null; followRoutine()
-        if (screen == Screen.PLAN) active?.let { show(it) } ?: if (key !in builtIns) { key = ""; use(builtIn); screen = Screen.HOME }
+        // A routine that was new is gone again.
+        val r = active; if (screen == Screen.PLAN) { if (r != null) show(r) else if (key !in builtIns) { key = ""; use(builtIn); screen = Screen.HOME } }
     }
 
     /** One screen back. Nothing in a workout is lost: a set is paused first, and leaving keeps the place. */
