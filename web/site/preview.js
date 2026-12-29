@@ -51,7 +51,7 @@ export function changes(a, exercises, { one, before, wide, assistant, asked }) {
       <p class="danger" role="alert" id="form-error">${esc(a.error)}</p><p class="said" role="status" id="asked">${esc(asked)}</p>`;
     const over = p.fresh ? "New routine, not saved yet" : "Preview, not saved yet", top = `<div class="top">${back("back", a.several ? "All changes" : "Back to the answer")}${views}</div>`;
     if (split) return `${top}<header class="compare-head"><div class="grow"><h1>${esc(p.name)}</h1><p class="quiet">${over}</p></div>${button(leave[0], leave[1], "pill")}${go}</header>
-      <div class="split"><h2 class="quiet">Before</h2><h2>After</h2>${p.rows.map(r => halves(p, r, r.kind === "REMOVED" ? 0 : ++n)).join("")}</div>${notes}`;
+      <div class="split"><h2 class="quiet">Before</h2><h2>After</h2>${p.rows.map(r => halves(p, r, r.kind === "REMOVED" ? 0 : kept.indexOf(r) + 1)).join("")}</div>${notes}`;
     return `${top}${hero(over, p.name, muscles(single && before ? p.before : p.after, exercises))}${notice}${sides}<div class="card rows">${rows.join("")}</div>${notes}
       <div class="bottom">${go}${extra}${button(leave[0], leave[1], "link center wide")}</div>`;
   }

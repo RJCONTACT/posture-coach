@@ -35,6 +35,12 @@ class AnswerTest {
         assertEquals(Item("barbell-back-squat", 3, "10", 40.0) to Item("barbell-back-squat", 4, "10", 42.5), p.rows[0].let { it.was to it.now }); assertEquals("leg-extension", p.rows[1].was!!.exercise)
     }
 
+    @Test fun aProblemStandsForTheOldExercise() {
+        one("# Leg day\n1. Barbell Back Squat: 3 x 0\n2. Leg Extension: 3 x 12").let { assertEquals(listOf(RowKind.PROBLEM, RowKind.SAME), kinds(it)); assertEquals("barbell-back-squat", it.rows[0].was!!.exercise) }
+        val p = one("# Leg day\n1. Barbell Back Squat: 3 x 10\n2. Moon Walk: 3 x 12"); assertEquals(listOf(RowKind.SAME, RowKind.PROBLEM), kinds(p)); assertEquals("leg-extension", p.rows[1].was!!.exercise)
+        assertEquals(listOf(RowKind.SAME, RowKind.REMOVED), kinds(one("# Leg day\n1. Barbell Back Squat: 3 x 10\n2. Moon Walk: 3 x 12", mapOf(p.rows[1].problem!!.key to ""))))
+    }
+
     @Test fun puttingLinesBack() {
         val text = "# Leg day\n1. Barbell Back Squat: 4 x 10, 50 kg\n2. Hip Thrust: 3 x 8\n3. Forward Lunge: 3 x 12"; val p = one(text)
         fun undo(vararg at: Int) = one(text, at.flatMap { p.rows[it].undo }.associateWith { "" })

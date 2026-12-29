@@ -160,7 +160,7 @@ What I want: """
     private fun top(reps: String) = reps.substringAfterLast('-').trim()
 
     /** A line of the answer, once it is known which exercise it is. */
-    private class Got(val item: Entry?, val problem: Problem?, val written: String, val out: String, val unknown: Boolean)
+    private class Got(val item: Entry?, val problem: Problem?, val written: String, val out: String, val unknown: Boolean, /** The exercise that a problem is about, if the app has it. */ val about: String = "")
 
     /**
      * Compares an assistant's answer with what the app has. [choices] are the person's answers: to a [Problem], an exercise id, an [amount] or [SKIP]; to a key
@@ -220,7 +220,7 @@ What I want: """
                 val chosen = amountOf(choices[line]); val written = if (has == null) l.name else ""
                 if (l.why != null && chosen == null) {
                     val was = before.firstOrNull { it.exercise == id }
-                    rows += Got(null, Problem(line, Trouble.AMOUNT, names.getValue(id), l.why, sets = l.sets.takeIf { it in SETS } ?: was?.sets ?: 3, reps = l.reps.takeIf { it in REPS && !l.timed } ?: was?.let { top(it.reps).toIntOrNull() } ?: 12), written, line, has == null); continue
+                    rows += Got(null, Problem(line, Trouble.AMOUNT, names.getValue(id), l.why, sets = l.sets.takeIf { it in SETS } ?: was?.sets ?: 3, reps = l.reps.takeIf { it in REPS && !l.timed } ?: was?.let { top(it.reps).toIntOrNull() } ?: 12), written, line, has == null, id); continue
                 }
                 if (l.from != null) ranges = true
                 // Only the app's own routines have ranges, so only a comparison with those needs one.
@@ -249,10 +249,12 @@ What I want: """
             fun was(e: Entry) = Item(e.exercise, e.sets, e.reps, weights[e.exercise])
             val items = kept.mapNotNull { it.item }; val differs = items != before
             fun now(e: Entry) = Item(e.exercise, e.sets, if (differs) top(e.reps) else e.reps, lifts[e.exercise] ?: weights[e.exercise])
-            val stays = kept.mapNotNull { it.item?.exercise }.toSet(); val gone = before.filter { it.exercise !in stays }.toMutableList()
+            val stays = kept.map { it.item?.exercise ?: it.about }.toSet(); val gone = before.filter { it.exercise !in stays }.toMutableList()
             val lines = kept.mapIndexed { i, r ->
-                val e = r.item ?: return@mapIndexed Row(RowKind.PROBLEM, null, null, out = r.out, problem = r.problem, written = r.written)
-                val b = before.firstOrNull { it.exercise == e.exercise }; val place = before.getOrNull(i)
+                val place = before.getOrNull(i)
+                // Until it is put right, a problem stands for the exercise it is about or takes the place of, so that one isn't shown as removed.
+                val e = r.item ?: return@mapIndexed Row(RowKind.PROBLEM, (before.firstOrNull { it.exercise == r.about } ?: place?.takeIf { r.about.isEmpty() && gone.remove(it) })?.let(::was), null, out = r.out, problem = r.problem, written = r.written)
+                val b = before.firstOrNull { it.exercise == e.exercise }
                 when {
                     b != null -> if (b == e && was(b).kg == now(e).kg) Row(RowKind.SAME, was(b), now(e), out = r.out, written = r.written) else Row(RowKind.CHANGED, was(b), now(e), listOf(undo(e.exercise)), r.out, written = r.written)
                     place != null && gone.remove(place) -> Row(RowKind.SWAPPED, was(place), now(e), listOf(undo(e.exercise), undo(place.exercise)), r.out, written = r.written)

@@ -48,6 +48,9 @@ test("every way to see a preview can be drawn", () => {
   const [a] = read("# Leg day\n1. Barbell Back Squat: 3 x 0\n2. Moon Walk: 3 x 12\n3. Forward Lunge: 3 x 12", "a");
   for (const view of [{}, { one: true }, { one: true, before: true }, { wide: true }]) { const html = page(a, view); assert.ok(html.includes("Leg day")); assert.ok(!/undefined|NaN|\[object/.test(html), html.match(/.{40}(undefined|NaN|\[object)/)?.[0]); }
 });
+test("side by side, both columns count from one", () => {
+  const [a] = read(ANSWER, "a"), html = page(a, { wide: true }), right = html.split('<h2>After</h2>')[1]; assert.deepEqual([...right.matchAll(/class="n">(\d*)</g)].map(m => m[1]), ["1", "1", "2"]); assert.match(right, /Not in the routine/);
+});
 test("exercises people taught can be used too, and names are never read as code", () => {
   const text = readFileSync(new URL("../dist/data/exercises/hammer-curl.md", import.meta.url), "utf8").replace(/^# .+/, "# Cable <Fly>");
   const all = { ...exercises, "own-1": new WebExercise("own-1", text), draft: new WebExercise("draft", text.replace("Cable <Fly>", "Half taught")) }, a = new Assist(builtIns, [], all, () => null);
