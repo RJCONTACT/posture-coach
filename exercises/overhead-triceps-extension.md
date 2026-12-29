@@ -1,5 +1,6 @@
 # Overhead Triceps Extension
 Group: arms
+Similar: triceps
 Equipment: dumbbell
 Works: arms
 Camera: side

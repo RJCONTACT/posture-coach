@@ -109,6 +109,7 @@ class MainActivity : ComponentActivity() {
                         when (model.screen) {
                             Screen.HOME -> Home(model)
                             Screen.PLAN -> PlanScreen(model)
+                            Screen.SWAP -> Swap(model)
                             Screen.LIBRARY -> Library(model, choosing = false)
                             Screen.CHOOSE -> Library(model, choosing = true)
                             Screen.EDIT -> EditRoutine(model)
@@ -247,7 +248,11 @@ private fun Ready(m: CoachModel) {
                 else -> ask.launch(Manifest.permission.CAMERA)
             }
         }
-        if (m.workout?.next != null) Link("Skip for now") { m.skip() } else Spacer(Modifier.height(16.dp))
+        val swap = m.here != null && m.canSwap(m.index); val skip = m.workout?.next != null
+        if (swap || skip) Row {
+            if (swap) Box(Modifier.weight(1f)) { Link("Swap exercise") { m.openSwap(m.index) } }
+            if (skip) Box(Modifier.weight(1f)) { Link("Skip for now") { m.skip() } }
+        } else Spacer(Modifier.height(16.dp))
     }
 }
 

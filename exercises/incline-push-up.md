@@ -1,5 +1,6 @@
 # Incline Push-Up
 Group: chest
+Similar: chest press
 Equipment: bench
 Works: chest, arms
 Camera: side

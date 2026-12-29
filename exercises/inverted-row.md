@@ -1,5 +1,6 @@
 # Inverted Row
 Group: back
+Similar: row
 Equipment: low bar
 Works: back, arms
 Camera: side

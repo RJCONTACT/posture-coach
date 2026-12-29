@@ -1,5 +1,6 @@
 # Seated Dumbbell Press
 Group: shoulders
+Similar: shoulder press
 Equipment: dumbbells, bench
 Works: shoulders, arms
 Camera: front

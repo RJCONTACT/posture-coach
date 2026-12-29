@@ -1,5 +1,6 @@
 # Hip Thrust
 Group: legs
+Similar: hips
 Equipment: barbell, bench
 Works: legs
 Camera: side

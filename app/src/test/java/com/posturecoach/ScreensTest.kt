@@ -259,6 +259,23 @@ class ScreensTest {
         assertEquals(model.builtIn, model.plan)
     }
 
+    @Test fun swapFromAMenu() {
+        ui.mainClock.autoAdvance = false
+        val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
+        ui.runOnUiThread { model.show(null) }; tick(1500)
+        ui.onNodeWithContentDescription("Swap Lat Pulldown").performClick(); tick(); ui.onNodeWithText("Similar exercises").assertIsDisplayed(); ui.onNodeWithText("✓ Chosen now").assertIsDisplayed(); shot("21-swap")
+        assertEquals(listOf("lat-pulldown", "pull-up", "straight-arm-pulldown"), model.swaps.first.take(3).map { it.id }); assertEquals("already in the routine", false, "seated-cable-row" in (model.swaps.first + model.swaps.second).map { it.id })
+        tap("Back to routine"); assertEquals("nothing changed", "lat-pulldown", model.chosen[0])
+        ui.onNodeWithContentDescription("Swap Lat Pulldown").performClick(); tick(); tap("Chin-Up"); assertEquals(Screen.PLAN, model.screen); ui.onNodeWithText("Chin-Up").assertIsDisplayed(); shot("22-swapped")
+        // From the exercise itself, such as when the machine is taken.
+        tap("Start workout"); assertEquals("Chin-Up", model.exercise.name); shot("23-ready-swap"); tap("Swap exercise"); ui.onNodeWithText("In your routine").assertIsDisplayed(); tap("Pull-Up")
+        assertEquals(Screen.READY, model.screen); assertEquals("Pull-Up", model.exercise.name)
+        ui.runOnUiThread { model.startSet(); model.live = Live(reps = listOf(RepResult(emptyList()))); model.finishSet() }
+        assertEquals("not after the first set", false, model.canSwap(0)); assertEquals("kept after a restart", "Pull-Up", CoachModel(model.getApplication()).exercise.name)
+        ui.runOnUiThread { model.home(); model.end(); model.home(); model.clearHistory() }
+        for (id in model.exercises.keys) assertEquals(id, true, Routines.swaps(listOf(id), model.exercises, emptyList()).first.size > 1)
+    }
+
     /** Draws every exercise the way the lists do, so a broken figure is easy to spot. */
     @Test fun everyFigure() {
         val all = Routines.find(ViewModelProvider(ui.activity)[CoachModel::class.java].exercises.values, "", "")
@@ -271,7 +288,7 @@ class ScreensTest {
         val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
         val row = model.plan.items.indexOfFirst { "one-arm-dumbbell-row" in it.options }
         ui.runOnUiThread {
-            while (model.chosen[row] != "one-arm-dumbbell-row") model.swap(row)
+            model.openSwap(row); model.swap("one-arm-dumbbell-row")
             model.saved.add(SavedSet(LocalDateTime.now().minusDays(7), "One-Arm Dumbbell Row", 1, 10, 9, "", "left"))
             model.saved.add(SavedSet(LocalDateTime.now().minusDays(7), "One-Arm Dumbbell Row", 1, 8, 8, "", "right"))
             model.open(row)
@@ -297,6 +314,6 @@ class ScreensTest {
         assertEquals(2, model.set); assertEquals(Side.LEFT, model.side)
         val kept = CoachModel(model.getApplication()).saved
         assertEquals(listOf("left" to 2, "right" to 3), kept.map { it.side to it.reps })
-        ui.runOnUiThread { model.home() }
+        ui.runOnUiThread { model.end(); model.home(); model.clearHistory() }
     }
 }

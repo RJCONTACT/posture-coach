@@ -1,5 +1,6 @@
 # Chin-Up
 Group: back
+Similar: pulldown
 Equipment: pull-up bar
 Works: back, arms
 Camera: front, far enough to see your whole body

@@ -1,5 +1,6 @@
 # Lying Leg Raise
 Group: core
+Similar: core
 Equipment: none
 Works: core
 Camera: side

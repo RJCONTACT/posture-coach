@@ -1,5 +1,6 @@
 # Back Extension
 Group: back
+Similar: hips
 Equipment: back extension bench
 Works: back, legs
 Camera: side

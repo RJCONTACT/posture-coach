@@ -1,5 +1,6 @@
 # Close-Grip Bench Press
 Group: arms
+Similar: triceps
 Equipment: barbell, bench
 Works: arms, chest
 Camera: side

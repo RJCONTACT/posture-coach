@@ -1,5 +1,6 @@
 # One-Arm Dumbbell Row
 Group: back
+Similar: row
 Equipment: dumbbell, bench
 Works: back, arms
 Camera: side, with the working arm nearest

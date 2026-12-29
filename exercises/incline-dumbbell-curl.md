@@ -1,5 +1,6 @@
 # Incline Dumbbell Curl
 Group: arms
+Similar: biceps
 Equipment: dumbbells, bench
 Works: arms
 Camera: side

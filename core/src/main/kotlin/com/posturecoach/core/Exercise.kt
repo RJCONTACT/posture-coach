@@ -41,6 +41,8 @@ data class Exercise(
     val prop: Prop = Prop.NONE, val extras: Map<String, List<Double>> = emptyMap(),
     /** For the library: legs, chest, back, shoulders, arms or core. Empty for exercises people taught. */
     val group: String = "", val equipment: String = "",
+    /** Exercises with the same word here can stand in for each other, such as "row". */
+    val similar: String = "",
 ) {
     val sideView get() = camera.startsWith("side", true)
 
@@ -76,7 +78,7 @@ data class Exercise(
                 Key.parse(field("Start pose"))?.let { a -> Key.parse(field("End pose"))?.let { b -> a to b } },
                 Prop.entries.firstOrNull { it.name.equals(field("Holding"), true) } ?: Prop.NONE,
                 listOf("Cable", "Seat", "Bench", "Arc", "Foot arc", "Other foot", "Turn").associateWith { k -> field(k).split(' ').mapNotNull { it.toDoubleOrNull() } }.filterValues { it.isNotEmpty() },
-                field("Group").lowercase(), field("Equipment"),
+                field("Group").lowercase(), field("Equipment"), field("Similar").lowercase(),
             )
         }
     }

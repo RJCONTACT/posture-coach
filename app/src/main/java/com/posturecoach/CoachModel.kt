@@ -23,7 +23,7 @@ import java.time.ZoneId
 import java.util.Locale
 import java.util.UUID
 
-enum class Screen { HOME, PLAN, LIBRARY, EDIT, CHOOSE, READY, WORKING, PAUSED, REST, DONE, HISTORY }
+enum class Screen { HOME, PLAN, SWAP, LIBRARY, EDIT, CHOOSE, READY, WORKING, PAUSED, REST, DONE, HISTORY }
 /** A set waits for a thumbs up, gives time to take hold of the weight, then counts. */
 enum class Phase { WAITING, GET_READY, COUNTING }
 
@@ -130,13 +130,26 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         val w = workout ?: return; val id = w.routine ?: return
         val new = builtIns[id] ?: routines.firstOrNull { it.id == id }?.let(::planOf)
         if (new == null || new.items.isEmpty()) { closeWorkout(); return }
-        if (new.items.none { w.chosen[w.index] in it.options }) keepSet()
+        if (w.chosen[w.index] !in w.chosenIn(new)) keepSet()
         put(workout!!.follow(new, exercises))
     }
 
-    fun swap(i: Int) {
-        val o = plan.items[i].options; chosen[i] = o[(o.indexOf(chosen[i]) + 1) % o.size]
-        here?.let { put(it.swapped(i, chosen[i], exercises)) }
+    /** The place in the routine that the swap menu is open for. */
+    var swapping by mutableIntStateOf(0); private set
+    /** Where the swap menu was opened from, to go back to. */
+    var swapFrom by mutableStateOf(Screen.PLAN); private set
+    /** An exercise can be swapped until its first set is started. */
+    fun canSwap(i: Int): Boolean {
+        val w = here ?: return !alone && i in plan.items.indices
+        return w.spots[i].set == 1 && w.spots[i].side != Side.RIGHT && !(i == w.index && w.part.isNotEmpty())
+    }
+    fun openSwap(i: Int) { if (canSwap(i)) { swapping = i; swapFrom = screen; error = null; screen = Screen.SWAP } }
+    /** The similar exercises and the others for the same body part. */
+    val swaps get() = Routines.swaps(plan.items[swapping].options, exercises, chosen.filterIndexed { i, _ -> i != swapping })
+    /** Puts another exercise in this place, for this workout only. */
+    fun swap(id: String) {
+        if (id != chosen[swapping]) { chosen[swapping] = id; here?.let { put(it.swapped(swapping, id, exercises)) } }
+        screen = swapFrom
     }
     /** Starts a new workout. If another one is in progress, it asks first. */
     private fun startNew(w: () -> Workout) {
@@ -235,6 +248,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     fun back() = when (screen) {
         Screen.WORKING -> pause()
         Screen.READY, Screen.PAUSED, Screen.REST -> leaveFor(if (alone) Screen.LIBRARY else Screen.PLAN)
+        Screen.SWAP -> screen = swapFrom
         Screen.CHOOSE -> { draftError = null; screen = Screen.EDIT }
         Screen.EDIT -> if (draft == before) leave() else leaving = true
         else -> home()

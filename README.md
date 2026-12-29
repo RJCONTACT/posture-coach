@@ -53,6 +53,7 @@ elbow 150 to 65
 - `moves` compares with the start of the rep. `at the end` checks only the hardest point.
 - `Sides: each` counts left and right separately, for one-arm or one-leg exercises.
 - `Group:` is legs, chest, back, shoulders, arms or core. With it, the app also notices when someone does a clearly different exercise.
+- `Similar:` is one word or two, such as row or chest press. **Swap** offers the exercises that have the same one.
 - `Animation:` names one of the movements in `core`. Or give the figure its own `Start pose:` and `End pose:`, as in [bodyweight-squat.md](exercises/bodyweight-squat.md).
 
 ## Use the algorithm in your own app

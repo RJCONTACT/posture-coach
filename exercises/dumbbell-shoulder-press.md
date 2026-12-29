@@ -1,5 +1,6 @@
 # Dumbbell Shoulder Press
 Group: shoulders
+Similar: shoulder press
 Equipment: dumbbells
 Works: shoulders, arms
 Camera: front
