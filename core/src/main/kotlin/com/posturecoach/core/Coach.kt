@@ -62,6 +62,7 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
     private var away = 0L        // how long they have been out of view
     private var idleAt = 0.0     // where in the movement they were when they last moved
     private var facing = false
+    private var wide = -1.0      // distance between the shoulders in the picture, compared with the torso
     private var leftSide = true
 
     // Which angles tell this exercise from another one, and what the figure shows for them at the start and end of a rep.
@@ -157,8 +158,10 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
     private fun turned(b: Body) {
         val p = b.flat; val body = ((p[11] + p[12] - p[23] - p[24]) * .5).len
         if (body < 1e-6 || listOf(11, 12, 23, 24).any { b.visibility[it] < .5 }) return
-        val wide = abs(p[11].x - p[12].x) / body
-        val now = if (facing) wide > .4 else wide > .55
+        val seen = abs(p[11].x - p[12].x) / body
+        // Averaged over a second or so, because one odd picture must not interrupt a rep.
+        wide = if (wide < 0) seen else wide + .1 * (seen - wide)
+        val now = if (facing) wide > .35 else wide > .5
         if (now != facing) { facing = now; smooth.clear(); torso = null; torsoAtRest = null; baseline = emptyMap(); since.clear(); if (state == State.MOVING) repFaults.clear(); state = State.WAIT; restSince = -1 }
     }
 
