@@ -1,7 +1,7 @@
 # What's new
 
 ## 0.11, 29 December 2026
-The Android app and the website have a new design. Version 0.11 installs over 0.10 and keeps your routines and history.
+The Android app and the website have a new design. It is live on the website, and the Android download follows as soon as it is signed. Version 0.11 installs over 0.10 and keeps your routines and history.
 
 It has passed automatic tests with simulated movement, but has not been confirmed in a real workout yet.
 

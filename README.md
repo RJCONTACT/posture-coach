@@ -1,6 +1,6 @@
 # OneMore
 
-### ⬇️ [Download the app for Android](https://github.com/RJCONTACT/posture-coach/raw/download/OneMore-0.11.apk) (version 0.11, 54 MB) · [What's new](CHANGELOG.md)
+### ⬇️ [Download the app for Android](https://github.com/RJCONTACT/posture-coach/raw/download/OneMore-0.10.apk) (version 0.10, 54 MB) · [What's new](CHANGELOG.md)
 ### ⬇️ [Download the algorithm](https://github.com/RJCONTACT/posture-coach/raw/download/posture-coach-core.jar) · [How to use it](core/README.md)
 ### ▶️ [Use it in your browser](https://onemore-workout.pages.dev) on iPhone, Android or a computer with a webcam
 
@@ -9,7 +9,7 @@ A free, open source rep counter and workout form checker. It watches your exerci
 **This is an early version. The posture checks have been tested with simulated movement, not yet with real people in a gym. It can miss mistakes, and it is not medical or injury advice.**
 
 ## Install on your phone
-1. On your Android phone, download [OneMore-0.11.apk](https://github.com/RJCONTACT/posture-coach/raw/download/OneMore-0.11.apk).
+1. On your Android phone, download [OneMore-0.10.apk](https://github.com/RJCONTACT/posture-coach/raw/download/OneMore-0.10.apk).
 2. Open it, and allow your browser to install apps if asked. It appears on your phone as **OneMore**.
 3. Allow the camera when you start your first set.
 
