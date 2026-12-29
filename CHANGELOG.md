@@ -1,0 +1,47 @@
+# What's new
+
+## 0.10, 29 December 2026
+The Android app and the website got the same changes. Version 0.10 installs over 0.9 and keeps your routines and history.
+
+It has passed automatic tests with simulated movement, but has not been confirmed in a real workout yet.
+
+### Hand signs
+- Thumbs up and open palm are recognised in gloves, both full-finger and half-finger gym gloves.
+- A sign needs a hand that is held still, so gripping a bar is less likely to be read as a palm.
+- "Keep holding" is now "Thumbs up seen" or "Palm seen", on screen and spoken, with what to do next underneath.
+
+### Counting
+- Rows and other side-view exercises also count reps when you face the phone.
+- Reps are counted aloud, and the app says when you reach your target.
+- You get 8 seconds to pick up your weight instead of 3. You can change this on the exercise screen.
+- Spoken corrections come at least 8 seconds apart, and unclear ones were reworded.
+
+### When a set ends
+- A set ends by itself after 10 seconds without moving, or 30 seconds out of view. Before, 10 seconds without a counted rep was enough. The app now tells you why it ended.
+- If a set ended too early, **Not finished?** continues it with its reps.
+
+### Pausing and moving around
+- Pause a set or a rest, and carry on where you were. Going back pauses the set instead of ending the workout.
+- Your workout is saved after every rep. The home screen offers to continue it for up to 12 hours, even after the app was closed.
+- Move between exercises in any order, or skip one for now. Each keeps its own place.
+- **Swap** opens a menu, with similar exercises first.
+- The camera view shows you, with the figure in the corner.
+
+### Weights
+- Enter the weight you lift for each exercise, in kg. It is saved with each set and remembered for next time.
+- Add or change the weight of past sets in History.
+
+### Routines and exercises
+- Five built-in routines instead of one: Upper Body Pull, Arms and Upper Chest, Lower Body and Abs, Posterior Chain and Abs, and Upper Body Push.
+- Three new machine exercises: Seated Machine Row, Machine Pulldown and Machine Shoulder Press. That makes 72 exercises.
+
+### Saved with each set
+- Why the set ended and which app version counted it. This stays on your device, like the rest of your history.
+
+### Known limits
+- **Gloves are not recognised every time.** On single test photos with gloves painted on by a script, thumbs up was recognised about 6 times in 10 and a palm about 8 times in 10. The app looks several times a second, so holding the sign helps. The buttons on screen always work.
+- **Facing the phone during a side-view exercise**, reps count but the app can't judge how far your arms move. Turn side-on for that.
+- Picking up or putting down weights can sometimes count as a rep.
+- Weights are in kg only.
+- Lying and floor exercises are the hardest for the app to see.
+- The three machine exercises have not been checked with people on those machines.
