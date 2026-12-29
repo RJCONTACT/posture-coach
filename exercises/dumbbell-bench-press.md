@@ -12,7 +12,7 @@ Camera: side
 elbow 150 to 95
 
 ## Watch for
-- arms: short pull | Lower a little further
+- arms: short pull | Lower the weight a little further
 - arms: short return | Press all the way up
 
 ## Figure

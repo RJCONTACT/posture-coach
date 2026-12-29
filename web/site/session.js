@@ -2,7 +2,7 @@
 // It mirrors CoachModel.kt in the Android app. Counting itself is the shared algorithm in /core.
 import { WebCoach, WebHold } from "./algorithm/algorithm.mjs";
 
-export const REST = 75, SWITCH = 20, READY = 3, LIFT_MS = 700, KEEP_MS = 12 * 3600 * 1000;
+export const REST = 75, SWITCH = 20, READY = 8, CUE_GAP = 8000, LIFT_MS = 700, KEEP_MS = 12 * 3600 * 1000;
 const day = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const nobody = { seen: false, missing: null, reps: [], part: null, cue: null, setDone: false };
 
@@ -27,7 +27,7 @@ export class Session {
     Object.assign(this, { plan, exercises, store, now, changed, replace, sound: true, key: "", workout: null });
     this.say = s => { if (this.sound) say(s); };
     this.chosen = plan.items.map(i => i.options[0]); this.saved = store.load();
-    this.restSeconds = REST;
+    this.restSeconds = REST; this.readySeconds = READY;
     this.own = [];   // exercises people taught, each { id, text, item }
     this.screen = "home"; this.live = nobody; this.phase = "waiting"; this.error = null; this.restLeft = 0; this.restPaused = false; this.startsIn = 0; this.holding = false;
   }
@@ -51,6 +51,8 @@ export class Session {
     const earlier = this.saved.filter(r => r.exercise === this.exercise.name && day(r.time) < day(this.now())), last = earlier.map(r => day(r.time)).sort().pop();
     return earlier.filter(r => day(r.time) === last);
   }
+  /** The lower end of the target, so 10 of "10-12". 0 when there is none. */
+  get goal() { return parseInt(this.item.reps, 10) || 0; }
   get lastReps() { return this.lastTime.filter(r => r.set === this.set && r.side === (this.side || "")).pop()?.reps ?? null; }
 
   /** Shows another routine. A workout in progress is not touched. */
@@ -114,6 +116,7 @@ export class Session {
   keepPart(time = this.now()) {
     const reps = this.workout.part, { spot } = this;
     if (!reps.length) return null;
+    this.error = null;
     const count = {}; reps.forEach(r => r.cues.forEach(c => { count[c] = (count[c] || 0) + 1; }));
     const fix = Object.keys(count).sort((a, b) => count[b] - count[a])[0] || "", good = reps.filter(r => r.good).length;
     const result = { exercise: this.exercise.name + (this.side ? `, ${this.side}` : ""), reps: reps.length, good, fix };
@@ -140,28 +143,30 @@ export class Session {
   startSet() {
     clearInterval(this.timer);
     this.base = this.workout.part; this.workout.last = null;
-    this.coach = new WebCoach(this.exercise, this.side); this.live = { ...nobody, reps: this.base }; this.error = null; this.spoken = null; this.spokenAt = 0; this.unseen = 0;
+    this.coach = new WebCoach(this.exercise, this.side); this.live = { ...nobody, reps: this.base }; this.error = null; this.spoken = null; this.spokenAt = -CUE_GAP; this.unseen = 0;
     this.phase = "waiting"; this.thumb = new WebHold("THUMB_UP"); this.palm = new WebHold("OPEN_PALM"); this.holding = false; this.ends = this.base.map(() => -Infinity);
-    this.say(`${this.exercise.name}, ${this.setName.toLowerCase()}${this.side ? `, ${this.side} side` : ""}. Thumbs up to ${this.base.length ? "continue" : "start"}.`);
+    this.say(`${this.exercise.name}, ${this.setName.toLowerCase()}${this.side ? `, ${this.side} side` : ""}. ${this.set === 1 && !this.base.length ? `${this.exercise.sideView ? "Turn your side to the camera" : "Face the camera"}. ` : ""}Thumbs up to ${this.base.length ? "continue" : "start"}.`);
     this.go("working");
   }
   get setName() { return this.set > this.item.sets ? "Extra set" : `Set ${this.set}`; }
   /** Starts the short countdown, after a thumbs up or a tap. */
   begin() {
     if (this.screen !== "working" || this.phase !== "waiting") return;
-    this.phase = "getready"; this.goAt = -1; this.startsIn = READY; this.holding = false;
-    this.say("Get ready. Three, two, one."); this.changed();
+    this.phase = "getready"; this.goAt = -1; this.startsIn = this.readySeconds; this.holding = false;
+    this.say("Get ready."); this.changed();
   }
   onBody(t, body, sign = null) {
     if (this.screen !== "working") return;
     if (this.phase === "getready") {
-      if (this.goAt < 0) this.goAt = t + READY * 1000;
-      this.startsIn = Math.max(0, Math.ceil((this.goAt - t) / 1000));
+      if (this.goAt < 0) this.goAt = t + this.readySeconds * 1000;
+      const left = Math.max(0, Math.ceil((this.goAt - t) / 1000));
+      if (left !== this.startsIn && left > 0 && left <= 3) this.say(String(left));
+      this.startsIn = left;
       // Whatever moved before now was not part of the set.
       if (t >= this.goAt) { this.phase = "counting"; this.coach = new WebCoach(this.exercise, this.side); this.say("Go"); }
     }
     const seen = this.coach.frame(t, body);
-    const reps = this.phase === "counting" ? [...this.base, ...seen.reps] : this.base;
+    const before = this.live.reps.length, reps = this.phase === "counting" ? [...this.base, ...seen.reps] : this.base;
     this.live = this.phase === "counting" ? { ...seen, reps } : { ...nobody, seen: seen.seen, missing: seen.missing, reps };
     if (reps.length !== this.workout.part.length) { this.workout.part = reps; this.persist(); }
     if (this.phase === "waiting") { const start = this.thumb.see(t, sign); this.holding = this.thumb.holding; if (start) this.begin(); }
@@ -175,12 +180,15 @@ export class Session {
         return this.finishSet();
       }
     }
-    const { cue, missing } = this.live;
+    const { cue, missing } = this.live, n = this.live.reps.length;
+    // Counting aloud shows from a distance that reps are being seen. A correction is not talked over.
+    if (n > before && n === this.goal) this.say(`${n}. Target reached.`);
+    else if (n > before && t - this.spokenAt > 2000) this.say(String(n));
     if (!cue || this.holding) this.spoken = null;
-    else if (cue !== this.spoken && t - this.spokenAt > 2500) { this.say(cue); this.spoken = cue; this.spokenAt = t; }
+    else if (cue !== this.spoken && t - this.spokenAt > CUE_GAP) { this.say(cue); this.spoken = cue; this.spokenAt = t; }
     if (this.live.seen) this.unseen = 0;
     else if (!this.unseen) this.unseen = t;
-    else if (t - this.unseen > 5000) { this.say(missing ? `I can't see your ${missing}` : "I can't see you"); this.unseen = t + 10000; }
+    else if (t - this.unseen > 5000) { this.say(missing ? `I can't see your ${missing}. Move back or tilt the camera.` : "I can't see you"); this.unseen = t + 10000; }
     if (this.live.setDone) this.finishSet(); else this.changed();
   }
   onError(message) { if (this.screen === "working") { this.error = message; this.say(message); this.changed(); } }
@@ -188,12 +196,12 @@ export class Session {
   finishSet() {
     this.hold();
     const { side } = this, r = this.keepPart();
-    if (!r) { this.say("No reps counted"); return this.go("ready"); }
-    this.say(`Set done. ${r.reps} reps, ${r.good} good.${r.fix ? ` Next time: ${r.fix}.` : ""}`);
-    const next = this.nextIndex;
+    if (!r) { this.error = "No reps were counted. Check where the camera is, then try again."; this.say("I didn't count any reps."); return this.go("ready"); }
+    const next = this.nextIndex, more = !this.finished(this.index), { error } = this;
+    this.say(`Set done. ${r.reps} rep${r.reps === 1 ? "" : "s"}.${r.fix ? ` Next time: ${r.fix}.` : ""} ${side === "left" ? "Now your right side." : more ? `Rest for ${this.restSeconds} seconds.` : next != null ? `Next exercise: ${this.exercises[this.workout.ids[next]].name}.` : "Workout done."}`);
     if (side === "left") this.rest(SWITCH);
-    else if (!this.finished(this.index)) this.rest(this.restSeconds);
-    else if (next != null) { this.workout.index = next; this.persist(); this.show(); }
+    else if (more) this.rest(this.restSeconds);
+    else if (next != null) { this.workout.index = next; this.persist(); this.show(); if (error) { this.error = error; this.changed(); } }
     else this.go("done");
   }
   rest(seconds) {
@@ -204,7 +212,7 @@ export class Session {
       if (this.restPaused) return;
       this.restLeft = Math.max(0, Math.ceil((this.restEnd - this.now()) / 1000));
       if (this.restLeft > 10) warned = false;
-      else if (!warned) { warned = true; this.say("Ten seconds"); }
+      else if (!warned) { warned = true; this.say("Rest ends in ten seconds"); }
       if (!this.restLeft) this.startSet(); else this.changed();
     }, 250);
   }

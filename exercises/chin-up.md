@@ -13,8 +13,8 @@ elbow 150 to 85
 
 ## Watch for
 - legs: hip moves over 35 | Keep your legs still
-- arms: short pull | Pull a little higher
-- arms: short return | Lower all the way
+- arms: short pull | Pull yourself a little higher
+- arms: short return | Lower yourself all the way
 
 ## Figure
 Start pose: 0 1.06 0 0 0.18 2.1 0.02 0.3 -0.4 1 0.1 0.28 -0.18

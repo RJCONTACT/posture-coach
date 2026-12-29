@@ -17,12 +17,13 @@ Needs Android 9 or later on a 64-bit ARM phone, such as a Google Pixel.
 
 ## Use it
 - Stand the phone upright, 2 to 3 metres away, with the screen facing you.
-- Hold a **thumbs up** to start counting. You then get three seconds to take hold of the weight.
+- Hold a **thumbs up** to start counting. You then get 8 seconds to take hold of the weight. You can change that on the exercise screen.
 - Hold up an **open palm**, fingers pointing up, to finish the set.
 - Good posture shows blue. The part to correct turns red, and the app says what to change.
 - Reps are in the panel at the bottom. A set also ends by itself 10 seconds after your last rep.
 - The camera is off while you rest.
 - Tap **Pause**, or go back, to put a set on hold with its reps kept. A thumbs up carries on. A rest can be paused too.
+- Reps are counted aloud, and the app says when you reach your target. If a set ended by mistake, tap **Not finished?** to carry on with it.
 - Leave a workout whenever you like. **Continue** on the home screen takes you back to the same set, even after closing the app, for up to 12 hours.
 - Tap **New routine** to make your own day, such as Leg day, from 69 exercises. Or browse the list and do a single exercise.
 - Exercises outside Upper Body Pull are new and less tested. If a count looks wrong, trust your own.

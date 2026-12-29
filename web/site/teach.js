@@ -1,22 +1,24 @@
 // Teaching the app a new exercise: a thumbs up, a few good reps, an open palm. Learning itself is in /core.
 import { WebHold, WebLearner } from "./algorithm/algorithm.mjs";
-import { LIFT_MS, READY } from "./session.js";
+import { LIFT_MS } from "./session.js";
 
 export const WANTED = 5;
 export class Teach {
   /** [plan] is { name, side, sets, reps, id }. */
-  constructor(plan, { say, changed, done }) {
-    Object.assign(this, { plan, changed, done, say, phase: "waiting", reps: 0, seen: false, holding: false, startsIn: 0, error: null, checked: 0 });
+  constructor(plan, { say, changed, done, ready = 3 }) {
+    Object.assign(this, { plan, changed, done, say, ready, phase: "waiting", reps: 0, seen: false, holding: false, startsIn: 0, error: null, checked: 0 });
     this.thumb = new WebHold("THUMB_UP"); this.palm = new WebHold("OPEN_PALM");
     say("Thumbs up when you're in the starting position.");
   }
-  begin() { if (this.phase !== "waiting") return; this.phase = "getready"; this.goAt = -1; this.startsIn = READY; this.holding = false; this.say("Hold still. Three, two, one."); this.changed(); }
+  begin() { if (this.phase !== "waiting") return; this.phase = "getready"; this.goAt = -1; this.startsIn = this.ready; this.holding = false; this.say("Get into the starting position and stay still."); this.changed(); }
   onBody(t, body, sign = null) {
     this.seen = !!body; this.last = t;
     if (this.phase === "waiting") { const go = this.thumb.see(t, sign); this.holding = this.thumb.holding; if (go) this.begin(); }
     else if (this.phase === "getready") {
-      if (this.goAt < 0) this.goAt = t + READY * 1000;
-      this.startsIn = Math.max(0, Math.ceil((this.goAt - t) / 1000));
+      if (this.goAt < 0) this.goAt = t + this.ready * 1000;
+      const left = Math.max(0, Math.ceil((this.goAt - t) / 1000));
+      if (left !== this.startsIn && left > 0 && left <= 3) this.say(String(left));
+      this.startsIn = left;
       if (t >= this.goAt) { this.phase = "learning"; this.learner = new WebLearner(this.plan.side); this.say(`Go. Do ${WANTED} slow, full reps.`); }
     }
     if (this.phase === "learning") {

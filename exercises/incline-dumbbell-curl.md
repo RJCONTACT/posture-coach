@@ -15,7 +15,7 @@ elbow 150 to 65
 - arms: upper arm moves over 30 | Keep your upper arms still
 - back: lean moves over 14 | Don't swing your body
 - arms: short pull | Curl a little higher
-- arms: short return | Lower all the way
+- arms: short return | Lower the weight all the way
 
 ## Figure
 Start pose: 0 0.5 0 -35 0.22 0.35 -0.25 0 -1 -0.4 0.13 0.06 0.38
