@@ -16,15 +16,16 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.Locale
 import java.util.UUID
 
-enum class Screen { HOME, PLAN, LIBRARY, EDIT, CHOOSE, READY, WORKING, REST, DONE, HISTORY }
+enum class Screen { HOME, PLAN, LIBRARY, EDIT, CHOOSE, READY, WORKING, PAUSED, REST, DONE, HISTORY }
 /** A set waits for a thumbs up, gives time to take hold of the weight, then counts. */
 enum class Phase { WAITING, GET_READY, COUNTING }
-data class SetResult(val exercise: String, val reps: Int, val good: Int, val worst: Rule?)
 
 class CoachModel(app: Application) : AndroidViewModel(app) {
     private val assets = app.assets
@@ -33,16 +34,20 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         .associate { f -> f.removeSuffix(".md").let { it to Exercise.parse(it, text("exercises/$f")) } }
     /** The routine that comes with the app. */
     val builtIn = Plan.parse(text("plans/" + assets.list("plans")!!.first { it.endsWith(".md") }))
-    /** What is being done now: the built-in routine, someone's own, or a single exercise. */
+    /** The routine on screen: the built-in one, someone's own, or a single exercise. */
     var plan by mutableStateOf(builtIn); private set
     val chosen = mutableStateListOf<String>().apply { addAll(plan.items.map { it.options.first() }) }
 
     private val settings = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
     var screen by mutableStateOf(Screen.HOME); private set
-    var index by mutableIntStateOf(0); private set
-    var set by mutableIntStateOf(1); private set
+    /** The workout in progress, or null. Every change to it is saved on the phone. */
+    var workout by mutableStateOf<Workout?>(null); private set
+    /** Asks whether to end the workout in progress. Holds what to do after a yes. */
+    var replacing by mutableStateOf<(() -> Unit)?>(null); private set
+    val index get() = workout?.index ?: 0
+    val set get() = workout?.spot?.set ?: 1
     /** The arm or leg being worked, or null when both work together. */
-    var side by mutableStateOf<Side?>(null); private set
+    val side get() = workout?.spot?.side
     var live by mutableStateOf(Live()); internal set
     var phase by mutableStateOf(Phase.WAITING); private set
     /** Seconds until counting begins, while getting ready. */
@@ -52,10 +57,11 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     var error by mutableStateOf<String?>(null)
     var restLeft by mutableIntStateOf(0); private set
     var restTotal by mutableIntStateOf(REST_SECONDS); private set
+    var restPaused by mutableStateOf(false); private set
     var sound by mutableStateOf(true)
     var cameraShown by mutableStateOf(false); private set
     var picture by mutableStateOf<Bitmap?>(null); private set
-    val results = mutableStateListOf<SetResult>()
+    val results get() = workout?.results.orEmpty()
     private val history = History(File(app.filesDir, "history.tsv"))
     val saved = mutableStateListOf<SavedSet>().apply { addAll(history.all()) }
 
@@ -63,8 +69,8 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     var restSeconds by mutableIntStateOf(settings.getInt("rest", REST_SECONDS)); private set
     fun changeRest(seconds: Int) { restSeconds = (restSeconds + seconds).coerceIn(15, 600); settings.edit().putInt("rest", restSeconds).apply() }
 
-    val item get() = plan.items[index]
-    val exercise get() = exercises.getValue(chosen[index])
+    val item get() = workout?.let { it.plan.items[it.index] } ?: plan.items[0]
+    val exercise get() = exercises.getValue(workout?.let { it.chosen[it.index] } ?: chosen[0])
 
     /** One day is one session. These are the sets from the last earlier day with this exercise. */
     val lastTime: List<SavedSet> get() {
@@ -76,6 +82,8 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     val lastReps get() = lastTime.lastOrNull { it.set == set && it.side == side?.label.orEmpty() }?.reps
 
     private var coach: Coach? = null
+    /** Reps from before the set was paused. */
+    private var earlier = emptyList<RepResult>()
     private var thumb = Hold(Sign.THUMB_UP)
     private var palm = Hold(Sign.OPEN_PALM)
     private var goAt = -1L
@@ -90,10 +98,71 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     private fun voiceReady() { ttsReady = true; tts.language = Locale.getDefault() }
     private fun say(s: String) { if (sound && ttsReady) tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, s) }
 
-    fun swap(i: Int) { val o = plan.items[i].options; chosen[i] = o[(o.indexOf(chosen[i]) + 1) % o.size] }
-    fun open(i: Int) { rest?.cancel(); index = i; set = 1; side = if (exercise.eachSide) Side.LEFT else null; error = null; screen = Screen.READY }
-    fun startWorkout() { results.clear(); open(0) }
-    fun home() { rest?.cancel(); if (coach != null) keepSet(); coach = null; tts.stop(); screen = Screen.HOME }
+    /** The workout in progress, if it belongs to the routine on screen. */
+    val here get() = workout?.takeIf { it.routine != null && !alone && it.routine == active?.id.orEmpty() }
+    /** The workout to offer to continue. */
+    val going get() = workout?.takeIf { it.begun }
+
+    private fun put(w: Workout?) {
+        workout = w?.copy(at = System.currentTimeMillis())
+        settings.edit().apply { if (w != null && w.begun) putString("workout", workout!!.write()) else remove("workout") }.apply()
+    }
+    /** Brings back a workout that was left unfinished. After half a day it is over, and its reps go to History. */
+    private fun restore() {
+        val w = Workout.read(settings.getString("workout", null), exercises) ?: return
+        workout = w
+        if (w.over || System.currentTimeMillis() - w.at > Workout.KEEP_MS) closeWorkout(LocalDateTime.ofInstant(Instant.ofEpochMilli(w.at), ZoneId.systemDefault())) else followRoutine()
+    }
+    /** Keeps the workout in step with its routine, which may have been changed or deleted. */
+    private fun followRoutine() {
+        val w = workout ?: return; val id = w.routine ?: return
+        val new = if (id.isEmpty()) builtIn else routines.firstOrNull { it.id == id }?.let(::planOf)
+        if (new == null || new.items.isEmpty()) { closeWorkout(); return }
+        if (new.items.none { w.chosen[w.index] in it.options }) keepSet()
+        put(workout!!.follow(new, exercises))
+    }
+
+    fun swap(i: Int) {
+        val o = plan.items[i].options; chosen[i] = o[(o.indexOf(chosen[i]) + 1) % o.size]
+        here?.let { put(it.swapped(i, chosen[i], exercises)) }
+    }
+    /** Starts a new workout. If another one is in progress, it asks first. */
+    private fun startNew(w: () -> Workout) {
+        val go = { closeWorkout(); put(w()); enter() }
+        if (going != null) replacing = go else go()
+    }
+    fun replace(yes: Boolean) { val go = replacing; replacing = null; if (yes) go?.invoke() }
+    /** Opens one exercise of the routine on screen, in the workout in progress if there is one. */
+    fun open(i: Int) {
+        val w = here
+        if (w == null) { val p = plan; val ids = chosen.toList(); val id = active?.id.orEmpty(); startNew { Workout.start(id, p, ids, i, exercises) }; return }
+        if (i != w.index) { keepSet(); put(workout!!.copy(index = i)) }
+        enter()
+    }
+    fun startWorkout() { if (here?.begun == true) resume() else open(0) }
+    /** Back into the workout, at the same set. */
+    fun resume() {
+        val w = workout ?: return
+        active = routines.firstOrNull { it.id == w.routine }; alone = w.routine == null; plan = w.plan; chosen.clear(); chosen.addAll(w.chosen)
+        if (w.finished(w.index) && w.part.isEmpty()) w.next?.let { put(w.copy(index = it)) }
+        enter()
+    }
+    /** The screen to be on before a set: Paused if it has reps already. */
+    private fun enter() { rest?.cancel(); error = null; screen = if (workout!!.part.isEmpty()) Screen.READY else Screen.PAUSED }
+    fun skip() { val i = workout?.next ?: return; keepSet(); put(workout!!.copy(index = i)); enter() }
+
+    /** Stops the set for now. Its reps are kept, and the camera goes off. */
+    fun pause() { if (screen != Screen.WORKING) return; hold(); say("Paused"); screen = Screen.PAUSED }
+    /** The app went out of sight. A set that is running can't be seen any more, so it waits. */
+    fun hidden() { if (phase != Phase.WAITING) pause() }
+    private fun hold() { rest?.cancel(); if (coach != null) workout?.let { put(it.copy(part = live.reps)) }; coach = null; holding = false }
+    /** Leaves the workout for another screen, to come back to later. */
+    private fun leaveFor(to: Screen) { hold(); tts.stop(); if (workout?.begun == false) put(null); screen = to }
+    fun home() { if (screen == Screen.DONE) closeWorkout(); leaveFor(Screen.HOME) }
+    /** Shows what was done. The workout can still be continued from there if exercises are left. */
+    fun end() { hold(); keepSet(); if (results.isNotEmpty()) screen = Screen.DONE else { closeWorkout(); screen = Screen.HOME } }
+    /** Forgets the workout. Reps not saved yet go to History first. */
+    private fun closeWorkout(time: LocalDateTime = LocalDateTime.now()) { if (workout != null) keepSet(time); put(null) }
 
     /** People's own routines, kept on the phone. */
     val routines = mutableStateListOf<Routine>().apply { addAll(Routines.read(settings.getString("routines", null))) }
@@ -106,10 +175,15 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     var group by mutableStateOf("")
 
     fun planOf(r: Routine) = Routines.asPlan(r, exercises.keys)
-    private fun use(p: Plan) { if (p != plan) { plan = p; chosen.clear(); chosen.addAll(p.items.map { it.options.first() }); index = 0 } }
-    fun show(r: Routine?) { active = r; alone = false; use(r?.let(::planOf) ?: builtIn); screen = Screen.PLAN }
+    private fun use(p: Plan) { if (p != plan) { plan = p; chosen.clear(); chosen.addAll(p.items.map { it.options.first() }) } }
+    fun show(r: Routine?) { active = r; alone = false; use(r?.let(::planOf) ?: builtIn); here?.let { chosen.clear(); chosen.addAll(it.chosen) }; screen = Screen.PLAN }
     fun browse() { words = ""; group = ""; screen = Screen.LIBRARY }
-    fun single(id: String) { active = null; alone = true; use(Plan(exercises.getValue(id).name, listOf(PlanItem(listOf(id), 3, "10", "")))); startWorkout() }
+    fun single(id: String) {
+        val w = going
+        if (w != null && w.routine == null && w.chosen.single() == id) { resume(); return }
+        val p = Plan(exercises.getValue(id).name, listOf(PlanItem(listOf(id), 3, "10", "")))
+        startNew { active = null; alone = true; use(p); Workout.start(null, p, listOf(id), 0, exercises) }
+    }
 
     /** The routine being made or changed. Nothing is kept until it is saved. */
     var draft by mutableStateOf(Routine()); private set
@@ -138,13 +212,14 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     fun keepRoutine() {
         Routines.problem(draft, routines)?.let { draftError = it; return }
         val r = draft.copy(id = draft.id.ifEmpty { UUID.randomUUID().toString() }, name = draft.name.trim())
-        if (store(if (draft.id.isEmpty()) routines + r else routines.map { if (it.id == r.id) r else it })) show(r)
+        if (store(if (draft.id.isEmpty()) routines + r else routines.map { if (it.id == r.id) r else it })) { followRoutine(); show(r) }
     }
-    fun deleteRoutine() { if (store(routines.filter { it.id != draft.id })) { active = null; use(builtIn); screen = Screen.HOME } }
+    fun deleteRoutine() { if (store(routines.filter { it.id != draft.id })) { followRoutine(); active = null; use(builtIn); screen = Screen.HOME } }
 
-    /** One screen back. */
+    /** One screen back. Nothing in a workout is lost: a set is paused first, and leaving keeps the place. */
     fun back() = when (screen) {
-        Screen.READY -> screen = if (alone) Screen.LIBRARY else Screen.PLAN
+        Screen.WORKING -> pause()
+        Screen.READY, Screen.PAUSED, Screen.REST -> leaveFor(if (alone) Screen.LIBRARY else Screen.PLAN)
         Screen.CHOOSE -> { draftError = null; screen = Screen.EDIT }
         Screen.EDIT -> if (draft == before) leave() else leaving = true
         else -> home()
@@ -153,24 +228,31 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     fun showHistory() { screen = Screen.HISTORY }
     fun clearHistory() { history.clear(); saved.clear() }
 
-    /** Adds the current set to the results and saves it on the phone. */
-    private fun keepSet(): SetResult? {
-        val reps = live.reps
+    /** Saves the reps of the current set in History, if there are any, and moves the exercise on to its next side or set. */
+    private fun keepSet(time: LocalDateTime = LocalDateTime.now()): SetResult? {
+        val w = workout ?: return null; val reps = w.part
         if (reps.isEmpty()) return null
-        val worst = reps.flatMap { it.faults }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
-        val result = SetResult(exercise.name + (side?.let { ", ${it.label}" } ?: ""), reps.size, reps.count { it.good }, worst)
-        results += result
-        val row = SavedSet(LocalDateTime.now(), exercise.name, set, result.reps, result.good, worst?.cue.orEmpty(), side?.label.orEmpty())
+        val fix = reps.flatMap { it.faults }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key?.cue.orEmpty()
+        val result = SetResult(exercise.name + (side?.let { ", ${it.label}" } ?: ""), reps.size, reps.count { it.good }, fix)
+        val row = SavedSet(time, exercise.name, set, result.reps, result.good, fix, side?.label.orEmpty())
         saved += row
         runCatching { history.add(row) }.onFailure { error = "This set could not be saved. Check your phone's free storage." }
+        put(w.kept(result))
         return result
     }
 
+    val setName get() = if (set > item.sets) "Extra set" else "Set $set of ${item.sets}"
+    /** Where the person is, such as "Exercise 2 of 5 · Set 1 of 3". */
+    val place get() = (workout?.takeIf { it.spots.size > 1 }?.let { "Exercise ${it.index + 1} of ${it.spots.size} · " } ?: "") + setName
+
+    /** Starts a set, or carries on with a paused one. */
     fun startSet() {
-        rest?.cancel(); coach = Coach(exercise, side); live = Live(); error = null; spokenCue = null; unseenSince = 0
+        val before = workout?.part ?: return
+        rest?.cancel(); coach = Coach(exercise, side); live = Live(reps = before); error = null; spokenCue = null; unseenSince = 0
         phase = Phase.WAITING; thumb = Hold(Sign.THUMB_UP); palm = Hold(Sign.OPEN_PALM); holding = false; repEnds.clear()
+        earlier = before; before.forEach { _ -> repEnds += Long.MIN_VALUE }
         screen = Screen.WORKING
-        say("${exercise.name}, set $set${side?.let { ", ${it.label} side" } ?: ""}. Thumbs up to start.")
+        say("${exercise.name}, ${if (set > item.sets) "extra set" else "set $set"}${side?.let { ", ${it.label} side" } ?: ""}. Thumbs up to ${if (before.isEmpty()) "start" else "continue"}.")
     }
 
     /** Starts the short countdown, after a thumbs up or a tap. */
@@ -189,7 +271,8 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
             if (t >= goAt) { phase = Phase.COUNTING; coach = Coach(exercise, side); say("Go") }
         }
         val now = coach?.frame(t, body) ?: return
-        live = if (phase == Phase.COUNTING) now else Live(now.seen, now.missing)
+        live = if (phase == Phase.COUNTING) now.copy(reps = earlier + now.reps) else Live(now.seen, now.missing, earlier)
+        workout?.let { if (live.reps.size != it.part.size) put(it.copy(part = live.reps)) }
         if (phase == Phase.WAITING) { val start = thumb.see(t, sign); holding = thumb.holding; if (start) begin() }
         if (phase == Phase.COUNTING) {
             while (repEnds.size < live.reps.size) repEnds += t
@@ -216,25 +299,28 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     fun onError(message: String) { if (screen == Screen.WORKING) { error = message; say(message) } }
 
     fun finishSet() {
-        val result = keepSet()
-        coach = null; holding = false
+        hold()
+        val was = side; val result = keepSet()
         if (result == null) { say("No reps counted"); screen = Screen.READY; return }
-        say("Set done. ${result.reps} reps, ${result.good} good." + (result.worst?.let { " Next time: ${it.cue}." } ?: ""))
+        say("Set done. ${result.reps} reps, ${result.good} good." + (if (result.fix.isEmpty()) "" else " Next time: ${result.fix}."))
+        val w = workout!!; val next = w.next
         when {
-            side == Side.LEFT -> { side = Side.RIGHT; screen = Screen.REST; countDown(SWITCH_SECONDS) }
-            set < item.sets -> { set++; if (side != null) side = Side.LEFT; screen = Screen.REST; countDown(restSeconds) }
-            index < plan.items.lastIndex -> open(index + 1)
+            was == Side.LEFT -> { screen = Screen.REST; countDown(SWITCH_SECONDS) }
+            !w.finished(w.index) -> { screen = Screen.REST; countDown(restSeconds) }
+            next != null -> { put(w.copy(index = next)); enter() }
             else -> screen = Screen.DONE
         }
     }
 
     private fun countDown(seconds: Int) {
-        restLeft = seconds; restTotal = seconds
+        restLeft = seconds; restTotal = seconds; restPaused = false
         rest = viewModelScope.launch {
-            while (restLeft > 0) { if (restLeft == 10) say("Ten seconds"); delay(1000); restLeft-- }
+            while (restLeft > 0) { if (restPaused) { delay(200); continue }; if (restLeft == 10) say("Ten seconds"); delay(1000); if (!restPaused) restLeft-- }
             startSet()
         }
     }
+    /** Holds the countdown where it is, or lets it run on. */
+    fun toggleRest() { if (screen == Screen.REST) restPaused = !restPaused }
     /** Makes this one rest longer or shorter. Taking off more than is left starts the next set. */
     fun addRest(seconds: Int) {
         if (screen != Screen.REST) return
@@ -242,6 +328,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         if (restLeft == 0) startSet()
     }
 
+    init { restore() }
     override fun onCleared() { tts.shutdown() }
     companion object { const val REST_SECONDS = 75; const val SWITCH_SECONDS = 20; const val READY_SECONDS = 3; const val LIFT_MS = 700L }
 }

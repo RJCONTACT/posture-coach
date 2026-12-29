@@ -7,7 +7,7 @@ const legs = { id: "a", name: "Leg day", items: [{ id: "bodyweight-squat", sets:
 test("a routine is done in order, then the workout ends", () => {
   const s = new Session({ name: "Other", items: [] }, exercises, { store: { load: () => [], save: () => {} } });
   s.use(asPlan(legs, exercises)); assert.equal(s.plan.name, "Leg day"); s.startWorkout(); assert.equal(s.exercise.id, "bodyweight-squat"); assert.equal(s.item.reps, "10");
-  const finish = () => { s.live = { ...s.live, reps: [{ good: true, cues: [] }] }; s.finishSet(); clearInterval(s.timer); };
+  const finish = () => { s.startSet(); s.live = { ...s.live, reps: [{ good: true, cues: [] }] }; s.finishSet(); clearInterval(s.timer); };
   finish(); assert.equal(s.exercise.id, "forward-lunge"); while (s.screen !== "done") finish(); assert.ok(s.results.length >= 2);
 });
 test("a deleted exercise is left out", () => assert.deepEqual(asPlan({ ...legs, items: [...legs.items, { id: "own-1", sets: 3, reps: 5 }] }, exercises).items.map(i => i.options[0]), ["bodyweight-squat", "forward-lunge"]));

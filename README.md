@@ -22,6 +22,8 @@ Needs Android 9 or later on a 64-bit ARM phone, such as a Google Pixel.
 - Good posture shows blue. The part to correct turns red, and the app says what to change.
 - Reps are in the panel at the bottom. A set also ends by itself 10 seconds after your last rep.
 - The camera is off while you rest.
+- Tap **Pause**, or go back, to put a set on hold with its reps kept. A thumbs up carries on. A rest can be paused too.
+- Leave a workout whenever you like. **Continue** on the home screen takes you back to the same set, even after closing the app, for up to 12 hours.
 - Tap **New routine** to make your own day, such as Leg day, from 69 exercises. Or browse the list and do a single exercise.
 - Exercises outside Upper Body Pull are new and less tested. If a count looks wrong, trust your own.
 - Every set is saved under History. During a set you see your target, the reps done, and what you did last time.

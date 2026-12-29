@@ -2,6 +2,7 @@ package com.posturecoach
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.posturecoach.core.Exercise
 import com.posturecoach.core.Plan
+import com.posturecoach.core.Side
 
 private fun count(n: Int) = if (n == 1) "1 exercise" else "$n exercises"
 private fun Exercise.about() = group.replaceFirstChar(Char::uppercase) + " · " + if (equipment == "none") "no equipment" else equipment
@@ -46,9 +48,10 @@ internal fun Home(m: CoachModel) = Column(Modifier.fillMaxSize().verticalScroll(
         Text("OneMore", Modifier.weight(1f).padding(start = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         Pill("History") { m.showHistory() }
     }
+    m.going?.let { Current(m, it) }
     Title("Your routines"); Spacer(Modifier.height(14.dp))
-    RoutineRow(m, m.builtIn) { m.show(null) }
-    m.routines.forEach { r -> key(r.id) { RoutineRow(m, m.planOf(r)) { m.show(r) } } }
+    RoutineRow(m, m.builtIn, "") { m.show(null) }
+    m.routines.forEach { r -> key(r.id) { RoutineRow(m, m.planOf(r), r.id) { m.show(r) } } }
     Pill("+ New routine", Modifier.fillMaxWidth().height(52.dp)) { m.edit(Routine()) }
     Text("Exercises", Modifier.padding(top = 28.dp, bottom = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
     Pill("Browse all ${m.exercises.size} exercises", Modifier.fillMaxWidth().height(52.dp)) { m.browse() }
@@ -58,15 +61,30 @@ internal fun Home(m: CoachModel) = Column(Modifier.fillMaxSize().verticalScroll(
     )
 }
 
+/** The workout in progress, at the top of the home screen. */
 @Composable
-private fun RoutineRow(m: CoachModel, plan: Plan, open: () -> Unit) =
+private fun Current(m: CoachModel, w: Workout) = Column(Modifier.padding(bottom = 20.dp).fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Palette.glow).padding(20.dp)) {
+    Text("Workout in progress", color = Color.White, fontSize = 15.sp)
+    Text(w.plan.name, color = Color.White, fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
+    val next = (if (w.spots.size > 1) "${w.doneCount} of ${w.spots.size} exercises done. Next: ${m.exercise.name}, ${m.setName.lowercase()}" else m.setName) +
+        (m.side?.let { ", ${it.label} side" } ?: "") + if (w.part.isEmpty()) "" else ", ${reps(w.part.size)} so far"
+    Text(next, Modifier.padding(top = 4.dp, bottom = 14.dp), color = Color.White, fontSize = 15.sp, lineHeight = 21.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button({ m.resume() }, Modifier.weight(1f).heightIn(min = 48.dp), shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF12307A))) { Text("Continue", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+        Pill("End workout", Modifier.weight(1f)) { m.end() }
+    }
+}
+
+@Composable
+private fun RoutineRow(m: CoachModel, plan: Plan, id: String, open: () -> Unit) =
     Row(Modifier.padding(bottom = 10.dp).card().clickable(onClick = open).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         plan.items.firstOrNull()?.let { Thumb(m.exercises.getValue(it.options.first())) }
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(plan.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Quiet(if (plan.items.isEmpty()) "No exercises left" else count(plan.items.size))
         }
-        if (plan.items.isNotEmpty()) Pill("Start", Modifier.semantics { contentDescription = "Start ${plan.name}" }) { open(); m.startWorkout() }
+        val word = if (m.going?.routine == id) "Continue" else "Start"
+        if (plan.items.isNotEmpty()) Pill(word, Modifier.semantics { contentDescription = "$word ${plan.name}" }) { open(); m.startWorkout() }
     }
 
 /** One routine: what is in it, and the button that starts it. */
@@ -76,7 +94,7 @@ internal fun PlanScreen(m: CoachModel) = Column(Modifier.fillMaxSize()) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Palette.glow).padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(vertical = 24.dp)) {
-                Text("Your routine", Modifier.padding(bottom = 4.dp), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium); Title(m.plan.name)
+                Text(m.here?.takeIf { it.begun }?.let { "${it.doneCount} of ${it.spots.size} exercises done" } ?: "Your routine", Modifier.padding(bottom = 4.dp), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium); Title(m.plan.name)
             }
             m.chosen.firstOrNull()?.let { Still(m.exercises.getValue(it), Modifier.size(120.dp, 168.dp).padding(vertical = 12.dp), Color.White) }
         }
@@ -84,20 +102,24 @@ internal fun PlanScreen(m: CoachModel) = Column(Modifier.fillMaxSize()) {
         if (m.plan.items.isEmpty()) Quiet("The exercises in this routine are no longer in the app. Edit it to add others.", Modifier.padding(bottom = 16.dp))
         m.plan.items.forEachIndexed { i, item ->
             val ex = m.exercises.getValue(m.chosen[i])
-            Row(Modifier.padding(bottom = 10.dp).card().clickable { m.results.clear(); m.open(i) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            val w = m.here?.takeIf { it.begun }; val done = w?.let { it.spots[i].set - 1 } ?: 0; val all = w?.finished(i) == true; val now = w?.index == i && !all
+            Row(Modifier.padding(bottom = 10.dp).card().then(if (now) Modifier.border(2.dp, Palette.accent, RoundedCornerShape(28.dp)) else Modifier).clickable { m.open(i) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Thumb(ex)
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     Text(ex.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     // The planned weight belongs to the planned exercise, not to a swap.
-                    Quiet("${item.sets} sets of ${item.reps}" + if (m.chosen[i] == item.options.first() && item.weight.isNotEmpty()) " · ${item.weight}" else "")
+                    Quiet(if (all) "✓ Done" else if (done > 0) "$done of ${item.sets} sets done" else "${item.sets} sets of ${item.reps}" + if (m.chosen[i] == item.options.first() && item.weight.isNotEmpty()) " · ${item.weight}" else "")
                 }
-                if (item.options.size > 1) Pill("Swap", Modifier.semantics { contentDescription = "Swap ${ex.name}" }) { m.swap(i) }
+                if (item.options.size > 1 && done == 0 && w?.spots?.get(i)?.side != Side.RIGHT && !(now && w!!.part.isNotEmpty())) Pill("Swap", Modifier.semantics { contentDescription = "Swap ${ex.name}" }) { m.swap(i) }
             }
         }
         m.active?.let { r -> Pill("Edit this routine", Modifier.fillMaxWidth().height(52.dp)) { m.edit(r) } }
     }
-    if (m.plan.items.isNotEmpty()) { Spacer(Modifier.height(12.dp)); Big("Start workout") { m.startWorkout() } }
-    Spacer(Modifier.height(16.dp))
+    if (m.plan.items.isNotEmpty()) {
+        Spacer(Modifier.height(12.dp))
+        if (m.here?.begun == true) { Big("Continue workout") { m.resume() }; Link("End workout") { m.end() } }
+        else { Big("Start workout") { m.startWorkout() }; Spacer(Modifier.height(16.dp)) }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

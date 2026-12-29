@@ -5,17 +5,18 @@ import { Session } from "./session.js";
 import { MOST, NAMES, asPlan, move, problem, read } from "./routines.js";
 import { CATEGORIES, GROUPS, Teach, WANTED, bodyPart, checks, cleanName, without } from "./teach.js";
 
-const app = document.getElementById("app"), KEY = "posture-coach-history", OWN = "posture-coach-exercises", REST_KEY = "posture-coach-rest", ROUTINES_KEY = "posture-coach-routines";
+const app = document.getElementById("app"), KEY = "posture-coach-history", OWN = "posture-coach-exercises", REST_KEY = "posture-coach-rest", ROUTINES_KEY = "posture-coach-routines", WORKOUT_KEY = "posture-coach-workout";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const cap = s => s[0].toUpperCase() + s.slice(1), $ = q => app.querySelector(q);
-const store = { load: () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }, save: rows => localStorage.setItem(KEY, JSON.stringify(rows)) };
+const store = { load: () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }, save: rows => localStorage.setItem(KEY, JSON.stringify(rows)),
+  loadWorkout: () => { try { return JSON.parse(localStorage.getItem(WORKOUT_KEY)); } catch { return null; } }, saveWorkout: w => w ? localStorage.setItem(WORKOUT_KEY, JSON.stringify(w)) : localStorage.removeItem(WORKOUT_KEY) };
 const say = text => { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; speechSynthesis.speak(u); };
 const text = async p => { const r = await fetch(p); if (!r.ok) throw new Error(p); return r.text(); };
 
 const desk = matchMedia("(hover: hover) and (pointer: fine)").matches;   // a computer, not a phone
 let teach = null, draft = { name: "", side: true, sets: 3, reps: 10 }, lesson = null, off = new Set(), formError = "";
 let find = { q: "", group: "" };
-let android = {}, builtIn, routines = { rows: [], active: "" }, routine = null;   // routine is the one being edited
+let android = {}, builtIn, routines = { rows: [], active: "" }, routine = null, unedited = "", newFrom = "home";   // routine is the one being edited, unedited is how it was
 let s, camera, motions = {}, drawn = "", showCamera = false, loaded = false, lock = null, started = performance.now();
 const motion = ex => motions[ex.id] ||= new WebMotion(ex);
 const button = (act, label, cls, extra = "") => `<button type="button" class="${cls}" data-act="${act}" ${extra}>${esc(label)}</button>`;
@@ -31,39 +32,58 @@ function loadOwn() {
   s.own = []; for (const o of rows) try { if (o.text) { s.exercises[o.id] = new WebExercise(o.id, o.text); delete motions[o.id]; } else if (!s.exercises[o.id]) continue; s.own.push({ ...o, item: ownItem(o) }); } catch (e) { console.error(e); }
 }
 const saveOwn = rows => { localStorage.setItem(OWN, JSON.stringify(rows.map(({ id, text, sets, reps, category }) => ({ id, text, sets, reps, category })))); loadOwn(); };
-const ownAt = i => s.own[i - s.plan.items.length];
-const itemRow = (it, i) => { const id = s.idAt(i), ex = s.exercises[id]; return `<div class="item"><button type="button" class="open" data-act="open" data-i="${i}">${figure(ex.id, 'aria-hidden="true"')}<span class="grow"><b>${esc(ex.name)}</b><span class="quiet">${it.sets} sets of ${esc(it.reps)}${id === it.options[0] && it.weight ? ` · ${esc(it.weight)}` : ""}</span></span></button>${it.options.length > 1 ? button("swap", "Swap", "pill", `data-i="${i}" aria-label="Swap ${esc(ex.name)}"`) : ""}</div>`; };
+/** The exercise being done, when it is one of people's own. */
+const ownNow = () => s.workout.from === "own" ? s.own.find(o => o.id === s.exercise.id) : undefined;
+const setsDone = (w, i) => w.spots[i].set - 1, part = n => `${n} rep${n === 1 ? "" : "s"}`;
+/** Where the person is in the workout, such as "Exercise 2 of 5 · Set 1 of 3". */
+const place = () => `${s.workout.items.length > 1 ? `Exercise ${s.index + 1} of ${s.workout.items.length} · ` : ""}${setLabel()}`;
+const setLabel = () => s.set > s.item.sets ? "Extra set" : `Set ${s.set} of ${s.item.sets}`;
+const itemRow = (it, id, open, i) => { const ex = s.exercises[id], w = open.includes('"open"') ? s.here : null, done = w ? setsDone(w, i) : 0, all = w && s.finished(i, w), now = w && s.begun && i === w.index && !all;
+  return `<div class="item${now ? " now" : ""}"><button type="button" class="open" ${open}>${figure(ex.id, 'aria-hidden="true"')}<span class="grow"><b>${esc(ex.name)}</b><span class="quiet">${all ? "✓ Done" : done ? `${done} of ${it.sets} sets done` : `${it.sets} sets of ${esc(it.reps)}`}${!done && id === it.options[0] && it.weight ? ` · ${esc(it.weight)}` : ""}</span></span></button>${it.options.length > 1 && !done && w?.spots[i].side !== "right" && !(w && i === w.index && w.part.length) ? button("swap", "Swap", "pill", `data-i="${i}" aria-label="Swap ${esc(ex.name)}"`) : ""}</div>`; };
 const categoryOf = e => e.group || s.own.find(o => o.id === e.id)?.category || "other", partOf = e => bodyPart(categoryOf(e)) ?? "other";
 const library = () => Object.values(s.exercises).filter(e => e.id !== "draft").sort((a, b) => [...GROUPS, "other"].indexOf(partOf(a)) - [...GROUPS, "other"].indexOf(partOf(b)) || a.name.localeCompare(b.name));
 const activeRoutine = () => routines.rows.find(r => r.id === routines.active);
-const useActive = () => { const r = activeRoutine(); s.use(r ? asPlan(r, s.exercises) : builtIn); };
+const useActive = () => { const r = activeRoutine(); s.use(r ? asPlan(r, s.exercises) : builtIn, r?.id ?? ""); };
 /** Saves first, so nothing on screen claims to be kept when it wasn't. */
-function saveRoutines(next) { localStorage.setItem(ROUTINES_KEY, JSON.stringify(next)); routines = next; useActive(); }
-const routineRow = ({ id, plan }) => { const n = plan.items.length; return `<div class="item routine"><button type="button" class="open" data-act="show" data-id="${esc(id)}">${n ? figure(plan.items[0].options[0], 'aria-hidden="true"') : ""}<span class="grow"><b>${esc(plan.name)}</b><span class="quiet">${n ? `${n} exercise${n === 1 ? "" : "s"}` : "No exercises left"}</span></span></button>${n ? button("go", "Start", "pill go", `data-id="${esc(id)}" aria-label="Start ${esc(plan.name)}"`) : ""}</div>`; };
+function saveRoutines(next) { localStorage.setItem(ROUTINES_KEY, JSON.stringify(next)); routines = next; followRoutine(); useActive(); }
+/** Keeps the workout in progress in step with its routine, which may have been changed or deleted. */
+function followRoutine() {
+  const w = s.workout; if (w?.from !== "routine") return;
+  const r = routines.rows.find(x => x.id === w.key), plan = w.key ? r && asPlan(r, s.exercises) : builtIn;
+  if (plan?.items.length) s.replan(plan, w.key); else s.close();
+}
+const going = id => s.begun && s.workout.from === "routine" && s.workout.key === id;
+/** The workout in progress, at the top of the home page. */
+const current = () => { const w = s.workout, n = w.items.length; return `<section class="hero going" aria-label="Workout in progress"><p>Workout in progress</p><h1>${esc(w.name)}</h1>
+    <p>${n > 1 ? `${s.doneCount} of ${n} exercises done. Next: ${esc(s.exercise.name)}, ${setLabel().toLowerCase()}` : setLabel()}${s.side ? `, ${s.side} side` : ""}${w.part.length ? `, ${part(w.part.length)} so far` : ""}</p>
+    <div class="pair">${button("resume", "Continue", "pill light")}${button("end", "End workout", "pill")}</div></section>`; };
+const routineRow = ({ id, plan }) => { const n = plan.items.length; return `<div class="item routine"><button type="button" class="open" data-act="show" data-id="${esc(id)}">${n ? figure(plan.items[0].options[0], 'aria-hidden="true"') : ""}<span class="grow"><b>${esc(plan.name)}</b><span class="quiet">${n ? `${n} exercise${n === 1 ? "" : "s"}` : "No exercises left"}</span></span></button>${n ? button("go", going(id) ? "Continue" : "Start", "pill go", `data-id="${esc(id)}" aria-label="${going(id) ? "Continue" : "Start"} ${esc(plan.name)}"`) : ""}</div>`; };
 const exerciseRow = (e, act) => `<div class="item" data-find="${esc(`${e.name} ${partOf(e)} ${categoryOf(e)} ${e.equipment}`.toLowerCase())}" data-g="${partOf(e)}"><button type="button" class="open" data-act="${act}" data-id="${e.id}" ${act === "toggle" ? `aria-pressed="${routine.items.some(i => i.id === e.id)}"` : ""}>${figure(e.id, 'aria-hidden="true"')}<span class="grow"><b>${esc(e.name)}</b><span class="quiet">${esc(cap(categoryOf(e)))} · ${!e.group ? "taught by you" : e.equipment === "none" ? "no equipment" : esc(e.equipment)}</span></span></button></div>`;
 const finder = () => `<label class="field" style="margin:12px 0">Search<input type="search" id="find" autocomplete="off" value="${esc(find.q)}" placeholder="Squat, dumbbell, chest"></label>
     <div class="chips" role="group" aria-label="Body part">${["", ...GROUPS, ...(library().some(e => partOf(e) === "other") ? ["other"] : [])].map(g => `<button type="button" class="chip" data-act="group" data-g="${g}" aria-pressed="${g === find.group}">${g ? cap(g) : "All"}</button>`).join("")}</div>
     <p class="quiet" id="found" role="status" style="margin-bottom:10px"></p>`;
-const fromLibrary = () => !!s.picked && s.index === s.items.length - 1;
 const clock = n => n < 60 ? `${n} seconds` : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")} minutes`;
 const figure = (id, extra = "") => `<canvas data-ex="${id}" ${extra}></canvas>`;
 
+/** The way out of a workout screen. The workout stays where it is. */
+const outOf = () => back("back", { routine: "Back to routine", library: "Back to exercises", own: "Back to home" }[s.workout.from]);
+
 const screens = {
   home: () => `<header class="row" style="gap:10px"><img class="logo" src="icon.svg" alt=""><b class="grow">OneMore</b>${button("history", "History", "pill")}</header>
-    <h1 style="margin:10px 0 14px">Your routines</h1>
+    ${s.begun ? current() : ""}<h1 style="margin:10px 0 14px">Your routines</h1>
     ${[{ id: "", plan: builtIn }, ...routines.rows.map(r => ({ id: r.id, plan: asPlan(r, s.exercises) }))].map(routineRow).join("")}
     ${button("routine", "+ New routine", "pill wide")}
-    <h2 class="day">My exercises</h2>${s.own.map((o, i) => itemRow(o.item, i + s.plan.items.length)).join("")}
+    <h2 class="day">My exercises</h2>${s.own.map(o => itemRow(o.item, o.id, `data-act="own" data-id="${esc(o.id)}"`)).join("")}
     ${button("library", `Browse all ${library().length} exercises`, "pill wide")}
     ${button("new", "Teach a new exercise", "pill wide")}
     <div class="pair links"><a class="pill" href="${android.url}">Android app ${android.version}</a><a class="pill" href="https://github.com/RJCONTACT/posture-coach" target="_blank" rel="noopener">GitHub</a></div>
     <p class="quiet center">This is a trial version, not medical advice. Your camera picture stays on this device and is never saved. <a href="guide">How it works</a></p>`,
   plan: () => `${back("home", "All routines")}
-    <div class="hero row"><div class="grow"><p>Your routine</p><h1>${esc(s.plan.name)}</h1></div>${s.chosen.length ? figure(s.chosen[0], 'data-tint aria-hidden="true"') : ""}</div>
-    ${s.plan.items.length ? s.plan.items.map(itemRow).join("") : `<p class="quiet day">The exercises in this routine were deleted. Edit it to add others.</p>`}
+    <div class="hero row"><div class="grow"><p>${going(s.key) ? `${s.doneCount} of ${s.workout.items.length} exercises done` : "Your routine"}</p><h1>${esc(s.plan.name)}</h1></div>${s.chosen.length ? figure(s.chosen[0], 'data-tint aria-hidden="true"') : ""}</div>
+    ${s.plan.items.length ? s.plan.items.map((it, i) => itemRow(it, s.chosen[i], `data-act="open" data-i="${i}"`, i)).join("") : `<p class="quiet day">The exercises in this routine were deleted. Edit it to add others.</p>`}
     ${activeRoutine() ? button("edit", "Edit this routine", "pill wide") : ""}
-    ${s.plan.items.length ? `<div class="bottom">${button("workout", "Start workout", "big")}</div>` : ""}`,
-  routine: () => `${back(routine.id ? "plan" : "home", "Back without saving")}<h1 style="margin-bottom:14px">${routine.id ? "Edit routine" : "New routine"}</h1>
+    ${s.plan.items.length ? `<div class="bottom">${going(s.key) ? button("resume", "Continue workout", "big") + button("end", "End workout", "link center wide") : button("workout", "Start workout", "big")}</div>` : ""}`,
+  routine: () => `${back("back", routine.id ? "Back to routine" : "All routines")}<h1 style="margin-bottom:14px">${routine.id ? "Edit routine" : "New routine"}</h1>
     <form id="routine" novalidate><label class="field">Name<input name="name" list="routine-names" maxlength="30" autocomplete="off" value="${esc(routine.name)}" placeholder="Leg day, Upper body or your own"></label><datalist id="routine-names">${NAMES.map(n => `<option value="${n}">`).join("")}</datalist>
     ${routine.items.map((it, i) => { const name = esc(s.exercises[it.id].name), last = routine.items.length - 1; return `<div class="card"><h2>${i + 1}. ${name}</h2><div class="pair"><label class="field">Sets<input name="sets" type="number" inputmode="numeric" min="1" max="20" value="${esc(it.sets)}"></label><label class="field">Reps<input name="reps" type="number" inputmode="numeric" min="1" max="100" value="${esc(it.reps)}"></label></div>
       <div class="pair" style="margin-top:0">${button("up", "Up", "pill", `data-i="${i}" aria-label="Move ${name} up" ${i ? "" : "disabled"}`)}${button("down", "Down", "pill", `data-i="${i}" aria-label="Move ${name} down" ${i < last ? "" : "disabled"}`)}${button("drop", "Remove", "pill", `data-i="${i}" aria-label="Remove ${name}"`)}</div></div>`; }).join("")}</form>
@@ -71,7 +91,7 @@ const screens = {
     <p class="danger" role="alert" id="form-error">${esc(formError)}</p>
     ${routine.id ? button("unroutine", "Delete routine", "link danger center") : ""}
     <div class="bottom">${button("keeproutine", "Save routine", "big")}</div>`,
-  choosing: () => `${back("chosen", "Back to routine")}<h1>Choose exercises</h1>${finder()}
+  choosing: () => `${back("back", "Back to routine")}<h1>Choose exercises</h1>${finder()}
     ${library().map(e => exerciseRow(e, "toggle")).join("")}
     <div class="bottom">${button("chosen", "", "big", 'id="chosen"')}</div>`,
   library: () => `${back("home", "Back to home")}<h1>Exercises</h1>
@@ -79,8 +99,8 @@ const screens = {
     ${library().map(e => exerciseRow(e, "pick")).join("")}
     ${button("new", "Can't find it? Teach a new exercise", "pill wide")}`,
   ready: () => { const ex = s.exercise, last = s.lastTime, detail = ex.camera.split(",").slice(1).join(",").trim(), sides = [...new Set(last.map(r => r.side))];
-    return `${fromLibrary() ? back("library", "Back to exercises") : ownAt(s.index) ? back("home", "Back to home") : back("plan", "Back to routine")}<h1>${esc(ex.name)}</h1>
-    <p class="quiet">Set ${s.set} of ${s.item.sets} · target ${esc(s.item.reps)} reps${s.side ? " each side" : ""}</p>${s.side ? `<p style="color:var(--accent)">${cap(s.side)} side first</p>` : ""}
+    return `${outOf()}<h1>${esc(ex.name)}</h1>
+    <p class="quiet">${place()} · target ${esc(s.item.reps)} reps${s.side ? " each side" : ""}</p>${s.side ? `<p style="color:var(--accent)">${cap(s.side)} side ${s.side === "left" ? "first" : "next"}</p>` : ""}
     <p class="quiet">${last.length ? `Last time: ${sides.map(k => `${k} ${last.filter(r => r.side === k).map(r => r.reps).join(", ")}`.trim()).join("; ")} reps` : "First time doing this one"}</p>
     ${s.error ? `<p class="danger">${esc(s.error)}</p>` : ""}
     <div class="card show" style="margin-top:14px">${figure(ex.id, `data-play role="img" aria-label="Animation of ${esc(ex.name)}"`)}</div>
@@ -89,9 +109,9 @@ const screens = {
     <div class="card"><ol class="quiet">${ex.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>
     ${ex.group && !builtIn.items.some(i => i.options.includes(ex.id)) ? `<p class="quiet" style="margin:4px 4px 14px">New and not yet tested with real people. If the count looks wrong, trust your own.</p>` : ""}
     <div class="card row"><div class="grow"><h2>Rest between sets</h2><p class="quiet" id="rest-length" role="status">${clock(s.restSeconds)}</p></div>${button("less", "−15", "pill", 'aria-label="15 seconds less rest"')}${button("more", "+15", "pill", 'aria-label="15 seconds more rest"')}</div>
-    ${ownAt(s.index) ? `<div class="pair">${ownAt(s.index).text ? button("reteach", "Teach it again", "pill") + button("remove", "Delete exercise", "pill danger") : button("remove", "Remove from my exercises", "pill")}</div>` : fromLibrary() && !s.own.some(o => o.id === ex.id) ? button("add", "Add to my exercises", "pill wide") : ""}
-    <div class="bottom">${button("set", "Start set", "big")}</div>`; },
-  new: () => `${back("home", "Back to home")}<h1>Teach a new exercise</h1>
+    ${ownNow() ? `<div class="pair">${ownNow().text ? button("reteach", "Teach it again", "pill") + button("remove", "Delete exercise", "pill danger") : button("remove", "Remove from my exercises", "pill")}</div>` : s.workout.from === "library" && !s.own.some(o => o.id === ex.id) ? button("add", "Add to my exercises", "pill wide") : ""}
+    <div class="bottom">${button("set", s.finished(s.index) ? "Do an extra set" : "Start set", "big")}${s.nextIndex == null ? "" : button("skip", "Skip for now", "link center wide")}</div>`; },
+  new: () => `${back("back", newFrom === "library" ? "Back to exercises" : "Back to home")}<h1>Teach a new exercise</h1>
     <p class="quiet" style="margin:6px 0 14px">Show the app ${WANTED} good reps and it learns the movement. It remembers joint angles, not video.</p>
     <form class="card" id="new" novalidate><label class="field">Name<input name="name" maxlength="40" autocomplete="off" value="${esc(draft.name)}" ${draft.id ? "readonly" : ""} placeholder="For example, Cable Fly"></label>
     <label class="field">Category<input name="category" list="categories" maxlength="30" autocomplete="off" value="${esc(draft.category || "")}" placeholder="Legs, Upper chest or your own"></label><datalist id="categories">${CATEGORIES.map(c => `<option value="${c}">`).join("")}</datalist>
@@ -106,23 +126,27 @@ const screens = {
     <div class="stage"><video class="solo" playsinline muted autoplay aria-label="You, live"></video></div>
     <p class="cue" aria-live="polite"></p><p class="quiet hint"></p>
     <div class="stats">${ring(0, `<b data-k="done">0</b><span>Reps</span>`)}<div class="stat"><b>${WANTED}</b><span>Good reps to show</span></div></div>
-    ${button("begin", "Start now", "big")}<div class="pair">${button("new", "Back", "pill")}${button("taught", "Finish", "pill")}</div>`,
-  learnt: () => { const ex = s.exercises.draft; return `${back("new", "Back")}<h1>${esc(ex.name)}</h1><p class="quiet">Learnt from ${lesson.reps} reps. One rep is ${esc(ex.rep)}.</p>
+    ${button("begin", "Start now", "big")}<div class="pair">${button("back", "Back", "pill")}${button("taught", "Finish", "pill")}</div>`,
+  learnt: () => { const ex = s.exercises.draft; return `${back("back", "Back")}<h1>${esc(ex.name)}</h1><p class="quiet">Learnt from ${lesson.reps} reps. One rep is ${esc(ex.rep)}.</p>
     <div class="card show" style="margin-top:14px">${figure("draft", `data-play role="img" aria-label="The movement it learnt"`)}</div>
     <div class="card"><h2>What it will watch for</h2><p class="quiet">Switch off anything that doesn't matter for this exercise.</p>${checks(lesson.text).map((c, i) => `<label>${esc(c.cue)}<input type="checkbox" data-act="check" data-i="${i}" ${off.has(c.line) ? "" : "checked"}></label>`).join("")}</div>
     <p class="danger" role="alert" id="form-error">${esc(formError)}</p>
     <div class="bottom">${button("keep", "Save exercise", "big")}${button("teach", "Teach it again", "link center")}</div>`; },
   working: () => `<header class="row"><div class="grow"><h1>${esc(s.exercise.name)}</h1>${s.side ? `<span style="color:var(--accent)">${cap(s.side)} side</span>` : ""}</div><span class="watch"></span></header>
-    <div class="stage">${figure(s.exercise.id, `data-play data-live role="img" aria-label="Animation of ${esc(s.exercise.name)}"`)}<video playsinline muted autoplay aria-label="You, live"></video></div>
+    <div class="stage">${figure(s.exercise.id, `data-play data-live role="img" aria-label="Animation of ${esc(s.exercise.name)}"`)}<video playsinline muted autoplay aria-label="You, live"></video>${button("camera", "", "pill")}</div>
     <p class="cue" aria-live="polite"></p><p class="quiet hint"></p>${stats(0)}
     ${button("begin", "Start now", "big")}
-    <details><summary>Set details</summary><div><b data-k="count"></b><p class="quiet">Set ${s.set} of ${s.item.sets}</p><label>Spoken cues<input type="checkbox" data-act="sound" ${s.sound ? "checked" : ""}></label></div></details>
-    <div class="pair">${button("camera", "", "pill")}${button("finish", "", "pill")}</div>`,
-  rest: () => `<div class="rest"><h1 ${s.side === "right" ? 'style="color:var(--accent)"' : ""}>${s.side === "right" ? "Switch to your right side" : "Rest"}</h1>${ring(1, `<b data-k="left"></b>`, "huge")}
-    <div class="pair" style="margin:0 0 14px">${button("shorter", "−15 s", "pill", 'aria-label="15 seconds less"')}${button("longer", "+15 s", "pill", 'aria-label="15 seconds more"')}</div>
-    <p class="quiet">Camera is off. Set ${s.set} of ${s.item.sets}${s.side ? `, ${s.side} side,` : ""} comes next.${s.side && s.exercise.sideView ? ` Turn so your ${s.side} side is nearest the phone.` : ""}</p>${stats(null)}${s.results.length ? result(s.results.at(-1)) : ""}</div>
-    ${button("set", "Start next set", "big")}${button("home", "End workout", "link center")}`,
-  done: () => `<h1 style="margin:24px 0 16px">Workout done</h1>${s.results.map(result).join("")}<div class="bottom">${button("home", "Back to home", "big")}</div>`,
+    <details><summary>Set details</summary><div><b data-k="count"></b><p class="quiet">${place()}</p><label>Spoken cues<input type="checkbox" data-act="sound" ${s.sound ? "checked" : ""}></label></div></details>
+    <div class="pair">${button("pause", "Pause", "pill")}${button("finish", "Finish set", "pill")}</div>`,
+  paused: () => { const n = s.workout.part.length; return `${outOf()}<h1>Paused</h1><p class="quiet">${esc(s.exercise.name)} · ${place()}${s.side ? `, ${s.side} side` : ""}</p>
+    <div class="card" style="margin-top:14px"><h2>${n ? `${part(n)} so far` : "No reps yet"}</h2><p class="quiet">The camera is off. Your reps and your place are saved, so you can leave this page and continue later.</p></div>
+    <div class="card show">${figure(s.exercise.id, 'aria-hidden="true"')}</div>
+    <div class="bottom">${button("set", "Continue set", "big")}<div class="pair">${n ? button("finish", "Finish set", "pill") : ""}${s.nextIndex == null ? "" : button("skip", "Next exercise", "pill")}</div>${button("end", "End workout", "link center wide")}</div>`; },
+  rest: () => `${outOf()}<div class="rest"><h1 ${s.side === "right" ? 'style="color:var(--accent)"' : ""}>${s.side === "right" ? "Switch to your right side" : "Rest"}</h1>${ring(1, `<b data-k="left"></b>`, "huge")}
+    <div class="pair" style="margin:0 0 14px">${button("shorter", "−15 s", "pill", 'aria-label="15 seconds less"')}${button("holdrest", "Pause", "pill")}${button("longer", "+15 s", "pill", 'aria-label="15 seconds more"')}</div>
+    <p class="quiet">Next: ${esc(s.exercise.name)}, ${setLabel().toLowerCase()}${s.side ? `, ${s.side} side` : ""}. The camera is off.${s.side && s.exercise.sideView ? ` Turn so your ${s.side} side is nearest the phone.` : ""}</p>${stats(null)}${s.results.length ? result(s.results.at(-1)) : ""}</div>
+    <div class="bottom">${button("set", "Start next set", "big")}${button("end", "End workout", "link center wide")}</div>`,
+  done: () => `<h1 style="margin:24px 0 16px">${s.doneCount < s.workout.items.length ? "Workout ended" : "Workout done"}</h1>${s.workout.items.length > 1 ? `<p class="quiet" style="margin-bottom:14px">${s.doneCount} of ${s.workout.items.length} exercises done</p>` : ""}${s.results.map(result).join("")}<div class="bottom">${s.doneCount < s.workout.items.length ? button("resume", "Keep going", "pill wide") : ""}${button("home", "Back to home", "big")}</div>`,
   history: () => { const days = {}; s.saved.forEach(r => { const d = new Date(r.time).toLocaleDateString(undefined, { dateStyle: "full" }); (days[d] ||= []).push(r); });
     return `${back("home", "Back to home")}<h1 style="margin-bottom:14px">History</h1><details class="note"><summary>About your data and this trial</summary><div><h2>Saved only in this browser</h2><p class="quiet">Your sets and reps are kept on this device, never pictures or video. The site counts visits, without cookies, but never sees your workouts. Clearing this site's data deletes your history. ${navigator.standalone || matchMedia("(display-mode: standalone)").matches ? "" : "On iPhone, use Share, then Add to Home Screen, or Safari may clear it after a week away."}</p>
     <h2 style="margin-top:14px">This is a trial version</h2><p class="quiet">Counts can be wrong. Exercises outside Upper Body Pull are new and less tested. More will be added based on your feedback.</p></div></details>
@@ -133,12 +157,12 @@ const screens = {
 
 const set = (el, v) => { if (el && el.textContent !== v) el.textContent = v; };
 function update() {
-  if (s.screen === "rest") { set($('[data-k="left"]'), String(s.restLeft)); $(".p").setAttribute("stroke-dasharray", `${s.restLeft / s.restTotal * 100} 200`); }
+  if (s.screen === "rest") { set($('[data-k="left"]'), String(s.restLeft)); $(".p").setAttribute("stroke-dasharray", `${s.restLeft / s.restTotal * 100} 200`); set($('[data-act="holdrest"]'), s.restPaused ? "Continue" : "Pause"); $(".ring").classList.toggle("held", s.restPaused); }
   if (s.screen === "teach") return updateTeach();
   if (s.screen !== "working") return;
   const { live, phase } = s, n = live.reps.length, waiting = phase === "waiting";
   const [cue, tone] = s.error ? [s.error, "bad"] : !loaded ? ["Loading the tracker", "dim"] : s.holding ? ["Keep holding", "good"] : phase === "getready" ? [`Get ready: ${s.startsIn}`, "good"]
-    : live.cue ? [live.cue, "bad"] : !live.seen ? [live.missing ? `Can't see your ${live.missing}` : "Step into view", "dim"] : waiting ? ["Thumbs up to start", ""] : n ? ["Looking good", "good"] : ["Go", ""];
+    : live.cue ? [live.cue, "bad"] : !live.seen ? [live.missing ? `Can't see your ${live.missing}` : "Step into view", "dim"] : waiting ? [`Thumbs up to ${n ? "continue" : "start"}`, ""] : n ? ["Looking good", "good"] : ["Go", ""];
   const c = $(".cue"); set(c, cue); c.className = `cue ${tone}`;
   set($(".hint"), s.error ? "" : !loaded ? "About 30 MB, only the first time" : waiting ? "Hold it until the countdown starts" : phase === "getready" ? "Get into position" : "Hold up your open palm to finish");
   const w = $(".watch"); set(w, live.seen ? "Watching" : "Looking for you"); w.classList.toggle("on", live.seen);
@@ -146,7 +170,7 @@ function update() {
   set($('[data-k="done"]'), String(n)); const p = $(".p"); p.setAttribute("stroke-dasharray", `${goal() ? Math.min(n / goal(), 1) * 100 : 0} 200`); p.setAttribute("visibility", n ? "visible" : "hidden");
   set($('[data-k="count"]'), `${n} reps, ${live.reps.filter(r => r.good).length} good`);
   $('[data-act="begin"]').hidden = !waiting; $("details").hidden = waiting;
-  set($('[data-act="camera"]'), showCamera ? "Hide camera" : "Show camera"); set($('[data-act="finish"]'), n ? "Finish set" : "Stop");
+  set($('[data-act="camera"]'), showCamera ? "Hide camera" : "Show camera"); $('[data-act="finish"]').hidden = !n;
 }
 function updateTeach() {
   const { phase } = teach, n = teach.reps, waiting = phase === "waiting", c = $(".cue"), w = $(".watch"), p = $(".p");
@@ -189,7 +213,7 @@ function startTeaching() {
 function keepLesson() {
   const old = s.own.find(o => o.id === draft.id), row = { id: draft.id || `own-${Date.now()}`, text: without(lesson.text, [...off]), sets: draft.sets, reps: draft.reps, category: draft.category };
   try { saveOwn(old ? s.own.map(o => o === old ? row : o) : [...s.own, row]); } catch { formError = "This exercise could not be saved. Your browser may be in private mode."; return set($("#form-error"), formError); }
-  s.open(s.plan.items.length + s.own.findIndex(o => o.id === row.id));
+  if (!s.pick(row.id, row.sets, String(row.reps), "own")) s.home();
 }
 function choose(id) { if (id === routines.active) return; try { saveRoutines({ ...routines, active: id }); } catch { routines.active = id; useActive(); } }
 /** Copies what was typed into the routine being edited. */
@@ -213,7 +237,7 @@ const stills = () => app.querySelectorAll("canvas[data-ex]:not([data-play])").fo
 
 function render() {
   // Rebuild the page only when the screen itself changes; otherwise just refresh the numbers.
-  const key = [s.screen, s.index, s.set, s.side, s.screen === "plan" ? s.chosen : "", s.own.length, routines.active, s.screen === "routine" ? routine.items.map(i => i.id).join("|") : "", s.picked?.options[0], s.screen === "history" ? s.saved.length : ""].join();
+  const w = s.workout, key = [s.screen, w && [w.index, w.spots.map(x => x.set + (x.side || "")), w.part.length && s.screen !== "working", w.from, w.ids],  s.screen === "plan" ? s.chosen : "", s.own.length, routines.active, s.screen === "routine" ? routine.items.map(i => i.id).join("|") : "", s.screen === "history" ? s.saved.length : ""].join();
   if (key !== drawn) {
     const moved = drawn.split(",")[0] !== s.screen; drawn = key;
     if (!filming()) camera.stop();
@@ -222,10 +246,35 @@ function render() {
     if (s.screen === "library" || s.screen === "choosing") filter(); else stills();
     if (s.screen === "ready" || s.screen === "new") load().catch(() => {});
     if (filming()) watch();
-    awake();
+    awake(); track();
   }
   update();
 }
+/** How far each screen is from home, so the browser's and the phone's back button move inside the app instead of leaving it. */
+const depth = { home: 0, plan: 1, library: 1, history: 1, routine: 1, new: 1, choosing: 2, teach: 2, learnt: 2, ready: 2, working: 3, paused: 3, rest: 3, done: 3 };
+let at = 0;
+function track() {
+  const want = depth[s.screen];
+  if (want < at) { const by = want - at; at = want; history.go(by); }
+  while (at < want) history.pushState({ at: ++at }, "");
+}
+/** One step back. Nothing in a workout is lost: a set is paused first, and leaving keeps the place. */
+function goBack() {
+  if (s.screen === "working") return s.pause();
+  if (["ready", "paused", "rest"].includes(s.screen)) { const { from, key } = s.workout; if (from === "routine") { choose(key); return s.leave("plan"); } return s.leave(from === "library" ? "library" : "home"); }
+  if (s.screen === "choosing") return s.go("routine");
+  if (s.screen === "routine") { readRoutine(); if (JSON.stringify(routine) !== unedited && !confirm("Leave without saving? Your changes to this routine will be lost.")) return; return s.go(routine.id ? "plan" : "home"); }
+  if (s.screen === "teach" || s.screen === "learnt") { formError = ""; return s.go("new"); }
+  if (s.screen === "new") return s.go(newFrom);
+  if (s.screen !== "home") s.home();
+}
+addEventListener("popstate", e => {
+  if (!s) return;
+  at = e.state?.at ?? 0; if (at === depth[s.screen]) return;
+  // One press is one step. The page's own history is then lined up with the screen again.
+  if (at < depth[s.screen]) goBack();
+  speechSynthesis?.cancel(); track();
+});
 function watch() { loaded = false; load().then(() => { loaded = true; update(); }, () => {}); camera.start($("video")); }
 /** Keeps the screen on during a workout. */
 async function awake() {
@@ -234,38 +283,39 @@ async function awake() {
   else if (!want && lock) { lock.release(); lock = null; }
 }
 
+const openOwn = id => { const o = s.own.find(x => x.id === id); if (o) s.pick(id, o.sets, String(o.reps), "own"); return !!o; };
 const actions = {
-  show: b => { choose(b.dataset.id); s.go("plan"); }, go: b => { choose(b.dataset.id); s.startWorkout(); }, plan: () => s.go("plan"),
-  routine: () => { routine = { id: "", name: "", items: [] }; formError = ""; s.go("routine"); },
-  edit: () => { const r = activeRoutine(); routine = { ...r, items: r.items.filter(i => s.exercises[i.id]).map(i => ({ ...i })) }; formError = ""; s.go("routine"); },
+  show: b => { choose(b.dataset.id); s.go("plan"); }, go: b => { choose(b.dataset.id); s.startWorkout(); }, back: goBack,
+  routine: () => { routine = { id: "", name: "", items: [] }; unedited = JSON.stringify(routine); formError = ""; s.go("routine"); },
+  edit: () => { const r = activeRoutine(); routine = { ...r, items: r.items.filter(i => s.exercises[i.id]).map(i => ({ ...i, sets: String(i.sets), reps: String(i.reps) })) }; unedited = JSON.stringify(routine); formError = ""; s.go("routine"); },
   up: b => reorder(+b.dataset.i, -1), down: b => reorder(+b.dataset.i, 1),
   drop: b => { readRoutine(); routine.items.splice(+b.dataset.i, 1); s.go("routine"); $('[data-act="choosing"]').focus(); },
   choosing: () => { readRoutine(); formError = ""; find = { q: "", group: "" }; s.go("choosing"); countChosen(); }, chosen: () => s.go("routine"),
   toggle: b => { const id = b.dataset.id, i = routine.items.findIndex(x => x.id === id); if (i >= 0) routine.items.splice(i, 1); else if (routine.items.length < MOST) routine.items.push({ id, sets: 3, reps: 10 }); b.setAttribute("aria-pressed", routine.items.some(x => x.id === id)); countChosen(); },
   keeproutine: saveRoutine,
   unroutine: () => { if (!confirm(`Delete ${routine.name}? Its history stays. This can't be undone.`)) return; try { saveRoutines({ active: "", rows: routines.rows.filter(r => r.id !== routine.id) }); s.home(); } catch { set($("#form-error"), "This could not be deleted. Your browser may be in private mode."); } },
-  history: () => s.go("history"), open: b => { s.results = []; s.open(+b.dataset.i); }, swap: b => { const i = b.dataset.i; s.swap(+i); $(`[data-act="swap"][data-i="${i}"]`).focus(); },
-  workout: () => s.startWorkout(), home: () => { speechSynthesis?.cancel(); s.home(); }, set: () => { navigator.storage?.persist?.(); s.startSet(); }, begin: () => s.screen === "teach" ? teach.begin() : s.begin(),
-  library: () => { if (s.screen === "home") find = { q: "", group: "" }; s.go("library"); }, pick: b => { const i = s.own.findIndex(o => o.id === b.dataset.id); if (i < 0) s.pick(b.dataset.id); else { s.results = []; s.open(s.plan.items.length + i); } }, group: b => { find.group = b.dataset.g; filter(); },
-  add: () => { const id = s.exercise.id, { sets, reps } = s.item; saveOwn([...s.own, { id, sets, reps }]); s.picked = null; s.open(s.plan.items.length + s.own.length - 1); },
+  history: () => s.go("history"), open: b => s.open(+b.dataset.i), own: b => openOwn(b.dataset.id), swap: b => { const i = b.dataset.i; s.swap(+i); $(`[data-act="swap"][data-i="${i}"]`).focus(); },
+  workout: () => s.startWorkout(), home: () => { speechSynthesis?.cancel(); s.home(); }, set: () => { navigator.storage?.persist?.(); s.startSet(); }, resume: () => s.resume(), skip: () => s.skip(), pause: () => s.pause(), end: () => s.end(), holdrest: () => s.toggleRest(), begin: () => s.screen === "teach" ? teach.begin() : s.begin(),
+  library: () => { if (s.screen === "home") find = { q: "", group: "" }; s.go("library"); }, pick: b => { if (!openOwn(b.dataset.id)) s.pick(b.dataset.id); }, group: b => { find.group = b.dataset.g; filter(); },
+  add: () => { const id = s.exercise.id, { sets, reps } = s.item; saveOwn([...s.own, { id, sets, reps }]); s.workout.from = "own"; s.persist(); render(); },
   less: () => setRest(s.restSeconds - 15), more: () => setRest(s.restSeconds + 15), shorter: () => s.addRest(-15), longer: () => s.addRest(15),
-  new: () => { if (s.screen === "home" || s.screen === "library") draft = { name: "", side: true, sets: 3, reps: 10 }; formError = ""; s.go("new"); }, teach: startTeaching, taught: () => teach.finish(), keep: keepLesson,
+  new: () => { if (s.screen === "home" || s.screen === "library") { draft = { name: "", side: true, sets: 3, reps: 10 }; newFrom = s.screen; } formError = ""; s.go("new"); }, teach: startTeaching, taught: () => teach.finish(), keep: keepLesson,
   check: b => { const { line } = checks(lesson.text)[+b.dataset.i]; if (b.checked) off.delete(line); else off.add(line); },
-  reteach: () => { const o = ownAt(s.index); draft = { id: o.id, name: s.exercise.name, side: s.exercise.sideView, sets: o.sets, reps: o.reps, category: o.category }; formError = ""; s.go("new"); },
-  remove: () => { if (!ownAt(s.index).text || confirm(`Delete ${s.exercise.name}? Its history stays. This can't be undone.`)) { const o = ownAt(s.index); s.index = 0; saveOwn(s.own.filter(x => x !== o)); if (o.text) delete s.exercises[o.id]; useActive(); s.home(); } },
-  camera: () => { showCamera = !showCamera; update(); }, finish: () => s.live.reps.length ? s.finishSet() : s.home(), sound: b => { s.sound = b.checked; },
+  reteach: () => { const o = ownNow(); newFrom = "home"; draft = { id: o.id, name: s.exercise.name, side: s.exercise.sideView, sets: o.sets, reps: o.reps, category: o.category }; formError = ""; s.go("new"); },
+  remove: () => { if (!ownNow().text || confirm(`Delete ${s.exercise.name}? Its history stays. This can't be undone.`)) { const o = ownNow(); s.close(); saveOwn(s.own.filter(x => x !== o)); if (o.text) delete s.exercises[o.id]; followRoutine(); useActive(); s.home(); } },
+  camera: () => { showCamera = !showCamera; update(); }, finish: () => s.finishSet(), sound: b => { s.sound = b.checked; },
   clear: () => { if (confirm("Delete all history? Every saved set in this browser will be removed. This can't be undone.")) s.clearHistory(); },
 };
 app.addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) actions[b.dataset.act](b); });
 // Phones stop the camera when the page is hidden, so start it again on return.
-document.addEventListener("visibilitychange", () => { if (!s) return; if (document.visibilityState === "hidden") camera.stop(); else if (filming() && !(s.screen === "teach" ? teach : s).error) camera.start($("video")); awake(); });
+document.addEventListener("visibilitychange", () => { if (!s) return; if (document.visibilityState === "hidden") { if (s.screen === "working" && s.phase !== "waiting") s.pause(); camera.stop(); } else if (filming() && !(s.screen === "teach" ? teach : s).error) camera.start($("video")); awake(); });
 addEventListener("resize", () => s && stills());
 
 let lastDraw = 0;
 function animate(now) {
   // About 24 pictures a second is smooth enough and easier on the battery.
   if (now - lastDraw > 40) { lastDraw = now; const c = $("canvas[data-play]");
-    if (c) { const ex = s.exercises[c.dataset.ex], ms = now - started; drawFigure(c, motion(ex), ex.works, { p: (1 - Math.cos(2 * Math.PI * ms / 3600)) / 2, sway: 8 * Math.sin(2 * Math.PI * ms / 14000), mirrored: s.side === "right", wrong: "live" in c.dataset ? s.live.part : null }); } }
+    if (c) { const ex = s.exercises[c.dataset.ex], ms = now - started; drawFigure(c, motion(ex), ex.works, { p: (1 - Math.cos(2 * Math.PI * ms / 3600)) / 2, sway: 8 * Math.sin(2 * Math.PI * ms / 14000), mirrored: s.workout?.spots[s.workout.index].side === "right", wrong: "live" in c.dataset ? s.live.part : null }); } }
   requestAnimationFrame(animate);
 }
 
@@ -273,10 +323,10 @@ try {
   const list = JSON.parse(await text("data/index.json"));
   const exercises = Object.fromEntries(Object.entries(list.exercises).map(([id, t]) => [id, new WebExercise(id, t)]));
   android = list.android; builtIn = new WebPlan(await text(`data/plans/${list.plan}.md`));
-  s = new Session(builtIn, exercises, { store, say, changed: () => render() });
+  s = new Session(builtIn, exercises, { store, say, changed: () => render(), replace: name => confirm(`End your ${name} workout and start this one? The sets you did stay in History.`) });
   camera = new Camera((t, body, sign) => (s.screen === "teach" ? teach : s).onBody(t, body, sign), m => (s.screen === "teach" ? teach : s).onError(m));
   s.restSeconds = Math.min(600, Math.max(15, Number(localStorage.getItem(REST_KEY)) || s.restSeconds));
-  loadOwn(); routines = read(localStorage.getItem(ROUTINES_KEY)); useActive(); render(); requestAnimationFrame(animate);
+  loadOwn(); routines = read(localStorage.getItem(ROUTINES_KEY)); s.restore(); followRoutine(); useActive(); history.replaceState(null, ""); render(); requestAnimationFrame(animate);
   app.addEventListener("input", e => { if (e.target.id === "find") { find.q = e.target.value; filter(); } else if (e.target.closest("#new, #routine")) set($("#form-error"), formError = ""); });
   app.addEventListener("submit", e => { e.preventDefault(); if (e.target.id === "routine") saveRoutine(); else startTeaching(); });
 } catch (e) { console.error(e); app.textContent = "OneMore couldn't load. Check your connection and reload the page."; }

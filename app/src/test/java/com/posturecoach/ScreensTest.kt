@@ -143,19 +143,40 @@ class ScreensTest {
         model.addRest(15); assertEquals(left + 15, model.restLeft); model.addRest(-15); assertEquals(left, model.restLeft)
         ui.onNodeWithText("+15 s").assertIsDisplayed()
 
-        ui.onNodeWithText("End workout").performClick(); tick()
+        // The rest can be held, and leaving it keeps the place.
+        ui.onNodeWithText("Pause").performClick(); val held = model.restLeft; tick(5000); assertEquals(held, model.restLeft); shot("5b-rest-paused"); ui.onNodeWithText("Continue").performClick(); tick()
+        ui.onNodeWithText("Back to routine").performClick(); tick(); ui.onNodeWithText("1 of 3 sets done").assertIsDisplayed(); ui.onNodeWithText("Continue workout").assertIsDisplayed(); shot("5c-plan")
+        ui.onNodeWithText("All routines").performClick(); tick(); ui.onNodeWithText("Workout in progress").assertIsDisplayed(); shot("5d-home")
+        assertEquals("kept after a restart", 2, CoachModel(model.getApplication()).set)
+        ui.onNodeWithText("Continue").performClick(); tick(); assertEquals(Screen.READY, model.screen); ui.onNodeWithText("Set 2 of 3", substring = true).assertIsDisplayed()
+        ui.runOnUiThread { model.end() }; tick(); ui.onNodeWithText("Workout ended").assertIsDisplayed(); shot("5e-ended")
+        ui.onNodeWithText("Keep going").performClick(); tick(); assertEquals(Screen.READY, model.screen); ui.runOnUiThread { model.end() }; tick()
+        ui.onNodeWithText("Back to home").performClick(); tick(); ui.onNodeWithText("Workout in progress").assertDoesNotExist()
         ui.onNodeWithText("History").performClick(); tick()
         ui.onNodeWithText("Saved only on this phone").assertDoesNotExist(); shot("6a-history-closed")
         ui.onNodeWithText("About your data and this trial").performClick(); tick(); ui.onNodeWithText("Saved only on this phone").assertIsDisplayed()
         ui.onNodeWithText("Set 1: 2 reps, 1 good").assertExists(); shot("6-history")
         assertEquals("kept after a restart", 2, CoachModel(model.getApplication()).saved.single().reps)
 
-        // Leaving in the middle of a set keeps the reps done so far.
+        // Going back in the middle of a set pauses it. The reps wait, and go on after another thumbs up.
         ui.runOnUiThread { model.open(3); model.startSet(); t = thumbsUp(model, t + 5000, body(motion.pose(0.0))) }
         repeat(10) { feed(0.0) }
         for (i in 0..33) feed((1 - cos(2 * PI * i / 33)) / 2)
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }; tick()
+        ui.onNodeWithText("Paused").assertIsDisplayed(); ui.onNodeWithText("1 rep so far").assertIsDisplayed(); shot("6b-paused")
+        assertEquals("kept after a restart", 1, CoachModel(model.getApplication()).workout!!.part.size)
+        ui.onNodeWithText("Continue set").performClick(); ui.runOnUiThread { model.error = null; model.onBody(t, body(motion.pose(0.0))); t += 90 }; tick()
+        ui.onNodeWithText("Thumbs up to continue").assertIsDisplayed()
+        ui.runOnUiThread { t = sign(model, t, Sign.THUMB_UP, body(motion.pose(0.0))) }; repeat(45) { feed(0.0) }
+        for (i in 0..33) feed((1 - cos(2 * PI * i / 33)) / 2)
+        assertEquals(2, model.live.reps.size); assertEquals("nothing in History until the set is finished", 1, model.saved.size)
+        ui.runOnUiThread { model.hidden() }; assertEquals("out of sight", Screen.PAUSED, model.screen)
+        // Another workout asks before it takes over.
+        ui.runOnUiThread { model.home(); model.single("push-up") }; tick(500); ui.onNodeWithText("End your current workout?").assertIsDisplayed(); shot("6c-replace")
+        ui.onNodeWithText("Keep it").performClick(); tick(500); assertEquals(2, model.workout!!.part.size)
+        ui.runOnUiThread { model.single("push-up"); model.replace(true) }; assertEquals("Push-Up", model.exercise.name)
+        assertEquals(listOf(2, 2), CoachModel(model.getApplication()).saved.map { it.reps })
         ui.runOnUiThread { model.home() }
-        assertEquals(listOf(2, 1), CoachModel(model.getApplication()).saved.map { it.reps })
         ui.runOnUiThread { model.clearHistory() }
         assertEquals(0, CoachModel(model.getApplication()).saved.size)
     }
@@ -187,7 +208,7 @@ class ScreensTest {
         tap("Save routine"); ui.onNodeWithText("There is already a routine with that name.").assertIsDisplayed(); ui.runOnUiThread { model.leave() }; tick()
 
         // Doing it goes through its exercises in order and then ends.
-        press("Start Leg day"); ui.onNodeWithText("Glute Bridge").assertIsDisplayed(); ui.onNodeWithText("Set 1 of 3 · target 10 reps").assertIsDisplayed()
+        press("Start Leg day"); ui.onNodeWithText("Glute Bridge").assertIsDisplayed(); ui.onNodeWithText("Exercise 1 of 2 · Set 1 of 3 · target 10 reps").assertIsDisplayed()
         tap("Back to routine"); assertEquals(Screen.PLAN, model.screen); tap("All routines")
         fun oneSet() = ui.runOnUiThread { model.startSet(); model.live = Live(reps = listOf(RepResult(emptyList()))); model.finishSet() }
         ui.runOnUiThread { model.show(kept().single()); model.startWorkout() }

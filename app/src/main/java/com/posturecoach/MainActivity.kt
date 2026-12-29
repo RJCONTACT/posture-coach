@@ -114,11 +114,13 @@ class MainActivity : ComponentActivity() {
                             Screen.EDIT -> EditRoutine(model)
                             Screen.READY -> Ready(model)
                             Screen.WORKING -> Working(model)
+                            Screen.PAUSED -> Paused(model)
                             Screen.REST -> Rest(model)
                             Screen.DONE -> Done(model)
                             Screen.HISTORY -> HistoryList(model)
                         }
                     }
+                    if (model.replacing != null) Ask("End your current workout?", "${model.workout?.plan?.name} isn't finished. The sets you did stay in History.", "End it and start", "Keep it", { model.replace(false) }) { model.replace(true) }
                 }
             }
         }
@@ -126,6 +128,8 @@ class MainActivity : ComponentActivity() {
 
     // So the camera picture is not left behind in the recent apps view.
     override fun onPause() { model.dropPicture(); super.onPause() }
+    // The camera stops when the app is out of sight, so a running set is paused with its reps kept.
+    override fun onStop() { if (!isChangingConfigurations) model.hidden(); super.onStop() }
     override fun onDestroy() { camera.close(); super.onDestroy() }
 }
 
@@ -164,7 +168,7 @@ internal fun Modifier.card() = fillMaxWidth().clip(RoundedCornerShape(28.dp)).ba
         if (part > 0f) drawArc(Brush.linearGradient(listOf(Color(0xFF7CC4FF), Color(0xFF2F6BFF))), -90f, 360f * part.coerceAtMost(1f), false, at, area, style = Stroke(w, cap = StrokeCap.Round))
     }, contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally, content = content) }
 
-@Composable internal fun Quiet(text: String, modifier: Modifier = Modifier) = Text(text, modifier, color = Palette.quiet, fontSize = 15.sp, lineHeight = 21.sp)
+@Composable internal fun Quiet(text: String, modifier: Modifier = Modifier, align: TextAlign? = null) = Text(text, modifier, color = Palette.quiet, fontSize = 15.sp, lineHeight = 21.sp, textAlign = align)
 @Composable internal fun Title(text: String) = Text(text, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
 
 /** The opening screen: the logo and name for just over a second. */
@@ -176,6 +180,9 @@ private fun Splash() = Column(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp
     Text(buildAnnotatedString { append("One"); withStyle(SpanStyle(color = Palette.accent)) { append("More") } }, fontSize = 36.sp, fontWeight = FontWeight.Bold)
 }
 
+/** The way out of a workout screen. The workout stays where it is. */
+@Composable private fun WayOut(m: CoachModel) = Back(if (m.alone) "Back to exercises" else "Back to routine") { m.back() }
+
 @Composable
 private fun Ready(m: CoachModel) {
     val context = LocalContext.current
@@ -183,11 +190,11 @@ private fun Ready(m: CoachModel) {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> denied = !ok; if (ok) m.startSet() }
     val ex = m.exercise
     Column(Modifier.fillMaxSize()) {
-        Back(if (m.alone) "Back to exercises" else "Back to routine") { m.back() }
+        WayOut(m)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Title(ex.name)
-            Quiet("Set ${m.set} of ${m.item.sets} · target ${m.item.reps} reps" + if (m.side != null) " each side" else "")
-            m.side?.let { Text("${it.label.replaceFirstChar(Char::uppercase)} side first", Modifier.padding(vertical = 4.dp), color = Palette.accent, fontSize = 18.sp) }
+            Quiet("${m.place} · target ${m.item.reps} reps" + if (m.side != null) " each side" else "")
+            m.side?.let { Text("${it.label.replaceFirstChar(Char::uppercase)} side ${if (it == Side.LEFT) "first" else "next"}", Modifier.padding(vertical = 4.dp), color = Palette.accent, fontSize = 18.sp) }
             val last = m.lastTime
             Quiet(if (last.isEmpty()) "First time doing this one" else "Last time: " + last.groupBy { it.side }.entries.joinToString("; ") { (s, sets) -> "$s ".trimStart() + sets.joinToString(", ") { "${it.reps}" } } + " reps")
             Box(Modifier.padding(vertical = 14.dp).card().background(halo(Palette.accent))) { Figure(ex, null, true, Modifier.fillMaxWidth().height(280.dp).padding(16.dp), m.side) }
@@ -216,7 +223,7 @@ private fun Ready(m: CoachModel) {
             Spacer(Modifier.height(12.dp))
         }
         if (denied) Text("OneMore needs the camera to check your posture. It never records.", Modifier.padding(vertical = 8.dp), color = Palette.wrong)
-        Big(if (denied) "Open settings" else "Start set") {
+        Big(if (denied) "Open settings" else if (m.workout?.finished(m.index) == true) "Do an extra set" else "Start set") {
             val ok = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
             when {
                 ok -> m.startSet()
@@ -224,7 +231,7 @@ private fun Ready(m: CoachModel) {
                 else -> ask.launch(Manifest.permission.CAMERA)
             }
         }
-        Spacer(Modifier.height(16.dp))
+        if (m.workout?.next != null) Link("Skip for now") { m.skip() } else Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -247,6 +254,7 @@ private fun Working(m: CoachModel) {
             Figure(ex, fault?.part, true, Modifier.fillMaxSize().padding(8.dp), m.side)
             // Mirrored, the way a selfie view looks, and see-through so the figure stays readable.
             m.picture?.let { Image(it.asImageBitmap(), "You, live", Modifier.fillMaxSize().graphicsLayer { scaleX = -1f; alpha = 0.5f }, contentScale = ContentScale.Fit) }
+            Pill(if (m.cameraShown) "Hide camera" else "Show camera", Modifier.align(Alignment.BottomEnd).padding(12.dp)) { m.toggleCamera() }
         }
         val (cue, colour) = when {
             m.error != null -> m.error!! to Palette.wrong
@@ -254,7 +262,7 @@ private fun Working(m: CoachModel) {
             m.phase == Phase.GET_READY -> "Get ready: ${m.startsIn}" to Palette.accent
             fault != null -> fault.cue to Palette.wrong
             !live.seen -> (live.missing?.let { "Can't see your $it" } ?: "Step into view") to Palette.quiet
-            m.phase == Phase.WAITING -> "Thumbs up to start" to Palette.text
+            m.phase == Phase.WAITING -> "Thumbs up to ${if (live.reps.isEmpty()) "start" else "continue"}" to Palette.text
             live.reps.isEmpty() -> "Go" to Palette.text
             else -> "Looking good" to Palette.accent
         }
@@ -271,13 +279,13 @@ private fun Working(m: CoachModel) {
             }
             if (open) Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) {
                 Text("${live.reps.size} reps, ${live.reps.count { it.good }} good", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                Quiet("Set ${m.set} of ${m.item.sets}")
+                Quiet(m.place)
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("Spoken cues", Modifier.weight(1f)); Switch(m.sound, { m.sound = it }) }
             }
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Pill(if (m.cameraShown) "Hide camera" else "Show camera", Modifier.weight(1f).height(52.dp)) { m.toggleCamera() }
-            Pill(if (live.reps.isEmpty()) "Stop" else "Finish set", Modifier.weight(1f).height(52.dp)) { if (live.reps.isEmpty()) m.home() else m.finishSet() }
+            Pill("Pause", Modifier.weight(1f).height(52.dp)) { m.pause() }
+            if (live.reps.isNotEmpty()) Pill("Finish set", Modifier.weight(1f).height(52.dp)) { m.finishSet() }
         }
     }
 }
@@ -300,34 +308,66 @@ private fun Progress(m: CoachModel, done: Int?) = Row(Modifier.fillMaxWidth().pa
 @Composable
 private fun Result(r: SetResult) = Column(Modifier.padding(bottom = 10.dp).card().padding(20.dp)) {
     Text("${r.exercise}: ${r.good} of ${r.reps} good", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-    Quiet(r.worst?.let { "Work on: ${it.cue}" } ?: "No problems spotted")
+    Quiet(if (r.fix.isEmpty()) "No problems spotted" else "Work on: ${r.fix}")
+}
+
+@Composable internal fun Link(text: String, onClick: () -> Unit) =
+    TextButton(onClick, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 48.dp)) { Text(text, fontSize = 16.sp) }
+
+internal fun reps(n: Int) = if (n == 1) "1 rep" else "$n reps"
+
+/** A set that is on hold. Everything the person can do next is here. */
+@Composable
+private fun Paused(m: CoachModel) = Column(Modifier.fillMaxSize()) {
+    val done = m.workout?.part?.size ?: 0
+    WayOut(m)
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Title("Paused")
+        Quiet("${m.exercise.name} · ${m.place}${m.side?.let { ", ${it.label} side" } ?: ""}")
+        Column(Modifier.padding(top = 14.dp).card().padding(20.dp)) {
+            Text(if (done == 0) "No reps yet" else "${reps(done)} so far", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Quiet("The camera is off. Your reps and your place are saved, so you can close the app and continue later.")
+        }
+        Box(Modifier.padding(vertical = 10.dp).card().background(halo(Palette.accent))) { Still(m.exercise, Modifier.fillMaxWidth().height(260.dp).padding(16.dp)) }
+    }
+    Spacer(Modifier.height(12.dp)); Big("Continue set") { m.startSet() }
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(10.dp)) {
+        if (done > 0) Pill("Finish set", Modifier.weight(1f).height(52.dp)) { m.finishSet() }
+        if (m.workout?.next != null) Pill("Next exercise", Modifier.weight(1f).height(52.dp)) { m.skip() }
+    }
+    Link("End workout") { m.end() }
 }
 
 @Composable
 private fun Rest(m: CoachModel) = Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+    Row(Modifier.fillMaxWidth()) { WayOut(m) }
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (m.side == Side.RIGHT) "Switch to your right side" else "Rest", Modifier.padding(bottom = 20.dp), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = if (m.side == Side.RIGHT) Palette.accent else Palette.text)
         Ring(m.restLeft / m.restTotal.toFloat(), 232.dp, 20.dp) {
-            Text("${m.restLeft}", fontSize = 88.sp, lineHeight = 92.sp, fontWeight = FontWeight.Bold)
+            Text("${m.restLeft}", fontSize = 88.sp, lineHeight = 92.sp, fontWeight = FontWeight.Bold, color = if (m.restPaused) Palette.quiet else Palette.text)
         }
         Row(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Pill("−15 s", Modifier.semantics { contentDescription = "15 seconds less" }) { m.addRest(-15) }
+            Pill(if (m.restPaused) "Continue" else "Pause") { m.toggleRest() }
             Pill("+15 s", Modifier.semantics { contentDescription = "15 seconds more" }) { m.addRest(15) }
         }
-        Quiet("Camera is off. Set ${m.set} of ${m.item.sets}${m.side?.let { ", ${it.label} side," } ?: ""} comes next.")
+        Quiet("Next: ${m.exercise.name}, ${m.setName.lowercase()}${m.side?.let { ", ${it.label} side" } ?: ""}. The camera is off.", Modifier.fillMaxWidth(), TextAlign.Center)
         if (m.side != null && m.exercise.sideView) Quiet("Turn so your ${m.side!!.label} side is nearest the phone.")
         Progress(m, null)
         m.results.lastOrNull()?.let { Result(it) }
     }
     Big("Start next set") { m.startSet() }
-    TextButton({ m.home() }, Modifier.padding(vertical = 8.dp).heightIn(min = 48.dp)) { Text("End workout", fontSize = 16.sp) }
+    Link("End workout") { m.end() }
 }
 
 @Composable
 private fun Done(m: CoachModel) = Column(Modifier.fillMaxSize()) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-        Spacer(Modifier.height(24.dp)); Title("Workout done"); Spacer(Modifier.height(16.dp)); m.results.forEach { Result(it) }
+        Spacer(Modifier.height(24.dp)); Title(if (m.workout?.let { it.doneCount < it.spots.size } == true) "Workout ended" else "Workout done")
+        m.workout?.let { if (it.spots.size > 1) Quiet("${it.doneCount} of ${it.spots.size} exercises done") }
+        Spacer(Modifier.height(16.dp)); m.results.forEach { Result(it) }
     }
+    if (m.workout?.let { it.doneCount < it.spots.size } == true) { Pill("Keep going", Modifier.fillMaxWidth().height(52.dp)) { m.resume() }; Spacer(Modifier.height(10.dp)) }
     Big("Back to home") { m.home() }; Spacer(Modifier.height(16.dp))
 }
 
