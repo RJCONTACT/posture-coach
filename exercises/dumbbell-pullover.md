@@ -1,5 +1,6 @@
 # Dumbbell Pullover
 Group: back
+Similar: pulldown
 Equipment: dumbbell, bench
 Works: back, chest
 Camera: side
@@ -12,7 +13,7 @@ Camera: side
 upper arm 100 to 140
 
 ## Watch for
-- arms: elbow under 110 | Keep your arms long
+- arms: elbow under 110 | Keep your arms nearly straight
 - arms: short pull | Reach a little further back
 - arms: short return | Bring the weight back over your chest
 

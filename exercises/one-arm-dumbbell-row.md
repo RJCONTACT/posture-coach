@@ -1,5 +1,6 @@
 # One-Arm Dumbbell Row
 Group: back
+Similar: row
 Equipment: dumbbell, bench
 Works: back, arms
 Camera: side, with the working arm nearest
@@ -16,4 +17,4 @@ elbow 150 to 100
 ## Watch for
 - back: lean moves over 18 | Keep your chest down
 - arms: short pull | Pull your elbow higher
-- arms: short return | Lower all the way
+- arms: short return | Lower the weight all the way

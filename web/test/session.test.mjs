@@ -11,8 +11,9 @@ function body(ex, p, lean = 0, flip = false) {
   return new WebBody(pts.flatMap(v => [v[2], -v[1]]), pts.flatMap(v => [v[0], -v[1], -v[2]]), Array(33).fill(1));
 }
 function session() {
-  const w = { rows: [], said: [], clock: new Date(2026, 11, 28, 18).getTime(), t: 1000 };
-  w.s = new Session(plan, exercises, { store: { load: () => w.rows, save: r => { w.rows = structuredClone(r); } }, say: x => w.said.push(x), now: () => w.clock });
+  const w = { rows: [], saved: null, weights: {}, said: [], clock: new Date(2026, 11, 28, 18).getTime(), t: 1000 };
+  w.reload = () => { clearInterval(w.s?.timer); w.s = new Session(plan, exercises, { store: { load: () => structuredClone(w.rows), save: r => { w.rows = structuredClone(r); }, loadWorkout: () => structuredClone(w.saved), saveWorkout: x => { w.saved = structuredClone(x); }, loadWeights: () => structuredClone(w.weights), saveWeights: x => { w.weights = structuredClone(x); } }, say: x => w.said.push(x), now: () => w.clock, replace: name => { w.asked = name; return w.answer; } }); w.s.readySeconds = 3; w.s.restore(); };
+  w.reload();
   w.feed = (p, sign = null, lean = 0, flip = false) => { w.s.onBody(w.t, body(w.s.exercise, p, lean, flip), sign); w.t += 90; };
   w.sign = (x, flip) => { for (let i = 0; i < 20 && w.s.screen === "working"; i++) w.feed(0, x, 0, flip); };
   w.start = flip => { w.s.startSet(); w.sign("THUMB_UP", flip); assert.equal(w.s.phase, "getready"); for (let i = 0; i < 36; i++) w.feed(0, null, 0, flip); assert.equal(w.s.phase, "counting"); };
@@ -40,10 +41,11 @@ test("the hand going up does not add a rep", () => {
 });
 test("a set ends by itself, and leaving early keeps the reps", () => {
   const w = session(); w.s.open(3); w.start(); w.reps(1); for (let i = 0; i < 115; i++) w.feed(0); assert.equal(w.s.screen, "rest");
-  w.start(); w.reps(2); w.s.home(); assert.deepEqual(w.rows.map(r => r.reps), [1, 2]);
+  assert.equal(w.s.ended, "You stopped moving, so the set ended."); assert.ok(w.said.at(-1).startsWith("You stopped moving, so the set ended. 1 rep."));
+  w.start(); w.reps(2); w.s.home(); assert.equal(w.rows.length, 1); w.s.end(); assert.deepEqual(w.rows.map(r => r.reps), [1, 2]); w.s.home();
 });
 test("one-arm exercises do left, then right", () => {
-  const w = session(), i = plan.items.findIndex(x => x.options.includes("one-arm-dumbbell-row")); while (w.s.chosen[i] !== "one-arm-dumbbell-row") w.s.swap(i);
+  const w = session(), i = plan.items.findIndex(x => x.options.includes("one-arm-dumbbell-row")); w.s.openSwap(i); w.s.swap("one-arm-dumbbell-row");
   w.s.open(i); assert.equal(w.s.side, "left"); w.start(true); w.reps(2, 0, true); w.sign("OPEN_PALM", true); assert.equal(w.s.side, "right"); assert.equal(w.s.restTotal, 20);
   w.start(false); w.reps(3, 0, false); w.sign("OPEN_PALM", false); assert.deepEqual([w.s.set, w.s.side], [2, "left"]); assert.deepEqual(w.rows.map(r => [r.side, r.reps]), [["left", 2], ["right", 3]]); w.s.home();
 });
@@ -59,5 +61,99 @@ test("rest can be made longer, shorter or skipped, and its length can be set", (
 test("an exercise from the library is done on its own", () => {
   const w = session(); w.s.pick("push-up"); assert.equal(w.s.exercise.name, "Push-Up"); assert.equal(w.s.item.sets, 3);
   for (let i = 0; i < 3; i++) { w.start(); w.reps(2); w.sign("OPEN_PALM"); } assert.equal(w.s.screen, "done"); assert.deepEqual(w.rows.map(r => [r.exercise, r.reps, r.good]), Array(3).fill(["Push-Up", 2, 2]));
-  w.s.pick("reverse-lunge"); assert.equal(w.s.side, "left"); assert.equal(w.s.items.length, plan.items.length + 1); w.s.home();
+  w.s.home(); w.s.pick("reverse-lunge"); assert.equal(w.s.side, "left"); assert.equal(w.s.workout.items.length, 1); w.s.home();
+});
+test("a paused set keeps its reps, and goes on after another thumbs up", () => {
+  const w = session(); w.s.open(3); w.start(); w.reps(3); w.s.pause(); assert.equal(w.s.screen, "paused"); assert.equal(w.rows.length, 0);
+  w.t += 60000; w.reps(2); assert.equal(w.s.workout.part.length, 3);
+  w.s.startSet(); assert.ok(w.said.at(-1).endsWith("Thumbs up to continue.")); w.reps(1); assert.equal(w.s.live.reps.length, 3);
+  w.start(); assert.equal(w.s.live.reps.length, 3); w.reps(2); assert.equal(w.s.live.reps.length, 5); w.sign("OPEN_PALM");
+  assert.deepEqual(w.rows.map(r => [r.set, r.reps]), [[1, 5]]); assert.equal(w.s.screen, "rest"); w.s.home();
+});
+test("a workout can be left and continued at the same set, even after the page was closed", () => {
+  const w = session(); w.s.startWorkout(); w.start(); w.reps(2); w.sign("OPEN_PALM"); assert.equal(w.s.set, 2);
+  w.s.home(); assert.equal(w.s.begun, true); w.reload(); assert.equal(w.s.screen, "home"); w.s.startWorkout(); assert.deepEqual([w.s.screen, w.s.index, w.s.set], ["ready", 0, 2]);
+  w.start(); w.reps(3); w.reload(); assert.equal(w.s.workout.part.length, 3); w.s.resume(); assert.equal(w.s.screen, "paused"); assert.equal(w.s.set, 2);
+  w.s.finishSet(); assert.deepEqual(w.rows.map(r => [r.set, r.reps]), [[1, 2], [2, 3]]); w.s.home();
+});
+test("moving between exercises keeps the sets done, and skipped ones come back at the end", () => {
+  const w = session(), n = plan.items.length, one = () => { w.s.startSet(); w.s.live = { ...w.s.live, reps: [{ good: true, cues: [] }] }; w.s.finishSet(); };
+  w.s.startWorkout(); one(); w.s.leave("plan"); w.s.open(2); assert.equal(w.s.set, 1); w.s.leave("plan"); w.s.open(0); assert.equal(w.s.set, 2);
+  w.s.skip(); assert.equal(w.s.index, 1);
+  for (let guard = 0; w.s.screen !== "done" && guard < 99; guard++) one();
+  assert.equal(w.s.doneCount, n); assert.equal(w.rows.filter(r => !r.side || r.side === "left").length, plan.items.reduce((a, i) => a + i.sets, 0)); w.s.home(); assert.equal(w.saved, null);
+});
+test("another workout does not replace the one in progress without asking", () => {
+  const w = session(); w.s.open(3); w.start(); w.reps(2); w.s.home();
+  w.answer = false; assert.equal(w.s.pick("push-up"), false); assert.equal(w.asked, plan.name); assert.equal(w.s.workout.part.length, 2);
+  w.answer = true; w.s.pick("push-up"); assert.equal(w.s.exercise.name, "Push-Up"); assert.deepEqual(w.rows.map(r => r.reps), [2]); w.s.home();
+});
+test("opening an exercise and going back leaves no workout behind", () => { const w = session(); w.s.open(1); w.s.leave("plan"); assert.equal(w.s.workout, null); assert.equal(w.saved, null); });
+test("an ended workout can be carried on, until it is left", () => {
+  const w = session(); w.s.open(3); w.start(); w.reps(2); w.s.end(); assert.equal(w.s.screen, "done"); w.s.resume(); assert.deepEqual([w.s.screen, w.s.set], ["ready", 2]); w.s.end(); w.s.home(); assert.equal(w.s.workout, null);
+});
+test("a forgotten workout ends after half a day, and its reps go to History", () => {
+  const w = session(); w.s.open(3); w.start(); w.reps(2); const then = w.clock; w.clock += 13 * 3600e3; w.reload(); assert.equal(w.s.workout, null); assert.deepEqual(w.rows.map(r => [r.time, r.reps]), [[then, 2]]);
+  w.saved = { items: "damaged" }; w.reload(); assert.equal(w.s.workout, null);
+});
+test("a changed routine keeps the progress of the exercises still in it", () => {
+  const w = session(); w.s.open(3); w.start(); w.reps(2); w.sign("OPEN_PALM"); w.s.home();
+  const it = i => ({ options: [w.s.workout.ids[i]], sets: 3, reps: "10", weight: "" }), items = [it(3), it(0)]; w.s.replan({ name: "New", items }, "");
+  assert.deepEqual([w.s.index, w.s.set, w.s.workout.items.length], [0, 2, 2]); w.s.replan({ name: "New", items: [it(1)] }, ""); assert.deepEqual([w.s.index, w.s.set], [0, 1]);
+});
+test("a rest can be paused", async () => {
+  const w = session(); w.s.open(3); w.start(); w.reps(1); w.sign("OPEN_PALM"); w.s.toggleRest(); w.clock += 600000; await new Promise(r => setTimeout(r, 300)); assert.deepEqual([w.s.screen, w.s.restLeft], ["rest", 75]);
+  w.s.addRest(15); assert.equal(w.s.restLeft, 90); w.s.toggleRest(); w.clock += 10000; await new Promise(r => setTimeout(r, 300)); assert.equal(w.s.restLeft, 80); w.s.home();
+});
+test("a set that ended by mistake can be carried on, and is saved once", () => {
+  const w = session(); w.s.startWorkout(); const id = w.s.exercise.name; w.start(); w.reps(2); w.sign("OPEN_PALM"); assert.equal(w.rows.length, 1); w.reload(); w.s.resume();
+  assert.equal(w.s.last.part.length, 2); w.s.reopen(); assert.deepEqual([w.s.screen, w.s.set, w.s.live.reps.length, w.rows.length, w.s.results.length], ["working", 1, 2, 0, 0]);
+  w.start(); w.reps(1); w.sign("OPEN_PALM"); assert.deepEqual(w.rows.map(r => [r.exercise, r.set, r.reps]), [[id, 1, 3]]); w.s.startSet(); assert.equal(w.s.last, null); w.s.home();
+});
+test("the last set of an exercise can be carried on from the next exercise", () => {
+  const w = session(); w.s.open(3); const sets = w.s.item.sets; for (let i = 0; i < sets; i++) { w.start(); w.reps(1); w.sign("OPEN_PALM"); }
+  assert.equal(w.s.index, 4); w.s.reopen(); assert.deepEqual([w.s.index, w.s.set, w.rows.length], [3, sets, sets - 1]); w.s.home();
+});
+test("the countdown, reps and target are spoken, and corrections are not rushed", () => {
+  const w = session(); w.s.open(3); w.s.readySeconds = 8; w.s.startSet(); w.sign("THUMB_UP"); for (let i = 0; i < 60; i++) w.feed(0); assert.equal(w.s.phase, "getready"); for (let i = 0; i < 40; i++) w.feed(0);
+  assert.ok(w.said[0].includes("Turn your side to the camera. Thumbs up")); assert.deepEqual(w.said.slice(1), ["Thumbs up seen", "Get ready.", "3", "2", "1", "Go"]);
+  w.said.length = 0; w.reps(12); assert.equal(w.s.goal, 12); assert.ok(w.said.includes("5")); assert.ok(w.said.includes("12. Target reached."));
+  w.sign("OPEN_PALM"); assert.equal(w.said.at(-1), "Set done. 12 reps. Rest for 75 seconds."); w.said.length = 0;
+  w.s.readySeconds = 3; w.start(); w.reps(4, -40); assert.ok(w.said.filter(x => x === "Don't swing your body").length <= 2); w.s.end(); w.s.home();
+});
+test("a set with no reps says so", () => { const w = session(); w.s.open(3); w.start(); w.sign("OPEN_PALM"); assert.equal(w.s.screen, "ready"); assert.match(w.s.error, /No reps/); assert.equal(w.rows.length, 0); });
+test("weight is saved with each set, and changing it leaves earlier sets alone", () => {
+  const w = session(); w.s.open(3); assert.equal(w.s.weight, null); w.start(); w.reps(1); w.sign("OPEN_PALM"); w.s.weight = 10; w.start(); w.reps(1); w.sign("OPEN_PALM"); w.s.weight = 12.5; w.start(); w.reps(1); w.s.finishSet();
+  assert.deepEqual(w.rows.map(r => r.weight), [null, 10, 12.5]); assert.deepEqual(w.saved.results.map(r => r.weight), [null, 10, 12.5]); assert.equal(w.s.weight, null, "another exercise has its own"); w.s.home();
+  w.reload(); w.s.open(3); assert.equal(w.s.weight, 12.5, "kept for next time"); w.s.home();
+});
+test("why a set ended and which version counted it are saved", () => {
+  const w = session(); w.s.open(3); w.start(); w.reps(1); w.sign("OPEN_PALM"); w.start(); w.reps(1); w.s.finishSet(); w.start(); w.reps(1); for (let i = 0; i < 130 && w.s.screen === "working"; i++) w.feed(0);
+  w.s.open(3); w.start(); w.reps(1); w.s.home(); w.s.end(); assert.deepEqual(w.rows.map(r => r.end), ["palm", "button", "idle", "left"]); assert.ok(w.rows.every(r => /^\d{4}-\d\d-\d\d\.\w+$/.test(r.version))); w.s.home();
+});
+test("a set carried on keeps its own weight", () => {
+  const w = session(); w.s.open(3); w.s.weight = 10; w.start(); w.reps(1); w.sign("OPEN_PALM"); w.s.weight = 12; w.s.reopen(); assert.equal(w.s.weight, 10); w.s.finishSet(); assert.deepEqual(w.rows.map(r => r.weight), [10]); w.s.home();
+});
+test("weights can be added to sets saved before, and next time starts from them", () => {
+  const w = session(), old = { time: w.clock - 9e8, exercise: "Dumbbell Bicep Curl", set: 1, reps: 9, good: 9, fix: "", side: "" }; w.rows = [old, { ...old, set: 2 }]; w.reload(); w.s.open(3); assert.equal(w.s.weight, null); assert.equal(w.s.lastTime.length, 2);
+  w.s.weight = 8; w.s.reweigh(new Map([[w.s.saved[1], 11]])); assert.deepEqual(w.rows, [old, { ...old, set: 2, weight: 11 }]); assert.equal(w.s.weight, 11);
+  w.s.weight = 12; w.s.reweigh(new Map([[w.s.saved[0], 9]])); assert.equal(w.s.weight, 12, "an older set changes nothing for the next one");
+  w.s.weight = null; assert.equal(w.s.weight, null, "taking it off is remembered"); w.s.clearHistory(); assert.deepEqual(w.s.weights, {}); w.s.home();
+});
+test("swapping offers similar exercises first, and none that the routine already has", () => {
+  const w = session(), part = e => e.group, ids = rows => rows.map(e => e.id); w.s.openSwap(0); assert.equal(w.s.screen, "swap");
+  const { similar, others } = w.s.swaps(part), all = [...ids(similar), ...ids(others)];
+  assert.deepEqual(ids(similar).slice(0, 3), ["lat-pulldown", "pull-up", "straight-arm-pulldown"]); assert.ok(ids(similar).includes("chin-up")); assert.ok(ids(others).includes("bent-over-row"));
+  assert.ok(!all.includes("seated-cable-row")); assert.equal(new Set(all).size, all.length); assert.ok([...similar, ...others].every(e => e.group === "back"));
+  for (const id of Object.keys(exercises)) { w.s.plan = { items: [{ options: [id] }] }; w.s.chosen = [id]; w.s.swapping = 0; const r = w.s.swaps(part); assert.equal(r.similar[0].id, id === ids(r.similar)[0] ? id : ""); assert.ok(r.similar.length > 1, id); }
+});
+test("a swap lasts for the workout, and through a restart and a changed routine", () => {
+  const w = session(); w.s.openSwap(1); w.s.go(w.s.swapFrom); assert.equal(w.s.chosen[1], "seated-cable-row"); w.s.startWorkout(); w.s.openSwap(0); assert.equal(w.s.swapFrom, "ready"); w.s.swap("chin-up");
+  assert.deepEqual([w.s.screen, w.s.exercise.id], ["ready", "chin-up"]); w.start(); assert.equal(w.s.canSwap(0), true); w.s.workout.part = [{ good: true, cues: [] }]; w.s.live = { ...w.s.live, reps: w.s.workout.part }; w.s.pause(); assert.equal(w.s.canSwap(0), false); w.s.finishSet(); assert.equal(w.s.canSwap(0), false);
+  w.reload(); assert.equal(w.s.workout.ids[0], "chin-up"); w.s.replan(plan, ""); assert.deepEqual([w.s.workout.ids[0], w.s.set], ["chin-up", 2]);
+  const it = id => ({ options: [id], sets: 3, reps: "10", weight: "" }); w.s.replan({ name: "New", items: [it("lat-pulldown"), it("chin-up")] }, ""); assert.deepEqual([w.s.workout.ids, w.s.index, w.s.set], [["lat-pulldown", "chin-up"], 1, 2]); w.s.home();
+});
+test("swapping the next exercise keeps the offer to carry on with the last set", () => {
+  const w = session(); w.s.open(3); const sets = w.s.item.sets; for (let i = 0; i < sets; i++) { w.start(); w.reps(1); w.sign("OPEN_PALM"); }
+  w.s.openSwap(w.s.index); w.s.swap("cable-curl"); assert.equal(w.s.last.index, 3); w.s.home();
 });

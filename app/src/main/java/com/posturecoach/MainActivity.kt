@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -50,13 +52,21 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.posturecoach.core.Side
+import com.posturecoach.core.Weight
+import com.posturecoach.core.weightHint
+import com.posturecoach.core.weightStep
+import com.posturecoach.core.weightTitle
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -109,16 +119,19 @@ class MainActivity : ComponentActivity() {
                         when (model.screen) {
                             Screen.HOME -> Home(model)
                             Screen.PLAN -> PlanScreen(model)
+                            Screen.SWAP -> Swap(model)
                             Screen.LIBRARY -> Library(model, choosing = false)
                             Screen.CHOOSE -> Library(model, choosing = true)
                             Screen.EDIT -> EditRoutine(model)
                             Screen.READY -> Ready(model)
                             Screen.WORKING -> Working(model)
+                            Screen.PAUSED -> Paused(model)
                             Screen.REST -> Rest(model)
                             Screen.DONE -> Done(model)
                             Screen.HISTORY -> HistoryList(model)
                         }
                     }
+                    if (model.replacing != null) Ask("End your current workout?", "${model.workout?.plan?.name} isn't finished. The sets you did stay in History.", "End it and start", "Keep it", { model.replace(false) }) { model.replace(true) }
                 }
             }
         }
@@ -126,6 +139,8 @@ class MainActivity : ComponentActivity() {
 
     // So the camera picture is not left behind in the recent apps view.
     override fun onPause() { model.dropPicture(); super.onPause() }
+    // The camera stops when the app is out of sight, so a running set is paused with its reps kept.
+    override fun onStop() { if (!isChangingConfigurations) model.hidden(); super.onStop() }
     override fun onDestroy() { camera.close(); super.onDestroy() }
 }
 
@@ -164,7 +179,7 @@ internal fun Modifier.card() = fillMaxWidth().clip(RoundedCornerShape(28.dp)).ba
         if (part > 0f) drawArc(Brush.linearGradient(listOf(Color(0xFF7CC4FF), Color(0xFF2F6BFF))), -90f, 360f * part.coerceAtMost(1f), false, at, area, style = Stroke(w, cap = StrokeCap.Round))
     }, contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally, content = content) }
 
-@Composable internal fun Quiet(text: String, modifier: Modifier = Modifier) = Text(text, modifier, color = Palette.quiet, fontSize = 15.sp, lineHeight = 21.sp)
+@Composable internal fun Quiet(text: String, modifier: Modifier = Modifier, align: TextAlign? = null) = Text(text, modifier, color = Palette.quiet, fontSize = 15.sp, lineHeight = 21.sp, textAlign = align)
 @Composable internal fun Title(text: String) = Text(text, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
 
 /** The opening screen: the logo and name for just over a second. */
@@ -176,6 +191,15 @@ private fun Splash() = Column(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp
     Text(buildAnnotatedString { append("One"); withStyle(SpanStyle(color = Palette.accent)) { append("More") } }, fontSize = 36.sp, fontWeight = FontWeight.Bold)
 }
 
+/** Offers to carry on with the set that just ended, in case it ended by mistake. */
+@Composable private fun Again(m: CoachModel) = m.last?.let {
+    m.ended?.let { why -> Quiet(why) }
+    Pill("Not finished? Continue ${if (it.index == m.index) "that set" else m.nameOf(it)}", Modifier.padding(vertical = 10.dp).fillMaxWidth()) { m.reopen() }
+}
+
+/** The way out of a workout screen. The workout stays where it is. */
+@Composable private fun WayOut(m: CoachModel) = Back(if (m.alone) "Back to exercises" else "Back to routine") { m.back() }
+
 @Composable
 private fun Ready(m: CoachModel) {
     val context = LocalContext.current
@@ -183,13 +207,18 @@ private fun Ready(m: CoachModel) {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> denied = !ok; if (ok) m.startSet() }
     val ex = m.exercise
     Column(Modifier.fillMaxSize()) {
-        Back(if (m.alone) "Back to exercises" else "Back to routine") { m.back() }
+        WayOut(m)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            m.last?.takeIf { it.index != m.index }?.let { Text("✓ ${m.nameOf(it)}. Next up:", color = Palette.accent, fontSize = 17.sp) }
             Title(ex.name)
-            Quiet("Set ${m.set} of ${m.item.sets} · target ${m.item.reps} reps" + if (m.side != null) " each side" else "")
-            m.side?.let { Text("${it.label.replaceFirstChar(Char::uppercase)} side first", Modifier.padding(vertical = 4.dp), color = Palette.accent, fontSize = 18.sp) }
+            Quiet("${m.place} · target ${m.item.reps} reps" + if (m.side != null) " each side" else "")
+            m.side?.let { Text("${it.label.replaceFirstChar(Char::uppercase)} side ${if (it == Side.LEFT) "first" else "next"}", Modifier.padding(vertical = 4.dp), color = Palette.accent, fontSize = 18.sp) }
             val last = m.lastTime
-            Quiet(if (last.isEmpty()) "First time doing this one" else "Last time: " + last.groupBy { it.side }.entries.joinToString("; ") { (s, sets) -> "$s ".trimStart() + sets.joinToString(", ") { "${it.reps}" } } + " reps")
+            Quiet(if (last.isEmpty()) "First time doing this one" else "Last time: " + Weight.summary(last.map { it.reps }, last.map { it.side }, last.map { it.weight }))
+            m.error?.let { Text(it, Modifier.padding(top = 6.dp), color = Palette.wrong) }
+            Text(if (ex.sideView) "Turn your side to the phone" else "Face the phone", Modifier.padding(top = 8.dp), color = Palette.accent, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            Again(m)
+            WeightCard(m, ex.weightTitle)
             Box(Modifier.padding(vertical = 14.dp).card().background(halo(Palette.accent))) { Figure(ex, null, true, Modifier.fillMaxWidth().height(280.dp).padding(16.dp), m.side) }
             Column(Modifier.card().padding(20.dp)) {
             Text("Phone position", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -211,12 +240,21 @@ private fun Ready(m: CoachModel) {
                 Pill("+15", Modifier.semantics { contentDescription = "15 seconds more rest" }) { m.changeRest(15) }
             }
             Spacer(Modifier.height(10.dp))
+            Row(Modifier.card().padding(20.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Time to get ready", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Quiet("${m.readySeconds} seconds to pick up your weight", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
+                Pill("−1", Modifier.semantics { contentDescription = "1 second less to get ready" }) { m.changeReady(-1) }
+                Pill("+1", Modifier.semantics { contentDescription = "1 second more to get ready" }) { m.changeReady(1) }
+            }
+            Spacer(Modifier.height(10.dp))
             Column(Modifier.card().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 14.dp)) { ex.steps.forEachIndexed { i, s -> Quiet("${i + 1}. $s", Modifier.padding(bottom = 6.dp)) } }
             if (m.builtIn.items.none { ex.id in it.options }) Quiet("This one is new and not yet tested with real people. If the count looks wrong, trust your own.", Modifier.padding(horizontal = 4.dp, vertical = 12.dp))
             Spacer(Modifier.height(12.dp))
         }
         if (denied) Text("OneMore needs the camera to check your posture. It never records.", Modifier.padding(vertical = 8.dp), color = Palette.wrong)
-        Big(if (denied) "Open settings" else "Start set") {
+        Big(if (denied) "Open settings" else if (m.workout?.finished(m.index) == true) "Do an extra set" else "Start set") {
             val ok = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
             when {
                 ok -> m.startSet()
@@ -224,7 +262,11 @@ private fun Ready(m: CoachModel) {
                 else -> ask.launch(Manifest.permission.CAMERA)
             }
         }
-        Spacer(Modifier.height(16.dp))
+        val swap = m.here != null && m.canSwap(m.index); val skip = m.workout?.next != null
+        if (swap || skip) Row {
+            if (swap) Box(Modifier.weight(1f)) { Link("Swap exercise") { m.openSwap(m.index) } }
+            if (skip) Box(Modifier.weight(1f)) { Link("Skip for now") { m.skip() } }
+        } else Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -236,7 +278,7 @@ private fun Working(m: CoachModel) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(ex.name, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                m.side?.let { Text("${it.label.replaceFirstChar(Char::uppercase)} side", color = Palette.accent, fontSize = 17.sp) }
+                listOfNotNull(m.side?.let { "${it.label.replaceFirstChar(Char::uppercase)} side" }, m.weight?.let(Weight::label)).let { if (it.isNotEmpty()) Text(it.joinToString(" · "), color = Palette.accent, fontSize = 17.sp) }
             }
             Row(Modifier.clip(CircleShape).background(if (live.seen) Palette.tint else Palette.card).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).background(if (live.seen) Palette.accent else Palette.quiet, CircleShape))
@@ -244,40 +286,48 @@ private fun Working(m: CoachModel) {
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp).clip(RoundedCornerShape(32.dp)).background(halo(if (fault != null) Palette.wrong else Palette.accent))) {
-            Figure(ex, fault?.part, true, Modifier.fillMaxSize().padding(8.dp), m.side)
-            // Mirrored, the way a selfie view looks, and see-through so the figure stays readable.
-            m.picture?.let { Image(it.asImageBitmap(), "You, live", Modifier.fillMaxSize().graphicsLayer { scaleX = -1f; alpha = 0.5f }, contentScale = ContentScale.Fit) }
+            // Mirrored, the way a selfie view looks. The person is in full view, and the figure moves to the corner.
+            m.picture?.let { Image(it.asImageBitmap(), "You, live", Modifier.fillMaxSize().graphicsLayer { scaleX = -1f }, contentScale = ContentScale.Fit) }
+            Figure(ex, fault?.part, true, if (m.cameraShown) Modifier.padding(12.dp).size(112.dp, 150.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xB8000000)).padding(6.dp) else Modifier.fillMaxSize().padding(8.dp), m.side)
+            Pill(if (m.cameraShown) "Hide camera" else "Show camera", Modifier.align(Alignment.BottomEnd).padding(12.dp)) { m.toggleCamera() }
         }
         val (cue, colour) = when {
             m.error != null -> m.error!! to Palette.wrong
-            m.holding -> "Keep holding" to Palette.accent
+            m.holding -> (if (m.phase == Phase.WAITING) "Thumbs up seen" else "Palm seen") to Palette.accent
             m.phase == Phase.GET_READY -> "Get ready: ${m.startsIn}" to Palette.accent
             fault != null -> fault.cue to Palette.wrong
             !live.seen -> (live.missing?.let { "Can't see your $it" } ?: "Step into view") to Palette.quiet
-            m.phase == Phase.WAITING -> "Thumbs up to start" to Palette.text
+            m.phase == Phase.WAITING -> "Thumbs up to ${if (live.reps.isEmpty()) "start" else "continue"}" to Palette.text
             live.reps.isEmpty() -> "Go" to Palette.text
+            live.reps.size == m.goal -> "Target reached" to Palette.accent
             else -> "Looking good" to Palette.accent
         }
         Text(
             cue, Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics { liveRegion = LiveRegionMode.Polite },
             color = colour, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
         )
-        Text(when (m.phase) { Phase.WAITING -> "Hold it until the countdown starts"; Phase.GET_READY -> "Get into position"; Phase.COUNTING -> "Hold up your open palm to finish" }, Modifier.fillMaxWidth().padding(top = 4.dp), color = Palette.quiet, fontSize = 15.sp, textAlign = TextAlign.Center)
+        Text(if (!live.seen && m.phase != Phase.GET_READY) (if (live.missing != null) "Move back, or tilt the phone" else "The phone needs to see your whole body") else when {
+            m.phase == Phase.GET_READY -> if (live.facing) "Turn your side to the phone" else "Get into position"
+            m.phase == Phase.WAITING -> if (m.holding || !live.facing) "Keep your thumb up until the countdown starts" else "Turn your side to the phone first"
+            m.holding -> "Keep your palm up to finish the set"
+            live.facing -> "Reps count. Turn your side to the phone for form checks"
+            else -> "Hold up your open palm to finish"
+        }, Modifier.fillMaxWidth().padding(top = 4.dp), color = Palette.quiet, fontSize = 15.sp, textAlign = TextAlign.Center)
         Progress(m, live.reps.size)
-        if (m.phase == Phase.WAITING) Big("Start now") { m.begin() }
+        if (m.phase == Phase.WAITING) Big("Start countdown") { m.begin() }
         else Column(Modifier.card()) {
             Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 20.dp, vertical = 16.dp)) {
                 Text("Set details", Modifier.weight(1f)); Text(if (open) "Hide" else "Show", color = Palette.accent)
             }
             if (open) Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) {
-                Text("${live.reps.size} reps, ${live.reps.count { it.good }} good", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                Quiet("Set ${m.set} of ${m.item.sets}")
+                Text("${live.reps.size} reps, ${live.reps.count { it.good }} with good form", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Quiet(m.place)
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("Spoken cues", Modifier.weight(1f)); Switch(m.sound, { m.sound = it }) }
             }
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Pill(if (m.cameraShown) "Hide camera" else "Show camera", Modifier.weight(1f).height(52.dp)) { m.toggleCamera() }
-            Pill(if (live.reps.isEmpty()) "Stop" else "Finish set", Modifier.weight(1f).height(52.dp)) { if (live.reps.isEmpty()) m.home() else m.finishSet() }
+            Pill("Pause", Modifier.weight(1f).height(52.dp)) { m.pause() }
+            if (live.reps.isNotEmpty()) Pill("Finish set", Modifier.weight(1f).height(52.dp)) { m.finishSet() }
         }
     }
 }
@@ -285,10 +335,9 @@ private fun Working(m: CoachModel) {
 /** For information only: nothing here can be tapped or needs setting. The target comes from the plan. */
 @Composable
 private fun Progress(m: CoachModel, done: Int?) = Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-    // The ring is full at the lower end of the target, so 10 of "10-12".
-    val goal = Regex("\\d+").find(m.item.reps)?.value?.toInt() ?: 0
-    if (done != null) Ring(if (goal > 0) done.toFloat() / goal else 0f, 104.dp, 11.dp) {
-        Text("$done", fontSize = 32.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold); Text("Done", color = Palette.quiet, fontSize = 13.sp, lineHeight = 16.sp)
+    // The ring is full at the lower end of the target. The number is large enough to read from a few metres away.
+    if (done != null) Ring(if (m.goal > 0) done.toFloat() / m.goal else 0f, 128.dp, 12.dp) {
+        Text("$done", fontSize = 52.sp, lineHeight = 54.sp, fontWeight = FontWeight.Bold); Text("Reps", color = Palette.quiet, fontSize = 13.sp, lineHeight = 16.sp)
     }
     listOf("Target" to m.item.reps, "Last time" to (m.lastReps?.toString() ?: "–")).forEach { (label, value) ->
         Column(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(Palette.tint).padding(horizontal = 16.dp, vertical = 14.dp)) {
@@ -299,35 +348,100 @@ private fun Progress(m: CoachModel, done: Int?) = Row(Modifier.fillMaxWidth().pa
 
 @Composable
 private fun Result(r: SetResult) = Column(Modifier.padding(bottom = 10.dp).card().padding(20.dp)) {
-    Text("${r.exercise}: ${r.good} of ${r.reps} good", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-    Quiet(r.worst?.let { "Work on: ${it.cue}" } ?: "No problems spotted")
+    Text("${r.exercise}: ${reps(r.reps)}${at(r.weight)}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+    Quiet(if (r.fix.isEmpty()) "Good form all the way" else "${r.good} of ${r.reps} with good form. Work on: ${r.fix}")
+}
+
+@Composable internal fun Link(text: String, onClick: () -> Unit) =
+    TextButton(onClick, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 48.dp)) { Text(text, fontSize = 16.sp) }
+
+internal fun reps(n: Int) = if (n == 1) "1 rep" else "$n reps"
+private fun at(kg: Double?) = if (kg == null) "" else " at ${Weight.label(kg)}"
+
+/** A weight in kilograms to type in. Only what can become a weight is accepted. */
+@Composable
+private fun WeightField(text: String, name: String, modifier: Modifier, change: (String) -> Unit) {
+    val focus = LocalFocusManager.current
+    OutlinedTextField(
+        text, { if (it.isEmpty() || it == "0" || it.matches(Regex("0?[.,]0?")) || Weight.parse(it) != null && it.length <= 6) change(it) }, modifier.semantics { contentDescription = name }, singleLine = true, shape = RoundedCornerShape(20.dp),
+        placeholder = { Text("–", Modifier.fillMaxWidth(), fontSize = 22.sp, textAlign = TextAlign.Center) }, suffix = { Text("kg") }, textStyle = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { focus.clearFocus() },
+    )
+}
+
+/** What the person lifts in the next set. It can be left empty. */
+@Composable
+private fun WeightCard(m: CoachModel, title: String, brief: Boolean = false) = Column(Modifier.padding(top = 14.dp).card().padding(20.dp)) {
+    val ex = m.exercise
+    var text by remember(ex.id) { mutableStateOf(Weight.number(m.weight)) }
+    fun step(by: Double) { m.weight = Weight.step(m.weight, by); text = Weight.number(m.weight) }
+    Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+    // The planned weight belongs to the planned exercise, not to a swap.
+    val planned = m.item.weight.takeIf { it.isNotEmpty() && ex.id == m.item.options.first() }?.let { "Planned: $it" }
+    if (!brief) listOfNotNull(planned, ex.weightHint.ifEmpty { null }).forEach { Quiet(it) }
+    Row(Modifier.padding(top = 10.dp).fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        val by = Weight.number(ex.weightStep)
+        Pill("−", Modifier.semantics { contentDescription = "$by kg less" }, m.weight != null) { step(-ex.weightStep) }
+        WeightField(text, "$title in kilograms", Modifier.weight(1f)) { text = it; m.weight = Weight.parse(it) }
+        Pill("+", Modifier.semantics { contentDescription = "$by kg more" }) { step(ex.weightStep) }
+    }
+}
+
+/** A set that is on hold. Everything the person can do next is here. */
+@Composable
+private fun Paused(m: CoachModel) = Column(Modifier.fillMaxSize()) {
+    val done = m.workout?.part?.size ?: 0
+    WayOut(m)
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Title("Paused")
+        Quiet("${m.exercise.name} · ${m.place}${m.side?.let { ", ${it.label} side" } ?: ""}")
+        Column(Modifier.padding(top = 14.dp).card().padding(20.dp)) {
+            Text(if (done == 0) "No reps yet" else "${reps(done)} so far", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Quiet("The camera is off. Your reps and your place are saved, so you can close the app and continue later.")
+        }
+        Box(Modifier.padding(vertical = 10.dp).card().background(halo(Palette.accent))) { Still(m.exercise, Modifier.fillMaxWidth().height(260.dp).padding(16.dp)) }
+    }
+    Spacer(Modifier.height(12.dp)); Big("Continue set") { m.startSet() }
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(10.dp)) {
+        if (done > 0) Pill("Finish set", Modifier.weight(1f).height(52.dp)) { m.finishSet() }
+        if (m.workout?.next != null) Pill("Next exercise", Modifier.weight(1f).height(52.dp)) { m.skip() }
+    }
+    Link("End workout") { m.end() }
 }
 
 @Composable
 private fun Rest(m: CoachModel) = Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+    Row(Modifier.fillMaxWidth()) { WayOut(m) }
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (m.side == Side.RIGHT) "Switch to your right side" else "Rest", Modifier.padding(bottom = 20.dp), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = if (m.side == Side.RIGHT) Palette.accent else Palette.text)
         Ring(m.restLeft / m.restTotal.toFloat(), 232.dp, 20.dp) {
-            Text("${m.restLeft}", fontSize = 88.sp, lineHeight = 92.sp, fontWeight = FontWeight.Bold)
+            Text("${m.restLeft}", fontSize = 88.sp, lineHeight = 92.sp, fontWeight = FontWeight.Bold, color = if (m.restPaused) Palette.quiet else Palette.text)
         }
         Row(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Pill("−15 s", Modifier.semantics { contentDescription = "15 seconds less" }) { m.addRest(-15) }
+            Pill(if (m.restPaused) "Continue" else "Pause") { m.toggleRest() }
             Pill("+15 s", Modifier.semantics { contentDescription = "15 seconds more" }) { m.addRest(15) }
         }
-        Quiet("Camera is off. Set ${m.set} of ${m.item.sets}${m.side?.let { ", ${it.label} side," } ?: ""} comes next.")
+        m.error?.let { Text(it, color = Palette.wrong, textAlign = TextAlign.Center) }
+        Quiet("Next: ${m.exercise.name}, ${m.setName.lowercase()}${m.side?.let { ", ${it.label} side" } ?: ""}. The camera is off.", Modifier.fillMaxWidth(), TextAlign.Center)
         if (m.side != null && m.exercise.sideView) Quiet("Turn so your ${m.side!!.label} side is nearest the phone.")
+        Again(m)
+        WeightCard(m, if (m.side == Side.RIGHT) m.exercise.weightTitle else "${m.exercise.weightTitle} for the next set", brief = true)
         Progress(m, null)
         m.results.lastOrNull()?.let { Result(it) }
     }
     Big("Start next set") { m.startSet() }
-    TextButton({ m.home() }, Modifier.padding(vertical = 8.dp).heightIn(min = 48.dp)) { Text("End workout", fontSize = 16.sp) }
+    Link("End workout") { m.end() }
 }
 
 @Composable
 private fun Done(m: CoachModel) = Column(Modifier.fillMaxSize()) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-        Spacer(Modifier.height(24.dp)); Title("Workout done"); Spacer(Modifier.height(16.dp)); m.results.forEach { Result(it) }
+        Spacer(Modifier.height(24.dp)); Title(if (m.workout?.let { it.doneCount < it.spots.size } == true) "Workout ended" else "Workout done")
+        m.workout?.let { if (it.spots.size > 1) Quiet("${it.doneCount} of ${it.spots.size} exercises done") }
+        Spacer(Modifier.height(16.dp)); m.results.forEach { Result(it) }; Again(m)
     }
+    if (m.workout?.let { it.doneCount < it.spots.size } == true) { Pill("Keep going", Modifier.fillMaxWidth().height(52.dp)) { m.resume() }; Spacer(Modifier.height(10.dp)) }
     Big("Back to home") { m.home() }; Spacer(Modifier.height(16.dp))
 }
 
@@ -335,6 +449,7 @@ private fun Done(m: CoachModel) = Column(Modifier.fillMaxSize()) {
 private fun HistoryList(m: CoachModel) {
     var asking by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
+    var weighing by remember { mutableStateOf<List<SavedSet>?>(null) }
     val day = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL) }
     Column(Modifier.fillMaxSize()) {
         Back("Back to home") { m.back() }
@@ -346,7 +461,7 @@ private fun HistoryList(m: CoachModel) {
                 }
                 if (open) Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) {
                     Text("Saved only on this phone", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Quiet("Your sets and reps are kept here, never pictures or video. Nothing is sent anywhere or backed up, so removing the app deletes your history.")
+                    Quiet("Your sets, reps and weights are kept here, never pictures or video. Nothing is sent anywhere or backed up, so removing the app deletes your history.")
                     Text("This is a trial version", Modifier.padding(top = 14.dp, bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Quiet("Counts can be wrong. Exercises outside Upper Body Pull are new and less tested. More will be added based on your feedback.")
                 }
@@ -358,14 +473,39 @@ private fun HistoryList(m: CoachModel) {
                     Column(Modifier.padding(bottom = 10.dp).card().padding(20.dp)) {
                         Text(name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                         rows.forEach { r ->
-                            Text("Set ${r.set}${if (r.side.isEmpty()) "" else ", ${r.side}"}: ${r.reps} reps, ${r.good} good", Modifier.padding(top = 6.dp))
+                            Text("Set ${r.set}${if (r.side.isEmpty()) "" else ", ${r.side}"}: ${reps(r.reps)}${at(r.weight)}, ${r.good} with good form", Modifier.padding(top = 6.dp))
                             if (r.fix.isNotEmpty()) Quiet("Work on: ${r.fix}")
                         }
+                        val word = if (rows.all { it.weight == null }) "Add weight" else "Change weight"
+                        Pill(word, Modifier.padding(top = 12.dp).semantics { contentDescription = "$word, $name, ${date.format(day)}" }) { weighing = rows }
                     }
                 }
             }
         }
+        m.historyError?.let { Text(it, color = Palette.wrong) }
         if (m.saved.isNotEmpty()) TextButton({ asking = true }, Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Text("Delete history", color = Palette.wrong) }
     }
+    weighing?.let { rows -> Weigh(rows, { weighing = null }) { m.reweigh(it) } }
     if (asking) Ask("Delete all history?", "Every saved set on this phone will be removed. This can't be undone.", "Delete", "Keep", { asking = false }) { m.clearHistory() }
+}
+
+/** Adds or corrects the weight of sets already done. */
+@Composable
+private fun Weigh(rows: List<SavedSet>, close: () -> Unit, keep: (Map<SavedSet, Double?>) -> Unit) {
+    val texts = remember { mutableStateListOf<String>().apply { addAll(rows.map { Weight.number(it.weight) }) } }
+    AlertDialog(
+        onDismissRequest = close, title = { Text(rows.first().exercise) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
+                rows.forEachIndexed { i, r ->
+                    val name = "Set ${r.set}${if (r.side.isEmpty()) "" else ", ${r.side}"}"
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) { Text(name, fontSize = 17.sp); Quiet(reps(r.reps)) }
+                        WeightField(texts[i], "$name, weight in kilograms", Modifier.width(150.dp)) { texts[i] = it }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ close(); keep(rows.zip(texts.map(Weight::parse)).toMap()) }) { Text("Save") } }, dismissButton = { TextButton(close) { Text("Cancel") } },
+    )
 }

@@ -1,5 +1,6 @@
 # Bodyweight Squat
 Group: legs
+Similar: squat
 Equipment: none
 Works: legs
 Camera: side

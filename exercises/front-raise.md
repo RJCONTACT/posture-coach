@@ -1,5 +1,6 @@
 # Front Raise
 Group: shoulders
+Similar: shoulder raise
 Equipment: dumbbells
 Works: shoulders
 Camera: side
@@ -12,7 +13,7 @@ Camera: side
 raise 25 to 75
 
 ## Watch for
-- arms: elbow under 130 | Keep your arms long
+- arms: elbow under 130 | Keep your arms nearly straight
 - back: lean moves over 12 | Don't swing, go lighter
 - arms: short pull | Lift to shoulder height
 

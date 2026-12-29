@@ -1,5 +1,6 @@
 # Back Extension
 Group: back
+Similar: hips
 Equipment: back extension bench
 Works: back, legs
 Camera: side
@@ -13,7 +14,7 @@ hip 115 to 160
 
 ## Watch for
 - back: short pull | Lift until your body is straight
-- back: short return | Lower a little further
+- back: short return | Lower your chest a little further
 
 ## Figure
 Start pose: 0 0.85 0 128 0.08 0.47 0.19 0.4 -1 -0.3 0.1 0.3 -0.64

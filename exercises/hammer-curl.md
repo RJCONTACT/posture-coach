@@ -1,5 +1,6 @@
 # Hammer Curl
 Group: arms
+Similar: biceps
 Equipment: dumbbells
 Works: arms
 Camera: side
@@ -16,4 +17,4 @@ elbow 150 to 65
 - arms: upper arm over 35 | Keep your elbows by your sides
 - back: lean moves over 14 | Don't swing your body
 - arms: short pull | Curl a little higher
-- arms: short return | Lower all the way
+- arms: short return | Lower the weight all the way

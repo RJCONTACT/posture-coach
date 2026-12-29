@@ -15,6 +15,11 @@ button:focus-visible { outline:3px solid #fff; outline-offset:2px }
 .card { background:var(--card); border-radius:26px; padding:18px 20px; margin-bottom:10px }
 .bottom { position:sticky; bottom:0; margin-top:auto; padding:12px 0 max(4px,env(safe-area-inset-bottom)); background:linear-gradient(transparent,#000 22%) }
 .hero { background:var(--glow); border-radius:30px; padding:0 12px 0 24px; margin:10px 0 14px } .hero canvas { width:120px; height:160px }
+.hero.going { padding:20px } .hero.going h1 { font-size:26px; margin:2px 0 6px } .pill.light { background:#fff; color:#12307a } .item.now { outline:2px solid var(--accent); outline-offset:-2px } .bottom .link.wide { margin-bottom:0 }
+.stage .pill { position:absolute; right:12px; bottom:12px; background:rgba(22,41,77,.9) } .held { opacity:.5 }
+/* With the camera on, the person is in full view and the figure moves to the corner. */
+.stage.cam video { opacity:1 } .stage.cam canvas { inset:12px auto auto 12px; width:112px; height:150px; z-index:1; border-radius:20px; background:rgba(0,0,0,.72) }
+.stand { color:var(--accent); font-size:19px; font-weight:600; margin-top:8px }
 .item { display:flex; align-items:center; background:var(--card); border-radius:26px; margin-bottom:10px; padding-right:12px }
 .item .open { flex:1; display:flex; align-items:center; gap:14px; text-align:left; padding:12px; min-width:0 }
 .item b { display:block; font-weight:600; font-size:18px; line-height:1.25 } .item canvas { width:64px; height:64px; padding:6px; border-radius:20px; background:var(--tint); flex:none }
@@ -28,11 +33,11 @@ ol { padding-left:20px } li { margin-bottom:6px }
 .stage.bad { background:radial-gradient(closest-side,rgba(255,90,79,.26),transparent) }
 .stage canvas { position:absolute; inset:0; width:100%; height:100% }
 /* Never display:none, or Safari stops sending camera pictures. */
-.stage video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transform:scaleX(-1); opacity:0; pointer-events:none } .stage video.shown { opacity:.5 }
+.stage video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transform:scaleX(-1); opacity:0; pointer-events:none }
 .cue { font-size:clamp(25px,8vw,32px); line-height:1.15; font-weight:700; text-align:center; min-height:1.15em } .cue.good { color:var(--accent) } .cue.bad { color:var(--wrong) } .cue.dim { color:var(--quiet) }
 .hint { text-align:center; margin-top:2px }
 .stats { display:flex; align-items:center; gap:10px; margin:12px 0 }
-.ring { position:relative; flex:none; width:98px; height:98px; display:grid; place-content:center; text-align:center } .ring svg { position:absolute; inset:0; transform:rotate(-90deg) } .ring b { font-size:31px; line-height:1.05 } .ring span { font-size:13px; color:var(--quiet) }
+.ring { position:relative; flex:none; width:124px; height:124px; display:grid; place-content:center; text-align:center } .ring svg { position:absolute; inset:0; transform:rotate(-90deg) } .ring b { font-size:52px; line-height:1 } .ring span { font-size:13px; color:var(--quiet) }
 .ring circle { fill:none; stroke:var(--tint); stroke-width:11 } .ring .p { stroke:url(#blue); stroke-linecap:round }
 .ring.huge { width:220px; height:220px; margin:18px 0 } .ring.huge b { font-size:84px; font-variant-numeric:tabular-nums }
 .stat { flex:1; background:var(--tint); border-radius:22px; padding:12px 16px } .stat b { display:block; font-size:25px; line-height:1.2 } .stat span { color:#b9ccf0; font-size:15px }
@@ -45,12 +50,14 @@ label { display:flex; justify-content:space-between; align-items:center; min-hei
 .warn { border:1px solid #f2b84b; border-radius:18px; padding:14px 16px; margin:4px 0 12px; font-size:15px } .warn h2 { color:#ffcf70 } .warn label { gap:14px; margin-top:8px; font-weight:600; font-size:16px } .warn input { flex:none }
 .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px } .chip { border-radius:99px; background:var(--card); color:var(--quiet); font-size:15px; font-weight:600; padding:0 16px } .chip[aria-pressed=true] { background:var(--accent); color:#06122b }
 .field { display:block; color:var(--quiet); font-size:15px; margin-bottom:14px; flex:1 } .field input { display:block; width:100%; min-height:50px; margin-top:6px; padding:0 14px; font:inherit; font-size:17px; color:var(--text); background:var(--tint); border:0; border-radius:14px } .field input::placeholder { color:#93a3c4 } .field input:focus-visible, input:focus-visible { outline:3px solid #fff; outline-offset:2px }
+.kg { flex:1; justify-content:center; gap:8px; color:var(--quiet) } .kg input { width:100%; min-width:0; min-height:50px; padding:0 10px; font:inherit; font-size:22px; font-weight:700; text-align:center; color:var(--text); background:var(--tint); border:0; border-radius:14px } .kg input::placeholder { color:#93a3c4 }
+.weight .row { margin-top:10px; gap:10px } .weight .pill { flex:none; min-width:52px; font-size:20px } .weighed { min-height:62px } .weighed .quiet { display:block } .weighed .kg { flex:none; width:130px }
 fieldset { border:0; padding:0; margin-bottom:8px } legend { color:var(--quiet); font-size:15px } fieldset label { min-height:54px } small { display:block; color:var(--quiet); font-size:14px } input[type=radio] { width:24px; height:24px; accent-color:var(--accent) }
 .stage video.solo { opacity:.85 }
 @media (min-width:900px) { main.work { max-width:1100px; display:grid; grid-template-columns:1.2fr 1fr; grid-template-rows:auto 1fr auto auto auto auto 1fr; column-gap:40px } .work > header { grid-column:1/-1 } .work .stage { grid-row:2/-1; grid-column:1 } .work > :not(header):not(.stage) { grid-column:2 } .work .cue { align-self:end } }
-@media (max-height:600px) { .work .ring { width:80px; height:80px } .work .ring b { font-size:25px } .stat { padding:8px 14px } .stats { margin:8px 0 } .big { min-height:50px } summary { min-height:44px } .stage { margin:4px 0 } .pair { margin-top:8px } .pair button { min-height:44px } }
+@media (max-height:600px) { .work .ring { width:92px; height:92px } .work .ring b { font-size:38px } .stat { padding:8px 14px } .stats { margin:8px 0 } .big { min-height:50px } summary { min-height:44px } .stage { margin:4px 0 } .pair { margin-top:8px } .pair button { min-height:44px } }
 button[disabled] { opacity:.4; cursor:default }
-.open[aria-pressed]::after { content:"+"; flex:none; width:32px; height:32px; border-radius:99px; background:var(--tint); display:grid; place-content:center; font-weight:700 } .open[aria-pressed=true]::after { content:"✓"; background:var(--accent); color:#06122b }
+.open[aria-pressed]::after { content:"+"; flex:none; width:32px; height:32px; border-radius:99px; background:var(--tint); display:grid; place-content:center; font-weight:700 } .open[data-act=swap][aria-pressed=false]::after { display:none } .open[aria-pressed=true]::after { content:"✓"; background:var(--accent); color:#06122b }
 .routine .go { background:var(--glow); color:#fff; flex:none }
 .back { align-self:flex-start; display:inline-flex; align-items:center; gap:6px; min-height:48px; padding:0 20px 0 12px; margin:4px 0 12px; border-radius:99px; background:var(--tint); color:#cfe0ff; font-size:16px; font-weight:600 } .back svg { width:24px; height:24px; flex:none; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round }
 .note { margin-bottom:10px }

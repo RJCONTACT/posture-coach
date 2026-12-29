@@ -53,6 +53,8 @@ class CoachTest {
 
     @Test fun everyFileHasItsOwnAnimation() = all.forEach { assertTrue(it.id, it.poses != null || it.animation in Motion.names); assertTrue(it.id, it.group in GROUPS && it.equipment.isNotEmpty() && it.steps.size >= 3) }
 
+    @Test fun everyExerciseHasASimilarOne() = all.forEach { e -> assertTrue("${e.id}: needs a Similar line that another exercise has too", e.similar.isNotEmpty() && all.any { it.id != e.id && it.similar == e.similar }) }
+
     @Test fun goodRepsAreCountedAndNotFlagged() = each(all) {
         val r = run(it, 5).reps
         assertEquals(it.id, 5, r.size)
@@ -79,6 +81,53 @@ class CoachTest {
     @Test fun setEndsByItselfAfterAPause() {
         assertFalse(run(all.first(), 3, tail = 5_000).setDone)
         assertTrue(run(all.first(), 3, tail = 12_000).setDone)
+    }
+
+    /** A body seen by a camera that stands [turn] degrees round from the person's side; 90 is facing it. */
+    private fun turnedBody(p: Pose, turn: Double): Body {
+        val b = body(p); val a = turn * PI / 180
+        fun round(v: V) = V(v.x * kotlin.math.cos(a) - v.z * kotlin.math.sin(a), v.y, v.x * kotlin.math.sin(a) + v.z * kotlin.math.cos(a))
+        // In world points x is to the person's side and z is depth. From their side, depth is what the picture shows as x.
+        val seen = b.world.map { round(V(-it.z, it.y, -it.x)) }
+        return Body(seen.map { V(it.x, it.y, 0.0) }, seen, List(33) { 1.0 })
+    }
+
+    @Test fun rowsAreCountedWhenFacingThePhone() = each(all.filter { it.id in listOf("machine-row", "seated-cable-row") }) { ex ->
+        for (turn in listOf(0.0, 15.0, 50.0, 70.0)) {
+            val coach = Coach(ex); val m = Motion.of(ex); var t = 0L; var live = Live()
+            // An arm that points at the phone is never read as quite straight.
+            val bent = if (turn > 40) at(ex, .3) else 0.0
+            for (i in 0..185) { val w = if (i !in 10..175) 0.0 else (1 - cos(2 * PI * (i - 10) / 33)) / 2; live = coach.frame(t, turnedBody(m.pose(bent + (1 - bent) * w), turn)); t += 90 }
+            assertEquals("turned $turn", 5, live.reps.size); assertEquals("turned $turn", turn > 40, live.facing)
+            assertTrue("turned $turn ${live.reps}", live.reps.all { it.good })
+        }
+    }
+
+    @Test fun someoneStillMovingOrBrieflyAwayIsNotCutOff() {
+        val ex = all.first { it.id == "seated-cable-row" }; val m = Motion.of(ex)
+        val coach = Coach(ex); var t = 0L; var live = Live()
+        fun feed(b: Body?, frames: Int) { repeat(frames) { live = coach.frame(t, b); t += 90 } }
+        feed(body(m.pose(0.0)), 10); for (i in 0..33) feed(body(m.pose((1 - cos(2 * PI * i / 33)) / 2)), 1)
+        assertEquals(1, live.reps.size)
+        // Pulls that stop short are not counted here, but they do show that the set goes on.
+        for (i in 0..330) { feed(body(m.pose((1 - cos(2 * PI * i / 33)) / 2 * at(ex, .33))), 1); assertFalse(live.setDone) }
+        feed(null, 220); assertFalse("20 seconds out of view", live.setDone)
+        feed(body(m.pose(0.0)), 60); assertFalse(live.setDone); feed(body(m.pose(0.0)), 70); assertTrue("still for more than 10 seconds", live.setDone)
+        feed(body(m.pose(.4)), 3); feed(null, 350); assertTrue("gone for more than 30 seconds", live.setDone)
+    }
+
+    @Test fun aGrippingHandIsNotAPalm() {
+        val m = Motion.of(all.first { it.id == "lat-pulldown" })
+        fun hands(p: Double) = body(m.pose(p)).let { b -> val f = b.flat.toMutableList(); for (i in listOf(17, 19)) { f[i] = f[15]; f[i + 1] = f[16] }; Body(f, b.world, List(33) { 1.0 }) }
+        fun stops(pose: (Int) -> Double, palm: (Int) -> Double): Boolean {
+            val r = SignReader(); val h = Hold(Sign.OPEN_PALM)
+            return (0..110).any { i -> val b = hands(pose(i)); h.see(i * 90L, r.read(i * 90L, b, mapOf(Side.LEFT to Guess(palm = palm(i)), Side.RIGHT to Guess()))) }
+        }
+        val pulling = { i: Int -> (1 - cos(2 * PI * i / 28)) / 2 }
+        assertFalse("mistaken in one picture out of four", stops(pulling) { if (it % 4 == 0) .8 else 0.0 })
+        assertFalse("mistaken all the time, but moving", stops(pulling) { .8 })
+        assertFalse("mistaken now and then while hanging still", stops({ 0.0 }) { if (it % 4 == 0) .8 else 0.0 })
+        assertTrue("a real palm, missed in every third picture", stops({ 0.0 }) { if (it % 3 == 0) 0.0 else .8 })
     }
 
     @Test fun hiddenBodyIsReportedNotJudged() {

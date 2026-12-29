@@ -1,5 +1,6 @@
 # Leg Extension
 Group: legs
+Similar: squat
 Equipment: machine
 Works: legs
 Camera: side
@@ -14,7 +15,7 @@ knee 100 to 150
 ## Watch for
 - back: lean moves over 18 | Stay against the seat
 - legs: short pull | Straighten your legs more
-- legs: short return | Lower all the way
+- legs: short return | Lower your legs all the way
 
 ## Figure
 Start pose: 0 0.5 0 -6 0.27 0.5 -0.02 0.4 -1 -0.3 0.1 0.1 0.42

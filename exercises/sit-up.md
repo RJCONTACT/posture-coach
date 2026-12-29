@@ -1,5 +1,6 @@
 # Sit-Up
 Group: core
+Similar: core
 Equipment: none
 Works: core
 Camera: side
@@ -13,7 +14,7 @@ hip 120 to 70
 
 ## Watch for
 - core: short pull | Come up a little higher
-- core: short return | Lower all the way
+- core: short return | Lie all the way back down
 
 ## Figure
 Start pose: 0 0.12 0 -90 0.1 0.3 -0.38 0.4 -1 -0.3 0.12 0.06 0.4

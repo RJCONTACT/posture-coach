@@ -1,5 +1,6 @@
 # Leg Press
 Group: legs
+Similar: squat
 Equipment: machine
 Works: legs
 Camera: side

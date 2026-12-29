@@ -1,5 +1,6 @@
 # Skull Crusher
 Group: arms
+Similar: triceps
 Equipment: barbell, bench
 Works: arms
 Camera: side
@@ -13,7 +14,7 @@ elbow 150 to 95
 
 ## Watch for
 - arms: upper arm moves over 30 | Keep your upper arms still
-- arms: short pull | Lower a little further
+- arms: short pull | Lower the weight a little further
 - arms: short return | Straighten your arms fully
 
 ## Figure

@@ -1,5 +1,6 @@
 # Bent-Over Row
 Group: back
+Similar: row
 Equipment: barbell
 Works: back, arms
 Camera: side
@@ -14,5 +15,5 @@ elbow 150 to 100
 
 ## Watch for
 - back: lean under 25 | Stay bent over
-- back: lean moves over 18 | Keep your body still
+- back: lean moves over 18 | Don't rock your body
 - arms: short pull | Pull your elbows higher
