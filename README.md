@@ -1,3 +1,20 @@
+# OneMore Test 2: Change with AI
+
+**This is a test version, not a release.** It has passed automatic tests, but has not been tried on a phone or with real answers from Gemini or Claude. For the normal app, use the download in the [main README](https://github.com/RJCONTACT/posture-coach#readme).
+
+**[Download OneMore-test-0.11-ai.apk](https://github.com/RJCONTACT/posture-coach/raw/test-download/OneMore-test-0.11-ai.apk)** (54 MB). It needs Android 9 or later on a 64-bit ARM phone.
+
+It installs next to the normal app as "OneMore Test 2", and starts without your routines or history. It has everything in 0.10, plus one new page:
+
+1. Tap **Change with AI**, then **Copy my routines**.
+2. Paste into Gemini or Claude and add what you want, such as "4 sets of everything". What you paste goes to that company.
+3. Copy the whole reply, go back to the app, then tap **Paste** and **Check changes**.
+4. Look through the changes and save them. You can undo it.
+
+The code is in [pull request 6](https://github.com/RJCONTACT/posture-coach/pull/6).
+
+---
+
 # OneMore test version 0.10
 
 **This is a test version, not a release.** So far it has passed automatic tests with simulated movement, but it has not been confirmed in a real workout. For the normal app, use the download in the [main README](https://github.com/RJCONTACT/posture-coach#readme).
