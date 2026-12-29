@@ -27,7 +27,7 @@ Needs Android 9 or later on a 64-bit ARM phone, such as a Google Pixel.
 - Reps are counted aloud, and the app says when you reach your target. If a set ended by mistake, tap **Not finished?** to carry on with it.
 - Leave a workout whenever you like. **Continue** on the home screen takes you back to the same set, even after closing the app, for up to 12 hours.
 - Start one of the five built-in routines: Upper Body Pull, Upper Body Push, Arms and Upper Chest, Lower Body and Abs, or Posterior Chain and Abs.
-- Tap **New routine** to make your own day, such as Leg day, from 69 exercises. Or browse the list and do a single exercise.
+- Tap **New routine** to make your own day, such as Leg day, from 72 exercises. Or browse the list and do a single exercise.
 - Exercises outside Upper Body Pull are new and less tested. If a count looks wrong, trust your own.
 - Enter the weight you lift on the exercise screen or during a rest. It is kept for next time and saved with each set. With a dumbbell in each hand, enter the weight of one. You can add or correct weights under History.
 - Every set is saved under History. During a set you see your target, the reps done, and what you did last time.
