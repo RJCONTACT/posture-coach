@@ -49,12 +49,17 @@ private fun Exercise.about() = group.replaceFirstChar(Char::uppercase) + " · " 
 /** What the routine trains, from its planned exercises or the ones it was swapped for. */
 internal fun CoachModel.muscles(plan: Plan, ids: List<String> = plan.items.map { it.options.first() }) = Muscles.of(plan.items.zip(ids) { item, id -> exercises.getValue(id).muscles to item.sets })
 
+/** The logo and name, at the top of the three pages with the bar. */
 @Composable
-internal fun ColumnScope.Home(m: CoachModel) {
+internal fun Brand() {
     Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Palette.glow), contentAlignment = Alignment.Center) { Image(painterResource(R.drawable.ic_launcher), null, Modifier.requiredSize(51.dp)) }
         Text("OneMore", Modifier.weight(1f).padding(start = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
     }
+}
+
+@Composable
+internal fun ColumnScope.Home(m: CoachModel) {
     m.going?.let { Current(m, it) }
     Title("Your routines"); Spacer(Modifier.height(12.dp))
     BoxWithConstraints {

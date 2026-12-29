@@ -1,12 +1,13 @@
 # What's new
 
 ## 0.11, 29 December 2026
-The Android app and the website have a new design. It is live on the website, and the Android download follows as soon as it is signed. Version 0.11 installs over 0.10 and keeps your routines and history.
+The Android app and the website have a new design. Version 0.11 installs over 0.10 and keeps your routines and history.
 
 It has passed automatic tests with simulated movement, but has not been confirmed in a real workout yet.
 
 ### New design
 - A floating bar goes between Home, History and Insights. It shrinks to a Home button when you scroll down. Insights is coming soon.
+- Going between those pages is smooth: the selected tab glides over, the pages fade, and the logo, the bar and the titles stay in the same place.
 - Routines are now tiles that show which muscles they train, so they no longer look like exercises. Inside a routine, the exercises are one numbered list.
 - During a set, Show camera is at the top right instead of over the figure.
 - New font, Figtree, with digits that don't jump as they change.

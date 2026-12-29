@@ -502,6 +502,7 @@ Home, History and Insights, in that order. Insights has a Soon tag, centred on t
 - It is only on those three pages: never inside a routine, during a workout or on the Change with AI page.
 - 16px from the edges and the bottom, 66px high, `nav-glass` over `nav-blur`.
 - The selected tab is `frost` with fine grain, and a `nav-ink` icon and name. Not blue.
+- Changing tabs: the frost glides to the new tab in 320ms, cubic-bezier(.3,0,.1,1). The old page fades out in 120ms and the new one in over 240ms, 60ms later. The logo, the bar and the page title never move. With reduced motion on, only the fade is left.
 - When the page scrolls down it shrinks to a 66px circle with a plain white Home icon.
 - On a wide screen it sits at the top centre, 60px high, with names beside the icons.
 
