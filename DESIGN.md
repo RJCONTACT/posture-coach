@@ -438,7 +438,7 @@ Screens are flat. A card stands out from the black by its own colour, not by a s
 
 | Name | Value | Use |
 | --- | --- | --- |
-| `nav-blur` | `blur(9px) saturate(1.7)` | The glass of the floating nav. Android 11 and older can't blur, so they need a nearly solid bar. |
+| `nav-blur` | `blur(9px) saturate(1.7)` | The glass of the floating nav. Android 11 and older, and browsers without it, can't blur, so the bar is nearly solid there: `#1c2436` at 96%. |
 
 ## Shapes
 
@@ -577,6 +577,5 @@ For two ways to see the same thing. The chosen side is `accent` with `on-accent`
 Not decided yet, so ask before relying on them:
 
 - The four change colours were redrawn after feedback, but not clearly approved.
-- The nearly solid nav colour for Android 11 and older.
 - Chart styles for Insights.
 - Rest, pause, weight entry, routine editing and exercise search have no new design yet. Use these colours, type and corners there.

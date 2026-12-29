@@ -6,10 +6,10 @@ OneMore is Posture Coach for the browser, with the same look and hand signs as t
 
 ## Routines
 
-People can make their own exercise days, such as Leg day, from any exercise in the library or ones they taught. The home page lists every routine with its own Start button. People set the order, sets and reps. Routines are saved only in the browser.
+People can make their own exercise days, such as Leg day, from any exercise in the library or ones they taught. The home page shows every routine as a tile, with a map of the muscles it trains and its own Start button. People set the order, sets and reps. Routines are saved only in the browser.
 
 ## Change with AI
-Tap **Change with AI** to copy your routines, paste them into an assistant such as Gemini or Claude with your request, and paste its answer back. The page shows what would change, asks about exercises it doesn't know, and saves only when you say so. Undo puts everything back. Pasting never deletes a routine, and one that comes with the app is changed as a copy. The rules are in `core` (`Answer.kt`), so the Android app reads answers the same way.
+Tap **Change with AI** to copy your routines, paste them into an assistant such as Gemini or Claude with your request, and paste its answer back. Every change is shown in its place in the routine, before and after: together, one at a time, or side by side on a wide screen. An exercise OneMore doesn't have gets suggestions right there. It saves only when you say so. Undo puts everything back. Pasting never deletes a routine, and one that comes with the app is changed as a copy. The rules are in `core` (`Answer.kt`), so the Android app reads answers the same way.
 
 ## Pausing and continuing
 A workout is saved in the browser after every rep. The home page offers to continue it at the same set, for up to 12 hours. After that, any reps not finished go to History. The phone's or browser's back button moves one screen back inside the app, and pauses a running set instead of ending it.
@@ -39,7 +39,7 @@ With JDK 17, the Android SDK and Node installed, from the main folder:
 ./gradlew :web:algorithm:compileProductionLibraryKotlinJs
 npm install --prefix web
 node web/build.mjs
-node --test web/test/session.test.mjs web/test/teach.test.mjs web/test/routines.test.mjs web/test/assist.test.mjs
+node --test web/test/*.test.mjs
 node web/serve.mjs
 ```
 
