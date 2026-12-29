@@ -1,5 +1,6 @@
 # Straight-Arm Pulldown
 Group: back
+Similar: pulldown
 Equipment: cable
 Works: back
 Camera: side

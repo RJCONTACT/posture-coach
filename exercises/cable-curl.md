@@ -1,5 +1,6 @@
 # Cable Curl
 Group: arms
+Similar: biceps
 Equipment: cable
 Works: arms
 Camera: side

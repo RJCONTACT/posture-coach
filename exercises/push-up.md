@@ -1,5 +1,6 @@
 # Push-Up
 Group: chest
+Similar: chest press
 Equipment: none
 Works: chest, arms
 Camera: side

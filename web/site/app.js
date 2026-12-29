@@ -38,7 +38,7 @@ const setsDone = (w, i) => w.spots[i].set - 1, part = n => `${n} rep${n === 1 ? 
 const place = () => `${s.workout.items.length > 1 ? `Exercise ${s.index + 1} of ${s.workout.items.length} · ` : ""}${setLabel()}`;
 const setLabel = () => s.set > s.item.sets ? "Extra set" : `Set ${s.set} of ${s.item.sets}`;
 const itemRow = (it, id, open, i) => { const ex = s.exercises[id], w = open.includes('"open"') ? s.here : null, done = w ? setsDone(w, i) : 0, all = w && s.finished(i, w), now = w && s.begun && i === w.index && !all;
-  return `<div class="item${now ? " now" : ""}"><button type="button" class="open" ${open}>${figure(ex.id, 'aria-hidden="true"')}<span class="grow"><b>${esc(ex.name)}</b><span class="quiet">${all ? "✓ Done" : done ? `${done} of ${it.sets} sets done` : `${it.sets} sets of ${esc(it.reps)}`}${!done && id === it.options[0] && it.weight ? ` · ${esc(it.weight)}` : ""}</span></span></button>${it.options.length > 1 && !done && w?.spots[i].side !== "right" && !(w && i === w.index && w.part.length) ? button("swap", "Swap", "pill", `data-i="${i}" aria-label="Swap ${esc(ex.name)}"`) : ""}</div>`; };
+  return `<div class="item${now ? " now" : ""}"><button type="button" class="open" ${open}>${figure(ex.id, 'aria-hidden="true"')}<span class="grow"><b>${esc(ex.name)}</b><span class="quiet">${all ? "✓ Done" : done ? `${done} of ${it.sets} sets done` : `${it.sets} sets of ${esc(it.reps)}`}${!done && id === it.options[0] && it.weight ? ` · ${esc(it.weight)}` : ""}</span></span></button>${i != null && s.canSwap(i) ? button("openswap", "Swap", "pill", `data-i="${i}" aria-label="Swap ${esc(ex.name)}"`) : ""}</div>`; };
 const categoryOf = e => e.group || s.own.find(o => o.id === e.id)?.category || "other", partOf = e => bodyPart(categoryOf(e)) ?? "other";
 const library = () => Object.values(s.exercises).filter(e => e.id !== "draft").sort((a, b) => [...GROUPS, "other"].indexOf(partOf(a)) - [...GROUPS, "other"].indexOf(partOf(b)) || a.name.localeCompare(b.name));
 const activeRoutine = () => routines.rows.find(r => r.id === routines.active);
@@ -57,7 +57,7 @@ const current = () => { const w = s.workout, n = w.items.length; return `<sectio
     <p>${n > 1 ? `${s.doneCount} of ${n} exercises done. Next: ${esc(s.exercise.name)}, ${setLabel().toLowerCase()}` : setLabel()}${s.side ? `, ${s.side} side` : ""}${w.part.length ? `, ${part(w.part.length)} so far` : ""}</p>
     <div class="pair">${button("resume", "Continue", "pill light")}${button("end", "End workout", "pill")}</div></section>`; };
 const routineRow = ({ id, plan }) => { const n = plan.items.length; return `<div class="item routine"><button type="button" class="open" data-act="show" data-id="${esc(id)}">${n ? figure(plan.items[0].options[0], 'aria-hidden="true"') : ""}<span class="grow"><b>${esc(plan.name)}</b><span class="quiet">${n ? `${n} exercise${n === 1 ? "" : "s"}` : "No exercises left"}</span></span></button>${n ? button("go", going(id) ? "Continue" : "Start", "pill go", `data-id="${esc(id)}" aria-label="${going(id) ? "Continue" : "Start"} ${esc(plan.name)}"`) : ""}</div>`; };
-const exerciseRow = (e, act) => `<div class="item" data-find="${esc(`${e.name} ${partOf(e)} ${categoryOf(e)} ${e.equipment}`.toLowerCase())}" data-g="${partOf(e)}"><button type="button" class="open" data-act="${act}" data-id="${e.id}" ${act === "toggle" ? `aria-pressed="${routine.items.some(i => i.id === e.id)}"` : ""}>${figure(e.id, 'aria-hidden="true"')}<span class="grow"><b>${esc(e.name)}</b><span class="quiet">${esc(cap(categoryOf(e)))} · ${!e.group ? "taught by you" : e.equipment === "none" ? "no equipment" : esc(e.equipment)}</span></span></button></div>`;
+const exerciseRow = (e, act, note = "") => `<div class="item" data-find="${esc(`${e.name} ${partOf(e)} ${categoryOf(e)} ${e.equipment}`.toLowerCase())}" data-g="${partOf(e)}"><button type="button" class="open" data-act="${act}" data-id="${e.id}" ${act === "toggle" ? `aria-pressed="${routine.items.some(i => i.id === e.id)}"` : act === "swap" ? `aria-pressed="${e.id === s.chosen[s.swapping]}"` : ""}>${figure(e.id, 'aria-hidden="true"')}<span class="grow"><b>${esc(e.name)}</b><span class="quiet">${esc(cap(categoryOf(e)))} · ${!e.group ? "taught by you" : e.equipment === "none" ? "no equipment" : esc(e.equipment)}</span>${note ? `<span class="quiet" style="display:block;color:var(--accent)">${note}</span>` : ""}</span></button></div>`;
 const finder = () => `<label class="field" style="margin:12px 0">Search<input type="search" id="find" autocomplete="off" value="${esc(find.q)}" placeholder="Squat, dumbbell, chest"></label>
     <div class="chips" role="group" aria-label="Body part">${["", ...GROUPS, ...(library().some(e => partOf(e) === "other") ? ["other"] : [])].map(g => `<button type="button" class="chip" data-act="group" data-g="${g}" aria-pressed="${g === find.group}">${g ? cap(g) : "All"}</button>`).join("")}</div>
     <p class="quiet" id="found" role="status" style="margin-bottom:10px"></p>`;
@@ -84,6 +84,10 @@ const screens = {
     ${s.plan.items.length ? s.plan.items.map((it, i) => itemRow(it, s.chosen[i], `data-act="open" data-i="${i}"`, i)).join("") : `<p class="quiet day">The exercises in this routine were deleted. Edit it to add others.</p>`}
     ${activeRoutine() ? button("edit", "Edit this routine", "pill wide") : ""}
     ${s.plan.items.length ? `<div class="bottom">${going(s.key) ? button("resume", "Continue workout", "big") + button("end", "End workout", "link center wide") : button("workout", "Start workout", "big")}</div>` : ""}`,
+  swap: () => { const now = s.exercises[s.chosen[s.swapping]], planned = s.plan.items[s.swapping].options[0], { similar, others } = s.swaps(partOf), body = partOf(s.exercises[planned]);
+    const list = (title, rows) => rows.length ? `<h2 class="day">${title}</h2>${rows.map(e => exerciseRow(e, "swap", e === now ? "✓ Chosen now" : e.id === planned ? "In your routine" : "")).join("")}` : "";
+    return `${back("back", s.swapFrom === "ready" ? "Back to exercise" : "Back to routine")}<h1>Swap ${esc(now.name)}</h1><p class="quiet" style="margin-top:6px">This changes today's workout. Your routine stays the same.</p>
+    ${list("Similar exercises", similar)}${list(body === "other" ? "Other exercises" : `Others for ${body}`, others)}`; },
   routine: () => `${back("back", routine.id ? "Back to routine" : "All routines")}<h1 style="margin-bottom:14px">${routine.id ? "Edit routine" : "New routine"}</h1>
     <form id="routine" novalidate><label class="field">Name<input name="name" list="routine-names" maxlength="30" autocomplete="off" value="${esc(routine.name)}" placeholder="Leg day, Upper body or your own"></label><datalist id="routine-names">${NAMES.map(n => `<option value="${n}">`).join("")}</datalist>
     ${routine.items.map((it, i) => { const name = esc(s.exercises[it.id].name), last = routine.items.length - 1; return `<div class="card"><h2>${i + 1}. ${name}</h2><div class="pair"><label class="field">Sets<input name="sets" type="number" inputmode="numeric" min="1" max="20" value="${esc(it.sets)}"></label><label class="field">Reps<input name="reps" type="number" inputmode="numeric" min="1" max="100" value="${esc(it.reps)}"></label></div>
@@ -113,7 +117,7 @@ const screens = {
     <div class="card row"><div class="grow"><h2>Rest between sets</h2><p class="quiet" id="rest-length" role="status">${clock(s.restSeconds)}</p></div>${button("less", "−15", "pill", 'aria-label="15 seconds less rest"')}${button("more", "+15", "pill", 'aria-label="15 seconds more rest"')}</div>
     <div class="card row"><div class="grow"><h2>Time to get ready</h2><p class="quiet" role="status" id="ready-length">${s.readySeconds} seconds to pick up your weight</p></div>${button("sooner", "−1", "pill", 'aria-label="1 second less to get ready"')}${button("later", "+1", "pill", 'aria-label="1 second more to get ready"')}</div>
     ${ownNow() ? `<div class="pair">${ownNow().text ? button("reteach", "Teach it again", "pill") + button("remove", "Delete exercise", "pill danger") : button("remove", "Remove from my exercises", "pill")}</div>` : s.workout.from === "library" && !s.own.some(o => o.id === ex.id) ? button("add", "Add to my exercises", "pill wide") : ""}
-    <div class="bottom">${button("set", s.finished(s.index) ? "Do an extra set" : "Start set", "big")}${s.nextIndex == null ? "" : button("skip", "Skip for now", "link center wide")}</div>`; },
+    <div class="bottom">${button("set", s.finished(s.index) ? "Do an extra set" : "Start set", "big")}<div class="pair">${s.here && s.canSwap(s.index) ? button("openswap", "Swap exercise", "link center wide", `data-i="${s.index}"`) : ""}${s.nextIndex == null ? "" : button("skip", "Skip for now", "link center wide")}</div></div>`; },
   new: () => `${back("back", newFrom === "library" ? "Back to exercises" : "Back to home")}<h1>Teach a new exercise</h1>
     <p class="quiet" style="margin:6px 0 14px">Show the app ${WANTED} good reps and it learns the movement. It remembers joint angles, not video.</p>
     <form class="card" id="new" novalidate><label class="field">Name<input name="name" maxlength="40" autocomplete="off" value="${esc(draft.name)}" ${draft.id ? "readonly" : ""} placeholder="For example, Cable Fly"></label>
@@ -255,7 +259,7 @@ function render() {
   update();
 }
 /** How far each screen is from home, so the browser's and the phone's back button move inside the app instead of leaving it. */
-const depth = { home: 0, plan: 1, library: 1, history: 1, routine: 1, new: 1, choosing: 2, teach: 2, learnt: 2, ready: 2, working: 3, paused: 3, rest: 3, done: 3 };
+const depth = { home: 0, plan: 1, library: 1, history: 1, routine: 1, new: 1, choosing: 2, teach: 2, learnt: 2, ready: 2, swap: 3, working: 3, paused: 3, rest: 3, done: 3 };
 let at = 0;
 function track() {
   const want = depth[s.screen];
@@ -266,6 +270,7 @@ function track() {
 function goBack() {
   if (s.screen === "working") return s.pause();
   if (["ready", "paused", "rest"].includes(s.screen)) { const { from, key } = s.workout; if (from === "routine") { choose(key); return s.leave("plan"); } return s.leave(from === "library" ? "library" : "home"); }
+  if (s.screen === "swap") return s.go(s.swapFrom);
   if (s.screen === "choosing") return s.go("routine");
   if (s.screen === "routine") { readRoutine(); if (JSON.stringify(routine) !== unedited && !confirm("Leave without saving? Your changes to this routine will be lost.")) return; return s.go(routine.id ? "plan" : "home"); }
   if (s.screen === "teach" || s.screen === "learnt") { formError = ""; return s.go("new"); }
@@ -298,7 +303,7 @@ const actions = {
   toggle: b => { const id = b.dataset.id, i = routine.items.findIndex(x => x.id === id); if (i >= 0) routine.items.splice(i, 1); else if (routine.items.length < MOST) routine.items.push({ id, sets: 3, reps: 10 }); b.setAttribute("aria-pressed", routine.items.some(x => x.id === id)); countChosen(); },
   keeproutine: saveRoutine,
   unroutine: () => { if (!confirm(`Delete ${routine.name}? Its history stays. This can't be undone.`)) return; try { saveRoutines({ active: "", rows: routines.rows.filter(r => r.id !== routine.id) }); s.home(); } catch { set($("#form-error"), "This could not be deleted. Your browser may be in private mode."); } },
-  history: () => s.go("history"), open: b => s.open(+b.dataset.i), own: b => openOwn(b.dataset.id), swap: b => { const i = b.dataset.i; s.swap(+i); $(`[data-act="swap"][data-i="${i}"]`).focus(); },
+  history: () => s.go("history"), open: b => s.open(+b.dataset.i), own: b => openOwn(b.dataset.id), openswap: b => s.openSwap(+b.dataset.i), swap: b => { s.swap(b.dataset.id); $(`[data-act="openswap"][data-i="${s.swapping}"]`)?.focus(); },
   workout: () => s.startWorkout(), home: () => { speechSynthesis?.cancel(); s.home(); }, set: () => { navigator.storage?.persist?.(); s.startSet(); }, resume: () => s.resume(), reopen: () => s.reopen(), skip: () => s.skip(), pause: () => s.pause(), end: () => s.end(), holdrest: () => s.toggleRest(), begin: () => s.screen === "teach" ? teach.begin() : s.begin(),
   library: () => { if (s.screen === "home") find = { q: "", group: "" }; s.go("library"); }, pick: b => { if (!openOwn(b.dataset.id)) s.pick(b.dataset.id); }, group: b => { find.group = b.dataset.g; filter(); },
   add: () => { const id = s.exercise.id, { sets, reps } = s.item; saveOwn([...s.own, { id, sets, reps }]); s.workout.from = "own"; s.persist(); render(); },

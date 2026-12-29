@@ -1,5 +1,6 @@
 # Split Squat
 Group: legs
+Similar: lunge
 Equipment: none
 Works: legs
 Camera: side, with the front leg nearest

@@ -1,5 +1,6 @@
 # Reverse Curl
 Group: arms
+Similar: biceps
 Equipment: barbell
 Works: arms
 Camera: side

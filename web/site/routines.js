@@ -21,3 +21,13 @@ export function read(text) {
   return { rows, active: rows.some(r => r.id === saved.active) ? saved.active : "" };
 }
 export const move = (items, i, by) => { const to = i + by; if (to < 0 || to >= items.length) return items; const next = [...items]; [next[i], next[to]] = [next[to], next[i]]; return next; };
+
+/**
+ * What an exercise can be swapped for. First the similar ones: those the plan names, then those marked as similar, with the planned one on top.
+ * Then the others for the same body part, as told by [part]. Exercises that are [taken] by the rest of the routine are left out.
+ */
+export function swaps(options, exercises, taken, part) {
+  const planned = exercises[options[0]], free = Object.values(exercises).filter(e => e.id !== "draft" && (!taken.includes(e.id) || e === planned)).sort((a, b) => a.name.localeCompare(b.name));
+  const similar = [...options.map(id => free.find(e => e.id === id)).filter(Boolean), ...free.filter(e => !options.includes(e.id) && e.similar && e.similar === planned.similar)];
+  return { similar, others: free.filter(e => part(e) === part(planned) && !similar.includes(e)) };
+}

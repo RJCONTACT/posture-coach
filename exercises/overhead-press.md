@@ -1,5 +1,6 @@
 # Overhead Press
 Group: shoulders
+Similar: shoulder press
 Equipment: barbell
 Works: shoulders, arms
 Camera: front

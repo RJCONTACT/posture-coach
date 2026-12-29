@@ -47,6 +47,13 @@ class WorkoutTest {
         assertEquals(after, Workout.read(after.write(), all)); assertEquals(during, after.reopened()); assertEquals(during, after.copy(index = 2).reopened()); assertEquals(null, during.reopened())
     }
 
+    @Test fun aSwapStaysWhenTheRoutineChanges() {
+        val w = start().swapped(0, "one-arm-dumbbell-row", all).let { it.copy(plan = Plan("Mine", listOf(item("barbell-curl"), item("push-up"))), chosen = listOf("one-arm-dumbbell-row", "push-up"), spots = listOf(Spot(2, Side.LEFT), Spot(1))) }
+        assertEquals(w, Workout.read(w.write(), all)); assertEquals(w.chosen to w.spots, w.follow(w.plan, all).let { it.chosen to it.spots })
+        val both = w.follow(Plan("Mine", listOf(item("barbell-curl"), item("one-arm-dumbbell-row"))), all)
+        assertEquals("it has its own place now", listOf("barbell-curl", "one-arm-dumbbell-row"), both.chosen); assertEquals(listOf(Spot(1), Spot(2, Side.LEFT)), both.spots); assertEquals(1, both.index)
+    }
+
     @Test fun aChangedRoutineKeepsProgress() {
         val w = start().kept(done).follow(Plan("Mine", listOf(item("push-up"), item("barbell-curl", 3))), all)
         assertEquals(1, w.index); assertEquals(listOf(Spot(1), Spot(2)), w.spots); assertEquals(0, w.follow(Plan("Mine", listOf(item("push-up"))), all).index)

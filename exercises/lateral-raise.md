@@ -1,5 +1,6 @@
 # Lateral Raise
 Group: shoulders
+Similar: shoulder raise
 Equipment: dumbbells
 Works: shoulders
 Camera: front

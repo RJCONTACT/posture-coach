@@ -1,5 +1,6 @@
 # Sit-Up
 Group: core
+Similar: core
 Equipment: none
 Works: core
 Camera: side

@@ -1,5 +1,6 @@
 # Machine Row
 Group: back
+Similar: row
 Equipment: machine
 Works: back, arms
 Camera: side

@@ -53,11 +53,19 @@ data class Workout(
     /** Undoes the end of the last set. */
     fun reopened() = last?.let { l -> copy(last = null, part = l.part, index = l.index, results = results.dropLast(1), spots = spots.toMutableList().also { it[l.index] = l.spot }) }
     fun swapped(i: Int, id: String, all: Map<String, Exercise>) =
-        copy(last = null, chosen = chosen.toMutableList().also { it[i] = id }, spots = spots.toMutableList().also { it[i] = first(id, all) })
+        copy(last = last?.takeIf { it.index != i }, chosen = chosen.toMutableList().also { it[i] = id }, spots = spots.toMutableList().also { it[i] = first(id, all) })
 
+    /** The exercise for each item after the routine was changed. A swap stays, unless the new routine has that exercise in a place of its own. */
+    fun chosenIn(new: Plan): List<String> {
+        val planned = new.items.map { it.options.first() }
+        return new.items.map { item ->
+            val was = plan.items.indexOfFirst { it.options.firstOrNull() == item.options.first() }.takeIf { it >= 0 }?.let { chosen[it] }
+            was?.takeIf { it == item.options.first() || it !in planned } ?: item.options.firstOrNull { it in chosen && (it == item.options.first() || it !in planned) } ?: item.options.first()
+        }
+    }
     /** After the routine was changed: the same exercises keep their progress. */
     fun follow(new: Plan, all: Map<String, Exercise>): Workout {
-        val ids = new.items.map { item -> item.options.firstOrNull { it in chosen } ?: item.options.first() }
+        val ids = chosenIn(new)
         return copy(last = null, plan = new, chosen = ids, spots = ids.map { id -> spots.getOrNull(chosen.indexOf(id)) ?: first(id, all) }, index = ids.indexOf(chosen[index]).coerceAtLeast(0))
     }
 

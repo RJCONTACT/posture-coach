@@ -1,5 +1,6 @@
 // What happens in a workout: which set is next, when counting starts and stops, and what is saved.
 // It mirrors CoachModel.kt in the Android app. Counting itself is the shared algorithm in /core.
+import { swaps } from "./routines.js";
 import { WebCoach, WebHold } from "./algorithm/algorithm.mjs";
 
 export const REST = 75, SWITCH = 20, READY = 8, CUE_GAP = 8000, LIFT_MS = 700, KEEP_MS = 12 * 3600 * 1000;
@@ -58,7 +59,18 @@ export class Session {
   /** Shows another routine. A workout in progress is not touched. */
   use(plan, key = "") { this.plan = plan; this.key = key; this.chosen = this.here ? [...this.here.ids] : plan.items.map(i => i.options[0]); }
   go(screen) { this.screen = screen; this.changed(); }
-  swap(i) { const o = this.plan.items[i].options; this.chosen[i] = o[(o.indexOf(this.chosen[i]) + 1) % o.length]; if (this.here) { this.here.ids[i] = this.chosen[i]; this.here.spots[i] = this.first(this.chosen[i]); this.here.last = null; this.persist(); } this.changed(); }
+  /** An exercise can be swapped until its first set is started. */
+  canSwap(i) { const w = this.here; return w ? w.spots[i].set === 1 && w.spots[i].side !== "right" && !(i === w.index && w.part.length) : !!this.plan.items[i]; }
+  /** Opens the menu of exercises to put in this place of the routine. */
+  openSwap(i) { if (!this.canSwap(i)) return; if (this.here) this.chosen = [...this.here.ids]; this.swapping = i; this.swapFrom = this.screen; this.error = null; this.go("swap"); }
+  /** The similar exercises and the others for the same body part. */
+  swaps(part) { return swaps(this.plan.items[this.swapping].options, this.exercises, this.chosen.filter((_, i) => i !== this.swapping), part); }
+  /** Puts another exercise in this place, for this workout only. */
+  swap(id) {
+    const i = this.swapping, w = this.here;
+    if (id !== this.chosen[i]) { this.chosen[i] = id; if (w) { w.ids[i] = id; w.spots[i] = this.first(id); if (w.last?.index === i) w.last = null; this.persist(); } }
+    this.go(this.swapFrom);
+  }
   first(id) { return { set: 1, side: this.exercises[id].eachSide ? "left" : null }; }
 
   persist() { const w = this.workout; if (w) w.at = this.now(); try { this.store.saveWorkout?.(this.begun ? w : null); } catch { /* it still counts for this visit */ } }
@@ -106,7 +118,9 @@ export class Session {
   /** After a routine was changed: the same exercises keep their progress. */
   replan(plan, key) {
     const w = this.workout; if (w?.from !== "routine" || w.key !== key) return;
-    const now = w.ids[w.index], ids = plan.items.map(i => i.options.find(o => w.ids.includes(o)) ?? i.options[0]); if (!ids.includes(now)) this.keepPart();
+    const now = w.ids[w.index], planned = plan.items.map(i => i.options[0]);
+    // A swap stays, unless the new routine has that exercise in a place of its own.
+    const ids = plan.items.map(({ options: o }) => [w.ids[w.items.findIndex(x => x.options[0] === o[0])], ...o.filter(id => w.ids.includes(id))].find(id => id && (id === o[0] || !planned.includes(id))) ?? o[0]); if (!ids.includes(now)) this.keepPart();
     const spots = ids.map(id => w.spots[w.ids.indexOf(id)] ?? this.first(id));
     Object.assign(w, { name: plan.name, items: plan.items, ids, spots, index: Math.max(0, ids.indexOf(now)), last: null }); this.persist();
   }
