@@ -21,5 +21,5 @@ const names = d => readdirSync(join(root, d)).filter(f => f.endsWith(".md")).map
 const [, url, version] = readFileSync(join(root, "README.md"), "utf8").match(/\((https:\/\/\S+\/OneMore-([\d.]+)\.apk)\)/);
 const exercises = Object.fromEntries(names("exercises").map(n => [n, readFileSync(join(root, `exercises/${n}.md`), "utf8")]));
 writeFileSync(join(dist, "guide.html"), guide(exercises, { url, version })); writeFileSync(join(dist, "sitemap.xml"), sitemap); writeFileSync(join(dist, "robots.txt"), robots);
-writeFileSync(join(dist, "data/index.json"), JSON.stringify({ android: { url, version }, exercises, plan: names("plans")[0] }));
+writeFileSync(join(dist, "data/index.json"), JSON.stringify({ android: { url, version }, exercises, plans: names("plans") }));
 console.log("Built web/dist");

@@ -50,7 +50,7 @@ internal fun Home(m: CoachModel) = Column(Modifier.fillMaxSize().verticalScroll(
     }
     m.going?.let { Current(m, it) }
     Title("Your routines"); Spacer(Modifier.height(14.dp))
-    RoutineRow(m, m.builtIn, "") { m.show(null) }
+    m.builtIns.forEach { (id, p) -> RoutineRow(m, p, id) { m.show(id, p) } }
     m.routines.forEach { r -> key(r.id) { RoutineRow(m, m.planOf(r), r.id) { m.show(r) } } }
     Pill("+ New routine", Modifier.fillMaxWidth().height(52.dp)) { m.edit(Routine()) }
     Text("Exercises", Modifier.padding(top = 28.dp, bottom = 10.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)

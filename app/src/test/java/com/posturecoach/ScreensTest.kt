@@ -192,6 +192,25 @@ class ScreensTest {
     private fun tap(text: String) { ui.onNodeWithText(text).performClick(); tick() }
     private fun press(label: String) { ui.onNodeWithContentDescription(label).performScrollTo().performClick(); tick() }
 
+    @Test fun fiveRoutinesComeWithTheApp() {
+        ui.mainClock.autoAdvance = false
+        val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
+        assertEquals(listOf("Upper Body Pull", "Arms and Upper Chest", "Lower Body and Abs", "Posterior Chain and Abs", "Upper Body Push"), model.builtIns.values.map { it.name })
+        model.builtIns.values.forEach { p -> assertEquals(p.name, true, p.items.size >= 4 && p.items.all { i -> i.options.all { it in model.exercises } }) }
+        tick(1500); ui.runOnUiThread { model.end(); model.home() }; tick(); shot("1b-home-five")   // Another test may have left a workout.
+        ui.onNodeWithText("Lower Body and Abs").performScrollTo().performClick(); tick()
+        ui.onNodeWithText("Leg Extension").assertIsDisplayed(); ui.onNodeWithText("Edit this routine").assertDoesNotExist(); shot("1c-lower-body")
+        // The workout belongs to the routine it was started from, and is still there after closing the app.
+        ui.onNodeWithText("Start workout").performClick(); tick()
+        assertEquals("Leg Extension", model.exercise.name)
+        ui.runOnUiThread { model.startSet(); model.live = Live(reps = listOf(RepResult(emptyList()))); model.back(); model.back() }; tick()
+        assertEquals(Screen.PLAN, model.screen); assertEquals("Lower Body and Abs", model.plan.name); ui.onNodeWithText("Continue workout").assertIsDisplayed()
+        val again = CoachModel(model.getApplication()); assertEquals("lower-body-and-abs", again.going!!.routine)
+        again.resume(); assertEquals("Lower Body and Abs", again.plan.name); assertEquals(1, again.workout!!.part.size)
+        assertEquals("the other routines are not in progress", null, again.apply { show("", builtIn) }.here)
+        ui.runOnUiThread { model.end(); model.home() }; assertEquals(null, model.workout)
+    }
+
     @Test fun makeEditStartAndDeleteARoutine() {
         ui.mainClock.autoAdvance = false
         val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
@@ -236,7 +255,7 @@ class ScreensTest {
         ui.onNodeWithText("8 exercises").assertIsDisplayed(); tap("Bench Press"); shot("17-bench-press")
         ui.onNodeWithText("Set 1 of 3 · target 10 reps").assertIsDisplayed()
         tap("Back to exercises"); assertEquals("the search is still there", "chest", model.group); assertEquals(Screen.LIBRARY, model.screen)
-        ui.runOnUiThread { model.show(null) }; tick(); ui.onNodeWithText("Upper Body Pull").assertIsDisplayed(); ui.onNodeWithText("Edit this routine").assertDoesNotExist()
+        ui.runOnUiThread { model.show("", model.builtIns.getValue("")) }; tick(); ui.onNodeWithText("Upper Body Pull").assertIsDisplayed(); ui.onNodeWithText("Edit this routine").assertDoesNotExist()
         assertEquals(model.builtIn, model.plan)
     }
 

@@ -32,9 +32,12 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     private fun text(path: String) = assets.open(path).bufferedReader().use { it.readText() }
     val exercises = assets.list("exercises")!!.filter { it.endsWith(".md") }
         .associate { f -> f.removeSuffix(".md").let { it to Exercise.parse(it, text("exercises/$f")) } }
-    /** The routine that comes with the app. */
-    val builtIn = Plan.parse(text("plans/" + assets.list("plans")!!.first { it.endsWith(".md") }))
-    /** The routine on screen: the built-in one, someone's own, or a single exercise. */
+    /** The routines that come with the app, by id. Upper Body Pull is first, with an empty id, as in workouts saved before there were others. */
+    val builtIns = assets.list("plans")!!.filter { it.endsWith(".md") }.map { it.removeSuffix(".md") }.sortedWith(compareBy({ it != FIRST_PLAN }, { it }))
+        .associate { (if (it == FIRST_PLAN) "" else it) to Plan.parse(text("plans/$it.md")) }
+    /** Upper Body Pull, the only one tested with real people. */
+    val builtIn = builtIns.getValue("")
+    /** The routine on screen: a built-in one, someone's own, or a single exercise. */
     var plan by mutableStateOf(builtIn); private set
     val chosen = mutableStateListOf<String>().apply { addAll(plan.items.map { it.options.first() }) }
 
@@ -108,7 +111,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     private fun say(s: String) { if (sound && ttsReady) tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, s) }
 
     /** The workout in progress, if it belongs to the routine on screen. */
-    val here get() = workout?.takeIf { it.routine != null && !alone && it.routine == active?.id.orEmpty() }
+    val here get() = workout?.takeIf { it.routine != null && !alone && it.routine == key }
     /** The workout to offer to continue. */
     val going get() = workout?.takeIf { it.begun }
 
@@ -125,7 +128,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     /** Keeps the workout in step with its routine, which may have been changed or deleted. */
     private fun followRoutine() {
         val w = workout ?: return; val id = w.routine ?: return
-        val new = if (id.isEmpty()) builtIn else routines.firstOrNull { it.id == id }?.let(::planOf)
+        val new = builtIns[id] ?: routines.firstOrNull { it.id == id }?.let(::planOf)
         if (new == null || new.items.isEmpty()) { closeWorkout(); return }
         if (new.items.none { w.chosen[w.index] in it.options }) keepSet()
         put(workout!!.follow(new, exercises))
@@ -144,7 +147,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     /** Opens one exercise of the routine on screen, in the workout in progress if there is one. */
     fun open(i: Int) {
         val w = here
-        if (w == null) { val p = plan; val ids = chosen.toList(); val id = active?.id.orEmpty(); startNew { Workout.start(id, p, ids, i, exercises) }; return }
+        if (w == null) { val p = plan; val ids = chosen.toList(); val id = key; startNew { Workout.start(id, p, ids, i, exercises) }; return }
         if (i != w.index) { keepSet(); put(workout!!.copy(index = i)) }
         enter()
     }
@@ -152,7 +155,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     /** Back into the workout, at the same set. */
     fun resume() {
         val w = workout ?: return
-        active = routines.firstOrNull { it.id == w.routine }; alone = w.routine == null; plan = w.plan; chosen.clear(); chosen.addAll(w.chosen)
+        key = w.routine.orEmpty(); alone = w.routine == null; plan = w.plan; chosen.clear(); chosen.addAll(w.chosen)
         if (w.finished(w.index) && w.part.isEmpty()) w.next?.let { put(w.copy(index = it)) }
         enter()
     }
@@ -175,8 +178,10 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
 
     /** People's own routines, kept on the phone. */
     val routines = mutableStateListOf<Routine>().apply { addAll(Routines.read(settings.getString("routines", null))) }
-    /** The person's own routine that is open, or null for the built-in one. */
-    var active by mutableStateOf<Routine?>(null); private set
+    /** The id of the routine on screen. */
+    private var key by mutableStateOf("")
+    /** The person's own routine that is open, or null for a built-in one. */
+    val active get() = routines.firstOrNull { it.id == key }
     /** True when one exercise was picked from the full list. */
     var alone by mutableStateOf(false); private set
     /** The search on the exercise list. */
@@ -185,13 +190,14 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
 
     fun planOf(r: Routine) = Routines.asPlan(r, exercises.keys)
     private fun use(p: Plan) { if (p != plan) { plan = p; chosen.clear(); chosen.addAll(p.items.map { it.options.first() }) } }
-    fun show(r: Routine?) { active = r; alone = false; use(r?.let(::planOf) ?: builtIn); here?.let { chosen.clear(); chosen.addAll(it.chosen) }; screen = Screen.PLAN }
+    fun show(r: Routine) = show(r.id, planOf(r))
+    fun show(id: String, p: Plan) { key = id; alone = false; use(p); here?.let { chosen.clear(); chosen.addAll(it.chosen) }; screen = Screen.PLAN }
     fun browse() { words = ""; group = ""; screen = Screen.LIBRARY }
     fun single(id: String) {
         val w = going
         if (w != null && w.routine == null && w.chosen.single() == id) { resume(); return }
         val p = Plan(exercises.getValue(id).name, listOf(PlanItem(listOf(id), 3, "10", "")))
-        startNew { active = null; alone = true; use(p); Workout.start(null, p, listOf(id), 0, exercises) }
+        startNew { key = ""; alone = true; use(p); Workout.start(null, p, listOf(id), 0, exercises) }
     }
 
     /** The routine being made or changed. Nothing is kept until it is saved. */
@@ -223,7 +229,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         val r = draft.copy(id = draft.id.ifEmpty { UUID.randomUUID().toString() }, name = draft.name.trim())
         if (store(if (draft.id.isEmpty()) routines + r else routines.map { if (it.id == r.id) r else it })) { followRoutine(); show(r) }
     }
-    fun deleteRoutine() { if (store(routines.filter { it.id != draft.id })) { followRoutine(); active = null; use(builtIn); screen = Screen.HOME } }
+    fun deleteRoutine() { if (store(routines.filter { it.id != draft.id })) { followRoutine(); key = ""; use(builtIn); screen = Screen.HOME } }
 
     /** One screen back. Nothing in a workout is lost: a set is paused first, and leaving keeps the place. */
     fun back() = when (screen) {
@@ -363,5 +369,5 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
 
     init { restore() }
     override fun onCleared() { tts.shutdown() }
-    companion object { const val REST_SECONDS = 75; const val SWITCH_SECONDS = 20; const val READY_SECONDS = 8; const val CUE_GAP = 8000L; const val LIFT_MS = 700L }
+    companion object { private const val FIRST_PLAN = "upper-body-pull"; const val REST_SECONDS = 75; const val SWITCH_SECONDS = 20; const val READY_SECONDS = 8; const val CUE_GAP = 8000L; const val LIFT_MS = 700L }
 }

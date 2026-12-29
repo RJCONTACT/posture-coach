@@ -14,10 +14,10 @@ export function problem(routine, others) {
 }
 /** The routine as a plan the workout can follow. An exercise that was deleted is left out. */
 export const asPlan = (routine, exercises) => ({ name: routine.name, items: routine.items.filter(i => exercises[i.id]).map(i => ({ options: [i.id], sets: Number(i.sets), reps: String(i.reps), weight: "" })) });
-/** Reads what was saved. Anything damaged is skipped. */
-export function read(text) {
+/** Reads what was saved. Anything damaged is skipped. builtIns are the ids of the routines that come with the app. */
+export function read(text, builtIns = []) {
   let saved = null; try { saved = JSON.parse(text); } catch { /* nothing usable */ }
   const rows = (Array.isArray(saved?.rows) ? saved.rows : []).filter(r => r && typeof r.id === "string" && typeof r.name === "string" && Array.isArray(r.items));
-  return { rows, active: rows.some(r => r.id === saved.active) ? saved.active : "" };
+  return { rows, active: builtIns.includes(saved?.active) || rows.some(r => r.id === saved.active) ? saved.active : "" };
 }
 export const move = (items, i, by) => { const to = i + by; if (to < 0 || to >= items.length) return items; const next = [...items]; [next[i], next[to]] = [next[to], next[i]]; return next; };
