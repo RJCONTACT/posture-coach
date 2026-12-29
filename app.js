@@ -81,7 +81,7 @@ const trained = (plan, ids = plan.items.map(i => i.options[0])) => muscles(plan.
 const allRoutines = () => [...routines.rows.map(r => ({ id: r.id, plan: asPlan(r, s.exercises) })), ...Object.entries(builtIns).map(([id, plan]) => ({ id, plan }))];
 /** The bar that goes between the three pages. Only they have it. */
 const TABS = [["home", "Home"], ["history", "History"], ["insights", "Insights"]];
-const nav = () => `<header class="bar"><span class="brand"><img class="logo" src="icon.svg" alt=""><b>OneMore</b></span><nav class="nav" aria-label="Main">${TABS.map(([id, name]) => `<button type="button" class="tab" data-act="tab" data-id="${id}" ${id === s.screen ? 'aria-current="page"' : ""}${id === "insights" ? ' aria-label="Insights, coming soon"' : ""}>${icon(id, 24)}<span>${name}</span>${id === "insights" ? '<span class="soon">Soon</span>' : ""}</button>`).join("")}<button type="button" class="only" data-act="tab" data-id="home" aria-label="Home">${icon("home", 26)}</button></nav></header>`;
+const nav = () => `<header class="bar"><span class="brand"><img class="logo" src="icon.svg" alt=""><b>OneMore</b></span><nav class="nav" aria-label="Main">${TABS.map(([id, name]) => `<button type="button" class="tab" data-act="tab" data-id="${id}" ${id === s.screen ? 'aria-current="page"' : ""}${id === "insights" ? ' aria-label="Insights, coming soon"' : ""}>${icon(id, 24)}<span class="name" data-name="${name}">${name}</span>${id === "insights" ? '<span class="soon">Soon</span>' : ""}</button>`).join("")}<button type="button" class="only" data-act="tab" data-id="home" aria-label="Home">${icon("home", 26)}</button></nav></header>`;
 /** Says that an assistant's changes were saved, and takes them back. */
 const savedNote = () => saved ? `<div class="saved"><b class="grow" role="status">${esc(saved.said)}</b>${saved.undo ? button("undoanswer", "Undo", "link", 'aria-label="Undo these changes"') : ""}</div>` : "";
 const exerciseRow = (e, act, note = "") => `<div class="item" data-find="${esc(`${e.name} ${partOf(e)} ${categoryOf(e)} ${e.equipment}`.toLowerCase())}" data-g="${partOf(e)}"><button type="button" class="open" data-act="${act}" data-id="${e.id}" ${act === "toggle" ? `aria-pressed="${routine.items.some(i => i.id === e.id)}"` : act === "swap" ? `aria-pressed="${e.id === s.chosen[s.swapping]}"` : ""}>${figure(e.id, 'aria-hidden="true"')}<span class="grow"><b>${esc(e.name)}</b><span class="quiet">${esc(cap(categoryOf(e)))} · ${!e.group ? "taught by you" : e.equipment === "none" ? "no equipment" : esc(e.equipment)}</span>${note ? `<span class="quiet" style="display:block;color:var(--accent)">${note}</span>` : ""}</span></button></div>`;
@@ -102,13 +102,13 @@ const historyCard = (d, n, rows) => { const key = `${d}|${n}`, word = rows.some(
   return `<div class="card"><h2>${esc(n)}</h2>${rows.map(r => `<p>${esc(setName(r))}: ${part(r.reps)}${atWeight(r.weight)}, ${r.good} with good form</p>${r.fix ? `<p class="quiet">Work on: ${esc(r.fix)}</p>` : ""}`).join("")}${button("weigh", word, "pill", `style="margin-top:12px" data-key="${esc(key)}" aria-label="${esc(`${word}, ${n}, ${d}`)}"`)}</div>`; };
 
 const screens = {
-  home: () => `${nav()}${s.begun ? current() : ""}<div class="title"><h1>Your routines</h1>${button("assist", "Change with AI", "pill ai", "", "spark")}${button("routine", "New routine", "pill labelled", "", "plus")}</div>${savedNote()}
+  home: () => `${s.begun ? current() : ""}<div class="title"><h1>Your routines</h1>${button("assist", "Change with AI", "pill ai", "", "spark")}${button("routine", "New routine", "pill labelled", "", "plus")}</div>${savedNote()}
     <div class="tiles">${allRoutines().map(tile).join("")}</div>
     <h2 class="day">My exercises</h2>${s.own.length ? `<div class="card rows">${s.own.map(ownRow).join("")}</div>` : `<p class="quiet lead">Exercises you add or teach will show here.</p>`}
     <div class="pair two">${button("library", `Browse all ${library().length} exercises`, "pill")}${button("new", "Teach a new exercise", "pill")}</div>
     <div class="pair links"><a class="pill" href="${android.url}">Android app ${android.version}</a><a class="pill" href="https://github.com/RJCONTACT/posture-coach" target="_blank" rel="noopener">GitHub</a></div>
     <p class="quiet center">This is a trial version, not medical advice. Your camera picture stays on this device and is never saved. <a href="guide">How it works</a></p>`,
-  insights: () => `${nav()}<div class="title"><h1>Insights</h1><span class="soon">Coming soon</span></div><p class="quiet lead">Your progress will show here, worked out from the sets in your History.</p>
+  insights: () => `<div class="title"><h1>Insights</h1><span class="soon">Coming soon</span></div><p class="quiet lead">Your progress will show here, worked out from the sets in your History.</p>
     <div class="examples">${[["This week", "Workouts, sets and reps, next to last week", "bars"], ["One exercise over time", "Your reps, with the good ones marked", "line"], ["Weight lifted", "The heaviest weight in each workout", "weight"], ["Work on this", "The correction that comes up most", "aim"]].map(([title, about, draw]) => `<div class="card row example"><span class="chart">${icon(draw, 48)}</span><div class="grow"><h2>${title}</h2><p class="quiet">${about}</p></div></div>`).join("")}</div>
     ${button("tab", "See your History", "pill", 'data-id="history" style="align-self:flex-start"')}`,
   plan: () => `<div class="top">${back("home", "All routines")}${s.plan.items.length ? button("assist", "Change with AI", "pill ai", "", "spark") : ""}</div>
@@ -200,7 +200,7 @@ const screens = {
     <div class="bottom">${button("set", "Start next set", "big")}${button("end", "End workout", "link center wide")}</div>`,
   done: () => `<h1 style="margin:24px 0 16px">${s.doneCount < s.workout.items.length ? "Workout ended" : "Workout done"}</h1>${s.workout.items.length > 1 ? `<p class="quiet" style="margin-bottom:14px">${s.doneCount} of ${s.workout.items.length} exercises done</p>` : ""}${s.results.map(result).join("")}${again()}<div class="bottom">${s.doneCount < s.workout.items.length ? button("resume", "Keep going", "pill wide") : ""}${button("home", "Back to home", "big")}</div>`,
   history: () => { const days = {}; s.saved.forEach(r => { const d = new Date(r.time).toLocaleDateString(undefined, { dateStyle: "full" }); (days[d] ||= []).push(r); });
-    return `${nav()}<div class="title"><h1>History</h1></div><details class="note"><summary>About your data and this trial</summary><div><h2>Saved only in this browser</h2><p class="quiet">Your sets, reps and weights are kept on this device, never pictures or video. The site counts visits, without cookies, but never sees your workouts. Clearing this site's data deletes your history. ${navigator.standalone || matchMedia("(display-mode: standalone)").matches ? "" : "On iPhone, use Share, then Add to Home Screen, or Safari may clear it after a week away."}</p>
+    return `<div class="title"><h1>History</h1></div><details class="note"><summary>About your data and this trial</summary><div><h2>Saved only in this browser</h2><p class="quiet">Your sets, reps and weights are kept on this device, never pictures or video. The site counts visits, without cookies, but never sees your workouts. Clearing this site's data deletes your history. ${navigator.standalone || matchMedia("(display-mode: standalone)").matches ? "" : "On iPhone, use Share, then Add to Home Screen, or Safari may clear it after a week away."}</p>
     <h2 style="margin-top:14px">This is a trial version</h2><p class="quiet">Counts can be wrong. Exercises outside Upper Body Pull are new and less tested. More will be added based on your feedback.</p></div></details>
     ${s.saved.length ? "" : `<p style="margin-top:14px">Finish a set and it will show up here.</p>`}
     ${Object.entries(days).reverse().map(([d, rows]) => `<h2 class="day quiet">${esc(d)}</h2><div class="cards">${[...new Set(rows.map(r => r.exercise))].map(n => historyCard(d, n, rows.filter(r => r.exercise === n))).join("")}</div>`).join("")}
@@ -342,6 +342,18 @@ function undoAnswer() {
 const filming = () => s.screen === "working" || s.screen === "teach";
 const stills = () => app.querySelectorAll("canvas[data-ex]:not([data-play])").forEach(c => { const ex = s.exercises[c.dataset.ex]; drawFigure(c, motion(ex), ex.works, { p: .6, tint: "tint" in c.dataset ? [255, 255, 255] : null }); });
 
+/** Between Home, History and Insights the logo and the bar stay where they are. The selected tab glides over and the pages fade past each other. */
+function changePage(moved) {
+  const old = $(".page"), page = Object.assign(document.createElement("div"), { className: "page", innerHTML: screens[s.screen]() });
+  if (!moved) return old.replaceWith(page);
+  const from = $(".tab[aria-current]"), to = $(`.tab[data-id="${s.screen}"]`), box = old.getBoundingClientRect(), start = from.getBoundingClientRect(), end = to.getBoundingClientRect();
+  app.querySelectorAll(".leaving").forEach(e => e.remove());
+  from.removeAttribute("aria-current"); to.setAttribute("aria-current", "page"); old.before(page);
+  Object.assign(old.style, { top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px` }); old.classList.add("leaving"); old.inert = true;
+  const gone = old.animate({ opacity: [1, 0] }, { duration: 120, easing: "ease-out", fill: "forwards" }); gone.onfinish = gone.oncancel = () => old.remove();
+  page.animate({ opacity: [0, 1] }, { duration: 240, delay: 60, easing: "ease-out", fill: "backwards" });
+  if (!calm.matches) to.animate({ left: [`${100 * (start.left - end.left) / end.width}%`, "0%"], width: [`${100 * start.width / end.width}%`, "100%"] }, { duration: 320, easing: "cubic-bezier(.3,0,.1,1)", pseudoElement: "::before" });
+}
 function render() {
   // Rebuild the page only when the screen itself changes; otherwise just refresh the numbers.
   const w = s.workout, key = [s.screen, w && [w.index, w.spots.map(x => x.set + (x.side || "")), w.part.length && s.screen !== "working", w.from, w.ids],  s.screen === "plan" ? s.chosen : "", s.own.length, routines.active, s.screen === "routine" ? routine.items.map(i => i.id).join("|") : "", s.screen === "history" ? s.saved.length + weighing : "", s.screen === "changes" || s.screen === "change" ? JSON.stringify([assist.choices, assist.viewing, [...assist.replaced], assist.amounts, oneView, before, asked, wide.matches]) : "", saved?.said, activeRoutine()?.items.map(i => [i.id, i.sets, i.reps]), s.screen === "plan" ? JSON.stringify(s.weights) : ""].join();
@@ -349,7 +361,9 @@ function render() {
     const moved = drawn.split(",")[0] !== s.screen; drawn = key;
     if (moved && saved) { if (saved.fresh) saved.fresh = false; else saved = null; }
     if (!filming()) camera.stop();
-    app.className = filming() ? "work" : TABS.some(([id]) => id === s.screen) ? "tabbed" : s.screen === "changes" || s.screen === "change" ? "compare" : ""; app.innerHTML = screens[s.screen]();
+    const tabbed = TABS.some(([id]) => id === s.screen), stays = tabbed && $(".bar");
+    if (stays) changePage(moved);
+    else { app.className = filming() ? "work" : tabbed ? "tabbed" : s.screen === "changes" || s.screen === "change" ? "compare" : ""; app.innerHTML = tabbed ? `${nav()}<div class="page">${screens[s.screen]()}</div>` : screens[s.screen](); }
     if (moved) scrollTo(0, 0); lastY = scrollY;
     if (["library", "choosing", "picking"].includes(s.screen)) filter(); else stills();
     if (s.screen === "ready" || s.screen === "new") load().catch(() => {});
