@@ -43,6 +43,8 @@ data class Exercise(
     val group: String = "", val equipment: String = "",
     /** Exercises with the same word here can stand in for each other, such as "row". */
     val similar: String = "",
+    /** The same as [works], with the chest and core on their own. */
+    val muscles: Set<Muscle> = emptySet(),
 ) {
     val sideView get() = camera.startsWith("side", true)
 
@@ -79,6 +81,7 @@ data class Exercise(
                 Prop.entries.firstOrNull { it.name.equals(field("Holding"), true) } ?: Prop.NONE,
                 listOf("Cable", "Seat", "Bench", "Arc", "Foot arc", "Other foot", "Turn").associateWith { k -> field(k).split(' ').mapNotNull { it.toDoubleOrNull() } }.filterValues { it.isNotEmpty() },
                 field("Group").lowercase(), field("Equipment"), field("Similar").lowercase(),
+                field("Works").split(',').mapNotNull { Muscle.of(it) }.toSet(),
             )
         }
     }

@@ -1,5 +1,25 @@
 # What's new
 
+## 0.11, 29 December 2026
+The Android app and the website have a new design. It is live on the website, and the Android download follows as soon as it is signed. Version 0.11 installs over 0.10 and keeps your routines and history.
+
+It has passed automatic tests with simulated movement, but has not been confirmed in a real workout yet.
+
+### New design
+- A floating bar goes between Home, History and Insights. It shrinks to a Home button when you scroll down. Insights is coming soon.
+- Routines are now tiles that show which muscles they train, so they no longer look like exercises. Inside a routine, the exercises are one numbered list.
+- During a set, Show camera is at the top right instead of over the figure.
+- New font, Figtree, with digits that don't jump as they change.
+- Swap is now on the exercise's own screen, not in the routine's list.
+
+### Change with AI
+- Copy your routines, paste them into an assistant such as Gemini or Claude with a request, then paste its answer back. It can change your routines, make new ones and set weights in kg.
+- Buttons open Gemini or Claude for you.
+- You see every change inside the routine, before and after, and can undo any line before you save. After saving, Undo puts everything back.
+- An exercise OneMore doesn't have is marked where it is, with similar ones to use instead.
+- Pasting never deletes a routine. A changed built-in routine is saved as a copy, and a completely different one is saved next to the old one unless you choose to replace it.
+- The app still sends nothing. What you paste into an assistant goes to the company behind it.
+
 ## 0.10, 29 December 2026
 The Android app and the website got the same changes. Version 0.10 installs over 0.9 and keeps your routines and history.
 

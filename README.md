@@ -26,15 +26,17 @@ Needs Android 9 or later on a 64-bit ARM phone, such as a Google Pixel.
 - Tap **Pause**, or go back, to put a set on hold with its reps kept. A thumbs up carries on. A rest can be paused too.
 - Reps are counted aloud, and the app says when you reach your target. If a set ended by mistake, tap **Not finished?** to carry on with it.
 - Leave a workout whenever you like. **Continue** on the home screen takes you back to the same set, even after closing the app, for up to 12 hours.
+- The bar at the bottom goes between **Home**, **History** and **Insights**, which is coming soon. It shrinks as you scroll down.
 - Start one of the five built-in routines: Upper Body Pull, Upper Body Push, Arms and Upper Chest, Lower Body and Abs, or Posterior Chain and Abs.
 - Tap **New routine** to make your own day, such as Leg day, from 72 exercises. Or browse the list and do a single exercise.
+- Tap **Change with AI** to have an assistant such as Gemini or Claude change your routines. Copy them, paste them into the assistant with your request, then paste its answer back. The change is shown inside the routine, line by line. Nothing is saved until you say so, and you can undo it.
 - Exercises outside Upper Body Pull are new and less tested. If a count looks wrong, trust your own.
 - Enter the weight you lift on the exercise screen or during a rest. It is kept for next time and saved with each set. With a dumbbell in each hand, enter the weight of one. You can add or correct weights under History.
 - Every set is saved under History. During a set you see your target, the reps done, and what you did last time.
-- Tap **Show camera** to lay your live video over the figure. This uses more battery.
+- Tap **Show camera** at the top right to see your live video. The figure moves to the corner. This uses more battery.
 
 ## Privacy
-Body tracking runs on the phone. The app has no internet permission, so it cannot upload anything, and it never saves pictures or video. It saves only your routines and set history (date, exercise, reps, good reps, weight, what to work on, why the set ended and the app version), on your phone. You can delete both in the app.
+Body tracking runs on the phone. The app has no internet permission, so it cannot upload anything, and it never saves pictures or video. It saves only your routines and set history (date, exercise, reps, good reps, weight, what to work on, why the set ended and the app version), on your phone. You can delete both in the app. **Change with AI** only copies your routines and weights when you tap Copy. What you then paste into an assistant goes to the company behind it.
 
 The website keeps your camera picture, routines and history on your device too. It counts visits with Cloudflare Web Analytics, without cookies.
 
@@ -73,4 +75,4 @@ Body tracking uses Google's [MediaPipe Pose Landmarker](https://developers.googl
 That model is [MobileNetV2](https://keras.io/api/applications/mobilenet/) (Apache 2.0), trained further on hands from [Open Images](https://storage.googleapis.com/openimages/web/index.html) with gloves painted on by a script.
 
 ## Licence
-[MIT](LICENSE): use the app code and the algorithm anywhere, including commercially, as long as you keep the copyright notice. MediaPipe, its body tracking model and the Gesture Recognizer are made by Google and have their own licence.
+[MIT](LICENSE): use the app code and the algorithm anywhere, including commercially, as long as you keep the copyright notice. MediaPipe, its body tracking model and the Gesture Recognizer are made by Google and have their own licence. The font is [Figtree](https://github.com/erikdkennedy/figtree), under the SIL Open Font License.

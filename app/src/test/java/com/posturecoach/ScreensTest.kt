@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
@@ -53,6 +54,14 @@ class ScreensTest {
     private fun shot(name: String, view: android.view.View = ui.activity.window.decorView) {
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         ui.runOnUiThread { view.draw(Canvas(bitmap)) }
+        File("build/screens").apply { mkdirs() }.let { d -> File(d, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+    }
+    /** The same, drawn as on a phone, which is the only way to see the blur behind the floating bar. */
+    private fun glass(name: String) {
+        System.setProperty("robolectric.pixelCopyRenderMode", "hardware")
+        val w = ui.activity.window; val bitmap = Bitmap.createBitmap(w.decorView.width, w.decorView.height, Bitmap.Config.ARGB_8888); var done = -1
+        android.view.PixelCopy.request(w, bitmap, { done = it }, android.os.Handler(Looper.getMainLooper())); shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("a picture was taken", android.view.PixelCopy.SUCCESS, done)
         File("build/screens").apply { mkdirs() }.let { d -> File(d, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
     }
     private fun body(p: Pose, flip: Boolean = false): Body {
@@ -96,7 +105,7 @@ class ScreensTest {
         tick(100); ui.onNodeWithText("OneMore").assertIsDisplayed(); shot("0-splash")
         tick(1500); ui.onNodeWithText("Your routines").assertIsDisplayed(); shot("1-home")
         ui.onNodeWithText("Upper Body Pull").performClick(); tick()
-        ui.onNodeWithText("Your routine").assertIsDisplayed(); shot("1-plan")
+        ui.onNodeWithText("5 exercises").assertIsDisplayed(); ui.onNodeWithText("Arms and back").assertIsDisplayed(); shot("1-plan")
         ui.onNodeWithText("Dumbbell Bicep Curl").performClick(); tick(1500)
         ui.onNodeWithText("Last time: 11, 9 reps").assertIsDisplayed()
         ui.onNodeWithText("Start set").assertIsDisplayed(); shot("2-ready")
@@ -160,7 +169,7 @@ class ScreensTest {
         ui.runOnUiThread { model.finishSet() }; tick(); assertEquals(Screen.REST, model.screen); assertEquals(1, CoachModel(model.getApplication()).saved.size)
         // The rest can be held, and leaving it keeps the place.
         ui.onNodeWithText("Pause").performClick(); val held = model.restLeft; tick(5000); assertEquals(held, model.restLeft); shot("5b-rest-paused"); ui.onNodeWithText("Continue").performClick(); tick()
-        ui.onNodeWithText("Back to routine").performClick(); tick(); ui.onNodeWithText("1 of 3 sets done").assertIsDisplayed(); ui.onNodeWithText("Continue workout").assertIsDisplayed(); shot("5c-plan")
+        ui.onNodeWithText("Back to routine").performClick(); tick(); ui.onNodeWithText("Up next · 1 of 3 sets done").assertIsDisplayed(); ui.onNodeWithText("Continue workout").assertIsDisplayed(); shot("5c-plan")
         ui.onNodeWithText("All routines").performClick(); tick(); ui.onNodeWithText("Workout in progress").assertIsDisplayed(); shot("5d-home")
         assertEquals("kept after a restart", 2, CoachModel(model.getApplication()).set)
         ui.onAllNodesWithText("Continue")[0].performClick(); tick(); assertEquals(Screen.READY, model.screen); ui.onNodeWithText("Set 2 of 3", substring = true).assertIsDisplayed()
@@ -170,10 +179,10 @@ class ScreensTest {
         ui.onNodeWithText("History").performClick(); tick()
         ui.onNodeWithText("Saved only on this phone").assertDoesNotExist(); shot("6a-history-closed")
         ui.onNodeWithText("About your data and this trial").performClick(); tick(); ui.onNodeWithText("Saved only on this phone").assertIsDisplayed()
-        ui.onNodeWithText("Set 1: 2 reps at 11 kg, 1 with good form").assertExists(); shot("6-history")
+        ui.onNodeWithText("Set 1: 2 reps at 11 kg, 1 good").assertExists(); shot("6-history")
         // A wrong weight can be put right, and older sets can get one.
         ui.onNodeWithText("Change weight").performClick(); tick(500); ui.onNodeWithContentDescription("Set 1, weight in kilograms").performTextReplacement("9,5"); tick(); shot("6d-change-weight", org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView)
-        tap("Save"); tick(500); ui.onNodeWithText("Set 1: 2 reps at 9.5 kg, 1 with good form").assertExists(); assertEquals(9.5, CoachModel(model.getApplication()).saved.single().weight!!, 0.0); assertEquals(9.5, model.weightOf(model.exercises.getValue("dumbbell-bicep-curl"))!!, 0.0)
+        tap("Save"); tick(500); ui.onNodeWithText("Set 1: 2 reps at 9.5 kg, 1 good").assertExists(); assertEquals(9.5, CoachModel(model.getApplication()).saved.single().weight!!, 0.0); assertEquals(9.5, model.weightOf(model.exercises.getValue("dumbbell-bicep-curl"))!!, 0.0)
         assertEquals("kept after a restart", 2, CoachModel(model.getApplication()).saved.single().reps)
 
         // Going back in the middle of a set pauses it. The reps wait, and go on after another thumbs up.
@@ -200,7 +209,13 @@ class ScreensTest {
     }
 
     private fun tap(text: String) { ui.onNodeWithText(text).performClick(); tick() }
-    private fun press(label: String) { ui.onNodeWithContentDescription(label).performScrollTo().performClick(); tick() }
+    /** Scrolling needs the clock to run. It only runs when it has to, as a figure that moves never comes to rest. */
+    private fun scroll(node: androidx.compose.ui.test.SemanticsNodeInteraction) = node.also {
+        val at = it.fetchSemanticsNode().boundsInRoot; val view = ui.activity.window.decorView.height
+        if (at.height > 0 && at.top > 0 && at.bottom < view * .8f) return@also
+        ui.mainClock.autoAdvance = true; it.performScrollTo(); ui.waitForIdle(); ui.mainClock.autoAdvance = false
+    }
+    private fun press(label: String) { scroll(ui.onNodeWithContentDescription(label)).performClick(); tick() }
 
     @Test fun fiveRoutinesComeWithTheApp() {
         ui.mainClock.autoAdvance = false
@@ -208,7 +223,7 @@ class ScreensTest {
         assertEquals(listOf("Upper Body Pull", "Arms and Upper Chest", "Lower Body and Abs", "Posterior Chain and Abs", "Upper Body Push"), model.builtIns.values.map { it.name })
         model.builtIns.values.forEach { p -> assertEquals(p.name, true, p.items.size >= 4 && p.items.all { i -> i.options.all { it in model.exercises } }) }
         tick(1500); ui.runOnUiThread { model.end(); model.home() }; tick(); shot("1b-home-five")   // Another test may have left a workout.
-        ui.onNodeWithText("Lower Body and Abs").performScrollTo().performClick(); tick()
+        scroll(ui.onNodeWithText("Lower Body and Abs")).performClick(); tick()
         ui.onNodeWithText("Leg Extension").assertIsDisplayed(); ui.onNodeWithText("Edit this routine").assertDoesNotExist(); shot("1c-lower-body")
         // The workout belongs to the routine it was started from, and is still there after closing the app.
         ui.onNodeWithText("Start workout").performClick(); tick()
@@ -225,7 +240,7 @@ class ScreensTest {
         ui.mainClock.autoAdvance = false
         val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
         fun kept() = CoachModel(model.getApplication()).routines.toList()
-        tick(1500); tap("+ New routine"); shot("10-new-routine")
+        tick(1500); tap("New routine"); shot("10-new-routine")
         tap("Save routine"); ui.onNodeWithText("Give the routine a name.").assertIsDisplayed()
         tap("Leg day"); tap("Save routine"); ui.onNodeWithText("Add at least one exercise.").assertIsDisplayed()
         tap("Choose exercises"); ui.onNodeWithText("${model.exercises.size} exercises").assertIsDisplayed(); shot("11-choose")
@@ -241,7 +256,7 @@ class ScreensTest {
         tap("Edit this routine"); press("Remove Goblet Squat"); ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }; tick(500)
         ui.onNodeWithText("Leave without saving?").assertIsDisplayed(); tap("Keep editing"); assertEquals(Screen.EDIT, model.screen)
         ui.runOnUiThread { model.back(); model.leave() }; tick(500); assertEquals(Screen.PLAN, model.screen); assertEquals(2, kept().single().items.size)
-        tap("All routines"); shot("15-home"); tap("+ New routine"); ui.onNodeWithText("Name").performTextInput("leg DAY"); tick()
+        tap("All routines"); shot("15-home"); tap("New routine"); ui.onNodeWithText("Name").performTextInput("leg DAY"); tick()
         tap("Save routine"); ui.onNodeWithText("There is already a routine with that name.").assertIsDisplayed(); ui.runOnUiThread { model.leave() }; tick()
 
         // Doing it goes through its exercises in order and then ends.
@@ -261,7 +276,7 @@ class ScreensTest {
     @Test fun oneExerciseFromTheList() {
         ui.mainClock.autoAdvance = false
         val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
-        tick(1500); ui.onNodeWithText("Browse all 72 exercises").performScrollTo().performClick(); tick(); tap("Chest"); shot("16-library")
+        tick(1500); scroll(ui.onNodeWithText("Browse all 72 exercises")).performClick(); tick(); tap("Chest"); shot("16-library")
         ui.onNodeWithText("8 exercises").assertIsDisplayed(); tap("Bench Press"); shot("17-bench-press")
         ui.onNodeWithText("Set 1 of 3 · target 10 reps").assertIsDisplayed()
         tap("Back to exercises"); assertEquals("the search is still there", "chest", model.group); assertEquals(Screen.LIBRARY, model.screen)
@@ -273,17 +288,95 @@ class ScreensTest {
         ui.mainClock.autoAdvance = false
         val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
         ui.runOnUiThread { model.show("", model.builtIn) }; tick(1500)
-        ui.onNodeWithContentDescription("Swap Lat Pulldown").performClick(); tick(); ui.onNodeWithText("Similar exercises").assertIsDisplayed(); ui.onNodeWithText("✓ Chosen now").assertIsDisplayed(); shot("21-swap")
+        // The list of a routine has no swap buttons. It is on the exercise itself, such as when the machine is taken.
+        tap("Start workout"); tap("Swap exercise"); ui.onNodeWithText("Similar exercises").assertIsDisplayed(); ui.onNodeWithText("✓ Chosen now").assertIsDisplayed(); shot("21-swap")
         assertEquals(listOf("lat-pulldown", "pull-up", "straight-arm-pulldown"), model.swaps.first.take(3).map { it.id }); assertEquals("already in the routine", false, "seated-cable-row" in (model.swaps.first + model.swaps.second).map { it.id })
-        tap("Back to routine"); assertEquals("nothing changed", "lat-pulldown", model.chosen[0])
-        ui.onNodeWithContentDescription("Swap Lat Pulldown").performClick(); tick(); tap("Chin-Up"); assertEquals(Screen.PLAN, model.screen); ui.onNodeWithText("Chin-Up").assertIsDisplayed(); shot("22-swapped")
-        // From the exercise itself, such as when the machine is taken.
-        tap("Start workout"); assertEquals("Chin-Up", model.exercise.name); shot("23-ready-swap"); tap("Swap exercise"); ui.onNodeWithText("In your routine").assertIsDisplayed(); tap("Pull-Up")
+        tap("Back to exercise"); assertEquals("nothing changed", "lat-pulldown", model.chosen[0])
+        tap("Swap exercise"); tap("Chin-Up"); assertEquals(Screen.READY, model.screen); assertEquals("Chin-Up", model.exercise.name); shot("23-ready-swap"); tap("Swap exercise"); ui.onNodeWithText("In your routine").assertIsDisplayed(); tap("Pull-Up")
         assertEquals(Screen.READY, model.screen); assertEquals("Pull-Up", model.exercise.name)
         ui.runOnUiThread { model.startSet(); model.live = Live(reps = listOf(RepResult(emptyList()))); model.finishSet() }
         assertEquals("not after the first set", false, model.canSwap(0)); assertEquals("kept after a restart", "Pull-Up", CoachModel(model.getApplication()).exercise.name)
         ui.runOnUiThread { model.home(); model.end(); model.home(); model.clearHistory() }
         for (id in model.exercises.keys) assertEquals(id, true, Routines.swaps(listOf(id), model.exercises, emptyList()).first.size > 1)
+    }
+
+    @Test fun changeRoutinesWithAnAssistant() {
+        ui.mainClock.autoAdvance = false
+        val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
+        val clipboard = ui.activity.getSystemService(android.content.ClipboardManager::class.java)
+        fun push(label: String) { scroll(ui.onNodeWithContentDescription(label)).performClick(); tick() }
+        ui.runOnUiThread { model.edit(Routine(name = "Leg day", items = listOf(Pick("barbell-back-squat", 3, 10), Pick("leg-extension", 3, 12)))); model.keepRoutine(); model.home() }; tick(1500)
+        fun clip(text: String) = ui.runOnUiThread { clipboard.setPrimaryClip(android.content.ClipData.newPlainText("", text)) }
+        fun shown(text: String) = scroll(ui.onNodeWithText(text)).assertIsDisplayed()
+        fun paste(text: String) { clip(text); scroll(ui.onNodeWithText("Paste")).performClick(); tick(); scroll(ui.onNodeWithText("See changes")).performClick(); tick() }
+        fun legs() = CoachModel(model.getApplication()).routines.single { it.name == "Leg day" }
+        ui.onNodeWithText("Mostly legs").assertDoesNotExist(); tap("Change with AI"); ui.onNodeWithText("All your routines").assertIsDisplayed(); tap("Copy")
+        val copied = clipboard.primaryClip!!.getItemAt(0).text.toString()
+        assertEquals(true, "# Leg day\n1. Barbell Back Squat: 3 x 10\n" in copied && "# Upper Body Pull" in copied && "My exercise list" in copied); shown("Copied. Now paste it into Gemini or Claude and say what to change.")
+        tap("Paste"); shown("This is still what you copied. Paste it into Gemini or Claude first, then copy the answer."); tap("All routines")
+
+        // From a routine's own page it is only about that one.
+        tap("Leg day"); shot("24-own-plan"); tap("Change with AI"); assertEquals("# Leg day\n1. Barbell Back Squat: 3 x 10\n2. Leg Extension: 3 x 12", model.answer); ui.onNodeWithText("See changes").assertDoesNotExist(); shot("24-ai-page")
+        paste("Sure! Would you like a routine for strength or for muscle?"); shown("No routine in that text. Answer the question there, then paste the reply that lists the exercises."); shot("25-ai-nothing")
+        paste("# Leg day\n1. Barbell Back Squat: 3 x 10\n2. Leg Extension: 3 x 12\n\nEnjoy!"); shown("This is the same as what you have, so there is nothing to change.")
+        // What was pasted is still there after leaving the page.
+        clip("Here you go:\n\n# Leg day\n1. Barbell Back Squat: 4 x 10, 40 kg\n2. Walking Lunge: 3 x 12\n3. Moon Walk: 3 x 60 seconds\n4. Hammer Curl\n\nEnjoy!"); tap("Paste"); shot("25-ai-pasted"); tap("Back to routine"); tap("Change with AI"); tap("See changes")
+        ui.onNodeWithText("Preview, not saved yet").assertIsDisplayed(); ui.onNodeWithText("Fix 3 problems to save").assertIsDisplayed(); shot("26-ai-problems")
+        push("Use Forward Lunge for Walking Lunge"); push("Choose another exercise for Moon Walk, 3 x 60 seconds"); ui.onNodeWithText("Choose an exercise").assertIsDisplayed(); tap("Back to changes")
+        push("Leave out Moon Walk, 3 x 60 seconds"); push("More sets of Hammer Curl"); scroll(ui.onNodeWithText("Use 4 sets of 12")).performClick(); tick(); shot("27-ai-changes")
+        ui.onNodeWithText("Save 3 changes").assertIsDisplayed(); ui.onNodeWithText("3 sets of 10, no weight").assertExists(); ui.onNodeWithText("4 sets of 10, 40 kg").assertExists()
+        push("Undo the change to Hammer Curl"); tap("Save 2 changes".also { ui.onNodeWithText("Save 3 changes").assertDoesNotExist() })
+        ui.onNodeWithText("2 changes saved").assertIsDisplayed(); assertEquals(Screen.PLAN, model.screen); shot("28-ai-saved")
+        val again = CoachModel(model.getApplication())
+        assertEquals("kept after a restart", listOf(Pick("barbell-back-squat", 4, 10), Pick("forward-lunge", 3, 12)), legs().items); assertEquals(40.0, again.weightOf(again.exercises.getValue("barbell-back-squat"))!!, 0.0)
+        push("Undo these changes"); assertEquals(listOf(Pick("barbell-back-squat", 3, 10), Pick("leg-extension", 3, 12)), legs().items); assertEquals(null, model.weightOf(model.exercises.getValue("barbell-back-squat"))); ui.onNodeWithText("2 changes saved").assertDoesNotExist()
+
+        // One at a time, which is remembered.
+        tap("Change with AI"); paste("# Leg day\n1. Barbell Back Squat: 4 x 10\n2. Dumbbell Romanian Deadlift: 3 x 12\n3. Forward Lunge: 3 x 12"); shot("29-ai-swapped")
+        push("Before and after one at a time"); shot("29-ai-after"); tap("Before"); shot("29-ai-before"); assertEquals(true, CoachModel(model.getApplication()).oneAtATime); push("Before and after together"); tap("Discard changes"); assertEquals(Screen.PLAN, model.screen)
+        // Something completely different is kept next to the old one, unless they say so.
+        tap("Change with AI"); paste("# Leg day\n1. Hip Thrust: 4 x 8\n2. Glute Bridge: 3 x 15\n3. Sit-Up: 3 x 15"); shown("Every exercise here is new"); shot("30-ai-replace"); ui.onNodeWithText("Replace Leg day").assertIsDisplayed(); tap("Save as a new routine")
+        assertEquals(listOf("Leg day", "Leg day 2"), model.routines.map { it.name }); ui.onNodeWithText("Leg day 2 saved").assertIsDisplayed(); push("Undo these changes"); assertEquals(Screen.HOME, model.screen); assertEquals(1, model.routines.size)
+        // Few of the exercises are known: one tap takes the closest ones.
+        tap("Leg day"); tap("Change with AI"); paste("# Leg day\n1. Pause Back Squat: 4 x 8\n2. Walking Lunge: 3 x 12\n3. Side Lunge: 3 x 10\n4. Banded Glute Bridge: 3 x 15\n5. Leg Extension: 3 x 12"); shown("OneMore doesn't have 4 of these 5 exercises"); shot("31-ai-matches")
+        push("Change the match for Walking Lunge"); ui.onNodeWithText("Search, such as squat or dumbbell").performTextInput("reverse"); tick(); tap("Reverse Lunge"); tap("Use these 3 matches"); ui.onNodeWithText("Preview, not saved yet").assertExists(); assertEquals(5, model.preview!!.after.size); tap("Discard changes")
+        // Too many.
+        tap("Change with AI"); paste("# Leg day\n" + model.exercises.values.take(22).joinToString("\n") { "${it.name}: 3 x 10" }); shown("22 exercises is too many"); shot("32-ai-too-many"); ui.onNodeWithText("Leave out 2 to save").assertIsDisplayed()
+        ui.runOnUiThread { model.leaveOut(model.preview!!.rows[0]); model.leaveOut(model.preview!!.rows[0]) }; tick(); assertEquals(20, model.preview!!.after.size); tap("Discard changes"); tap("All routines")
+
+        // Several routines at once. One that comes with the app becomes a copy.
+        tap("Change with AI"); paste("# Upper Body Pull\n1. Lat Pulldown: 5 x 10-12\n2. Moon Walk: 3 x 10\n# Leg day\n1. Barbell Back Squat: 4 x 10\n2. Leg Extension: 3 x 12\n# Core day\n1. Sit-Up: 3 x 15"); ui.onNodeWithText("Check your routines").assertIsDisplayed(); shot("33-ai-several")
+        tap("My Upper Body Pull"); push("Leave out Moon Walk"); tap("Done"); tap("Leg day"); tap("Leave this routine out"); tap("Save all 2 routines"); assertEquals(Screen.HOME, model.screen); ui.onNodeWithText("2 routines saved").assertIsDisplayed(); shot("34-ai-home")
+        assertEquals(listOf("Leg day", "My Upper Body Pull", "Core day"), model.routines.map { it.name }); assertEquals(4, model.builtIn.items[0].sets); assertEquals(3, legs().items[0].sets)
+        // The open routine and a workout in progress follow the change, and going back takes one step at a time.
+        ui.runOnUiThread { model.show(model.routines[0]); model.startWorkout(); model.back(); model.assist(); model.answerWith("# Leg day\n1. Leg Extension: 5 x 8"); model.checkAnswer(); model.back(); assertEquals(null, model.check); assertEquals(Screen.ASSIST, model.screen); model.checkAnswer(); model.keepAnswer(listOf(model.preview!!)) }
+        assertEquals(5, model.plan.items.single().sets)
+        ui.runOnUiThread { model.back(); assertEquals(Screen.HOME, model.screen); model.routines.toList().forEach { model.show(it); model.edit(it); model.deleteRoutine() }; model.clearHistory() }
+    }
+
+    @Test fun theFloatingBar() {
+        ui.mainClock.autoAdvance = false
+        val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
+        ui.runOnUiThread { model.saved.addAll(listOf(1, 2).map { SavedSet(LocalDateTime.now().minusDays(it * 6L), "Lat Pulldown", 1, 10, 9 + it % 2, "", weight = 37.5) }) }
+        tick(1500); ui.onNodeWithContentDescription("Insights, coming soon").performClick(); tick(); ui.onNodeWithText("Coming soon").assertIsDisplayed(); shot("35-insights")
+        tap("See your History"); assertEquals(Screen.HISTORY, model.screen); shot("36-history"); ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }; tick(); assertEquals(Screen.HOME, model.screen)
+        // Scrolling down leaves only the house. Scrolling up brings the names back.
+        ui.onRoot().performTouchInput { swipeUp(centerY, centerY - 600f) }; tick(1500); ui.onNodeWithContentDescription("Home").assertIsDisplayed(); ui.onNodeWithText("Insights").assertDoesNotExist(); shot("37-scrolled"); glass("37-glass")
+        ui.onRoot().performTouchInput { swipeDown(centerY, centerY + 200f) }; tick(1500); ui.onNodeWithText("Insights").assertIsDisplayed(); shot("38-scrolled-up"); glass("38-glass")
+        ui.onRoot().performTouchInput { swipeUp(centerY, centerY - 600f) }; tick(1500); ui.onNodeWithContentDescription("Home").performClick(); tick(1500); ui.onNodeWithText("Your routines").assertIsDisplayed()
+        // There is no bar inside a routine.
+        tap("Upper Body Pull"); ui.onNodeWithText("History").assertDoesNotExist(); ui.runOnUiThread { model.home(); model.clearHistory() }
+    }
+
+    /** A narrow phone with the text set larger. Nothing may be cut off or pushed off the screen. */
+    @Config(sdk = [34], qualifiers = "w360dp-h740dp-xhdpi")
+    @Test fun smallPhoneWithLargeText() {
+        shot("40-small-splash"); RuntimeEnvironment.setFontScale(1.3f); ui.activityRule.scenario.recreate(); ui.mainClock.autoAdvance = false
+        val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
+        tick(1500); shot("40-small-home"); ui.runOnUiThread { model.show("", model.builtIn) }; tick(); shot("41-small-plan")
+        ui.runOnUiThread { model.assist() }; tick(); shot("42-small-ai"); ui.runOnUiThread { model.answerWith("# Upper Body Pull\n1. Lat Pulldown: 5 x 10-12, 40 kg\n2. Walking Lunge: 3 x 10\n3. Hammer Curl\n4. Dip: 3 x 8"); model.checkAnswer() }; tick(); shot("43-small-preview")
+        ui.runOnUiThread { model.home(); model.open(0); model.startSet() }; tick(); shot("44-small-set"); ui.runOnUiThread { model.end(); model.home(); model.clearHistory() }
+        RuntimeEnvironment.setFontScale(1f)
     }
 
     /** Draws every exercise the way the lists do, so a broken figure is easy to spot. */

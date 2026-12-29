@@ -285,7 +285,7 @@ components:
 OneMore counts your reps through the phone's camera and tells you which body part to correct. People use it in a gym, two or three metres from the phone, with their hands full. So every screen is **dark, calm and readable from far away**, and shows one thing to do next.
 
 - **One main action.** Each screen has at most one `glow` button.
-- **Colour has a job.** Blue is OneMore and good form. Red means something needs attention. A white button means AI. Don't use any of them as decoration.
+- **Colour has a job.** Blue is OneMore and good form. Red means something needs attention. A white button means AI, with one exception: Continue on the Workout in progress card. Don't use any of them as decoration.
 - **The figure is the star of a set.** Nothing sits on top of it. The camera picture stays hidden unless the person asks for it.
 - **Same on both.** The Android app and the website use the same values. 1px here is 1dp for sizes and 1sp for text on Android.
 - **Dark only.** There is no light theme.
@@ -312,7 +312,7 @@ OneMore counts your reps through the phone's camera and tells you which body par
 | `on-glow` | `#ffffff` | Text on `glow`. |
 | `ring` | `#4a86f7` | The done part of the rep ring, over a `tint` track. |
 | `wrong` | `#ff5a4f` | Something needs correcting now: the body part and the cue during a set, and delete actions. Never decoration. |
-| `ai` | `#ffffff` | Fill of the Change with AI button. A white button always means AI. |
+| `ai` | `#ffffff` | Fill of the Change with AI button. The one other white button is Continue on the Workout in progress card. |
 | `on-ai` | `#12307a` | Text on `ai`. |
 | `ai-spark` | `#1b6ef3` | The spark icon on `ai`. |
 | `tag-ink` | `#0b0e14` | Text on all four change tags. |
@@ -438,7 +438,7 @@ Screens are flat. A card stands out from the black by its own colour, not by a s
 
 | Name | Value | Use |
 | --- | --- | --- |
-| `nav-blur` | `blur(9px) saturate(1.7)` | The glass of the floating nav. Android 11 and older can't blur, so they need a nearly solid bar. |
+| `nav-blur` | `blur(9px) saturate(1.7)` | The glass of the floating nav. Android 11 and older, and browsers without it, can't blur, so the bar is nearly solid there: `#1c2436` at 96%. |
 
 ## Shapes
 
@@ -489,6 +489,7 @@ Short, plain and kind, like a friend at the gym. Say "you".
 | Standard | `tint` | `on-tint`, `button` | 48, or 52 during a set | Everything else. |
 | AI | `ai` | `on-ai`, `button-icon`, with the `ai-spark` icon | 48 | Change with AI only. |
 | Secondary answer | none, 1.5px `outline` edge | `on-tint`, `button` | 48 | Leave it out. |
+| Continue | `ai` | `on-ai`, `button`, no icon | 48 | Only on the blue Workout in progress card, where a blue button would not stand out. |
 | Can't press yet | `disabled` | `quiet`, 18px, 700 | 58 | Says what is missing. |
 | Link | none | `accent`, 16px, 500 | 48 to tap | Discard changes, Show, Undo. |
 
@@ -565,7 +566,7 @@ For two ways to see the same thing. The chosen side is `accent` with `on-accent`
 - Do use a value from this file. If none fits, add one here first, then use it.
 - Do work out every inner corner with the corner rule.
 - Don't put a second `glow` button on a screen.
-- Don't use a white button for anything except AI.
+- Don't use a white button for anything except AI and Continue on the Workout in progress card.
 - Don't use red for anything that isn't wrong or a delete.
 - Don't put buttons, tags or text over the figure.
 - Don't use shadows, or any gradient that isn't listed here.
@@ -576,7 +577,5 @@ For two ways to see the same thing. The chosen side is `accent` with `on-accent`
 Not decided yet, so ask before relying on them:
 
 - The four change colours were redrawn after feedback, but not clearly approved.
-- The nearly solid nav colour for Android 11 and older.
 - Chart styles for Insights.
 - Rest, pause, weight entry, routine editing and exercise search have no new design yet. Use these colours, type and corners there.
-- Continue, on the Workout in progress card, is a white button in version 0.10. That breaks the rule that white means AI.
