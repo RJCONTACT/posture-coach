@@ -54,9 +54,9 @@ private enum class Look(val word: String, val fill: Color, val edge: Color, val 
 @Composable private fun Tag(look: Look, text: String = look.word) = Text(text, Modifier.clip(CircleShape).background(look.tag).padding(horizontal = 10.dp, vertical = 3.dp), color = Palette.well, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
 private fun Modifier.lit(look: Look, corner: Int) = fillMaxWidth().clip(RoundedCornerShape(corner.dp)).background(look.fill).border(1.5.dp, look.edge, RoundedCornerShape(corner.dp))
 
-private class Reach(private val context: Context) {
+internal class Reach(private val context: Context) {
     private val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    fun copy(text: String) = runCatching { clipboard.setPrimaryClip(ClipData.newPlainText("OneMore routines", text)) }.isSuccess
+    fun copy(text: String, label: String = "OneMore routines") = runCatching { clipboard.setPrimaryClip(ClipData.newPlainText(label, text)) }.isSuccess
     fun paste() = runCatching { clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString() }.getOrNull()
     /** Opens the assistant's app, or its website in the browser. OneMore itself never goes online. */
     fun open(a: Assistant): Boolean {
@@ -64,7 +64,7 @@ private class Reach(private val context: Context) {
         return listOfNotNull(app, Intent(Intent.ACTION_VIEW, Uri.parse(a.site))).any { runCatching { context.startActivity(it) }.isSuccess }
     }
 }
-@Composable private fun reach() = LocalContext.current.let { remember(it) { Reach(it) } }
+@Composable internal fun reach() = LocalContext.current.let { remember(it) { Reach(it) } }
 
 /** Changes routines with an assistant such as Gemini or Claude: the text goes out, the answer comes back, and every change is shown before it is saved. */
 @Composable

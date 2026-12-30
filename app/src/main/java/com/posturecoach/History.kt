@@ -21,6 +21,14 @@ object End {
     /** They went on to something else, or never came back, and the reps so far were saved. */ const val LEFT = "left"
 }
 
+/** Such as "Set 2, left". */
+internal val SavedSet.label get() = "Set $set${if (side.isEmpty()) "" else ", $side"}"
+
+/** One day of History as plain text, to paste into a chat, notes or an assistant. The website copies the same text, from day.js. */
+internal fun dayText(day: String, sets: List<SavedSet>) = (listOf("OneMore workout, $day") + sets.groupBy { it.exercise }.map { (name, rows) ->
+    (listOf(name) + rows.map { r -> "${r.label}: ${reps(r.reps)}${at(r.weight)}, ${r.good} with good form${if (r.fix.isEmpty()) "" else ". Work on: ${r.fix}"}" }).joinToString("\n")
+}).joinToString("\n\n")
+
 /** Finished sets, kept as one line of text each in the app's private folder. Never pictures or video. */
 class History(private val file: File) {
     // A line cut short, for example by a flat battery, is skipped instead of losing the rest.

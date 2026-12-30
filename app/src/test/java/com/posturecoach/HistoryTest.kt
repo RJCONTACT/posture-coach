@@ -11,6 +11,12 @@ class HistoryTest {
     private val at = LocalDateTime.of(2026, 12, 28, 18, 0, 5)
     private fun row(set: Int, kg: Double? = null) = SavedSet(at.plusMinutes(set.toLong()), "Hammer Curl", set, 10, 9, "Slow down", "", kg)
 
+    @Test fun aDayCopiesAsText() {
+        val left = SavedSet(at, "Split Squat", 1, 1, 1, "", "left", 12.5)
+        assertEquals("OneMore workout, Monday\n\nHammer Curl\nSet 1: 10 reps at 10 kg, 9 with good form. Work on: Slow down\nSet 2: 10 reps, 9 with good form. Work on: Slow down\n\nSplit Squat\nSet 1, left: 1 rep at 12.5 kg, 1 with good form",
+            dayText("Monday", listOf(row(1, 10.0), left, row(2))))
+    }
+
     @Test fun setsSavedBeforeWeightsStillRead() {
         val file = folder.newFile()
         file.writeText("2026-12-28T18:01:05\tHammer Curl\t1\t10\t9\tSlow down\n2026-12-28T18:02:05\tHammer Curl\t2\t10\t9\tSlow down\t\n2026-12-28T18:0\n")

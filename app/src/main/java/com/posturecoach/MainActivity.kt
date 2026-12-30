@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -67,6 +68,7 @@ import com.posturecoach.core.noWeightYet
 import com.posturecoach.core.weightHint
 import com.posturecoach.core.weightStep
 import com.posturecoach.core.weightTitle
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -387,7 +389,7 @@ private fun Result(r: SetResult) = Column(Modifier.padding(bottom = 10.dp).card(
     TextButton(onClick, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 48.dp)) { Text(text, fontSize = 16.sp) }
 
 internal fun reps(n: Int) = if (n == 1) "1 rep" else "$n reps"
-private fun at(kg: Double?) = if (kg == null) "" else " at ${Weight.label(kg)}"
+internal fun at(kg: Double?) = if (kg == null) "" else " at ${Weight.label(kg)}"
 
 /** A weight in kilograms to type in. Only what can become a weight is accepted. */
 @Composable
@@ -497,6 +499,8 @@ internal fun ColumnScope.HistoryList(m: CoachModel) {
     var asking by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
     var weighing by remember { mutableStateOf<List<SavedSet>?>(null) }
+    var said by remember { mutableStateOf<Pair<LocalDate, Boolean>?>(null) }
+    val reach = reach()
     val day = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL) }
             Title("History")
             Column(Modifier.padding(top = 12.dp).card()) {
@@ -512,16 +516,24 @@ internal fun ColumnScope.HistoryList(m: CoachModel) {
             }
             if (m.saved.isEmpty()) Quiet("Finish a set and it will show up here.", Modifier.padding(top = 16.dp))
             m.saved.groupBy { it.time.toLocalDate() }.toSortedMap(reverseOrder()).forEach { (date, sets) ->
-                Text(date.format(day), Modifier.padding(top = 18.dp, bottom = 8.dp), color = Palette.quiet, fontSize = 15.sp)
-                sets.groupBy { it.exercise }.forEach { (name, rows) ->
-                    Column(Modifier.padding(bottom = 12.dp).card().padding(20.dp)) {
-                        Text(name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                        rows.forEach { r ->
-                            Text("Set ${r.set}${if (r.side.isEmpty()) "" else ", ${r.side}"}: ${reps(r.reps)}${at(r.weight)}, ${r.good} good", Modifier.padding(top = 6.dp))
-                            if (r.fix.isNotEmpty()) Quiet("Work on: ${r.fix}")
-                        }
+                val name = date.format(day)
+                Column(Modifier.padding(top = 12.dp).card().padding(start = 20.dp, top = 12.dp, end = 12.dp, bottom = 20.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, Modifier.weight(1f), fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold)
+                        Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { said = date to reach.copy(dayText(name, sets), "OneMore workout") }.semantics { contentDescription = "Copy $name" }, Alignment.Center) { Draw(Icon.COPY, 22.dp, Palette.onTint) }
+                    }
+                    said?.takeIf { it.first == date }?.let { (_, ok) -> Text(if (ok) "Copied. You can paste it anywhere." else "This could not be copied. Try again.", Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = if (ok) Palette.accent else Palette.wrong, fontSize = 15.sp) }
+                    sets.groupBy { it.exercise }.entries.forEachIndexed { n, (exercise, rows) ->
+                        if (n > 0) Line(Modifier.padding(top = 12.dp, end = 8.dp))
                         val word = if (rows.all { it.weight == null }) "Add weight" else "Change weight"
-                        Pill(word, Modifier.padding(top = 12.dp).semantics { contentDescription = "$word, $name, ${date.format(day)}" }) { weighing = rows }
+                        Row(Modifier.padding(top = if (n > 0) 8.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(exercise, Modifier.weight(1f), fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
+                            TextButton({ weighing = rows }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$word, $exercise, $name" }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(word, fontSize = 16.sp) }
+                        }
+                        rows.forEach { r ->
+                            Text("${r.label}: ${reps(r.reps)}${at(r.weight)}, ${r.good} good", Modifier.padding(top = 4.dp, end = 8.dp))
+                            if (r.fix.isNotEmpty()) Quiet("Work on: ${r.fix}", Modifier.padding(end = 8.dp))
+                        }
                     }
                 }
             }
@@ -540,7 +552,7 @@ private fun Weigh(rows: List<SavedSet>, close: () -> Unit, keep: (Map<SavedSet, 
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
                 rows.forEachIndexed { i, r ->
-                    val name = "Set ${r.set}${if (r.side.isEmpty()) "" else ", ${r.side}"}"
+                    val name = r.label
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { Text(name, fontSize = 17.sp); Quiet(reps(r.reps)) }
                         WeightField(texts[i], "$name, weight in kilograms", Modifier.width(150.dp)) { texts[i] = it }

@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.WindowManager
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -203,6 +205,15 @@ class ScreensTest {
         ui.onNodeWithText("Saved only on this phone").assertDoesNotExist(); shot("6a-history-closed")
         ui.onNodeWithText("About your data and this trial").performClick(); tick(); ui.onNodeWithText("Saved only on this phone").assertIsDisplayed()
         ui.onNodeWithText("Set 1: 2 reps at 11 kg, 1 good").assertExists(); shot("6-history")
+        // The whole day can be copied as text.
+        scroll(ui.onAllNodesWithContentDescription("Copy ", substring = true)[0]).performClick(); tick(); ui.onNodeWithText("Copied. You can paste it anywhere.").assertExists(); shot("6e-history-copied")
+        val copied = (ui.activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip!!.getItemAt(0).text.toString()
+        assertTrue(copied, copied.startsWith("OneMore workout, ") && copied.contains("\n\nDumbbell Bicep Curl\nSet 1: 2 reps at 11 kg, 1 with good form"))
+        // A leg day is one card, with each exercise inside it.
+        ui.runOnUiThread { fun leg(name: String, set: Int, kg: Double?, fix: String = "", side: String = "") = SavedSet(LocalDateTime.now().minusDays(2), name, set, 10, 8, fix, side, kg)
+            model.saved.addAll(listOf(leg("Front Squat", 1, 40.0), leg("Front Squat", 2, 42.5, "Go a little deeper"), leg("Dumbbell Bulgarian Split Squat", 1, 12.0, side = "left"), leg("Dumbbell Bulgarian Split Squat", 1, 12.0, side = "right"), leg("Seated Calf Raise", 1, null))) }
+        tick(500); ui.onAllNodesWithContentDescription("Copy ", substring = true).assertCountEquals(4); ui.onRoot().performTouchInput { swipeUp(centerY, centerY - 700f) }; tick(1500); shot("6f-leg-day")
+        ui.runOnUiThread { model.saved.removeAll { it.time.toLocalDate() == java.time.LocalDate.now().minusDays(2) } }; tick(500); ui.onRoot().performTouchInput { swipeDown(centerY, centerY + 700f) }; tick(1500)
         // A wrong weight can be put right, and older sets can get one.
         ui.onNodeWithText("Change weight").performClick(); tick(500); ui.onNodeWithContentDescription("Set 1, weight in kilograms").performTextReplacement("9,5"); tick(); shot("6d-change-weight", org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView)
         tap("Save"); tick(500); ui.onNodeWithText("Set 1: 2 reps at 9.5 kg, 1 good").assertExists(); assertEquals(9.5, CoachModel(model.getApplication()).saved.single().weight!!, 0.0); assertEquals(9.5, model.weightOf(model.exercises.getValue("dumbbell-bicep-curl"))!!, 0.0)
@@ -463,7 +474,9 @@ class ScreensTest {
         ui.onNodeWithText("Home").performClick(); tick(1000); val still = place(); val top = ui.onNodeWithText("Your routines").getUnclippedBoundsInRoot().top
         ui.onRoot().performTouchInput { swipeUp(centerY, centerY - 400f) }; tick(1000); ui.onRoot().performTouchInput { swipeDown(centerY, centerY + 60f) }; tick(1000); ui.runOnUiThread { model.go(Tab.HISTORY) }; tick(100); assertEquals(still, place()); shot("39-changing"); glass("39-changing-glass"); tick(1000)
         assertEquals(still, place()); assertEquals(top, ui.onAllNodesWithText("History")[0].getUnclippedBoundsInRoot().top)
-        ui.runOnUiThread { model.go(Tab.INSIGHTS) }; tick(1000); assertEquals(still, place()); assertEquals(top, ui.onAllNodesWithText("Insights")[0].getUnclippedBoundsInRoot().top); shot("39-insights")
+        ui.runOnUiThread { model.go(Tab.INSIGHTS) }; tick(1000); assertEquals(still, place()); assertEquals(top, ui.onAllNodesWithText("Insights")[0].getUnclippedBoundsInRoot().top); repeat(30) { tick(50) }; shot("39-insights")
+        // From a page long enough to scroll, the small button goes home.
+        ui.runOnUiThread { model.saved.addAll((3..8).map { SavedSet(LocalDateTime.now().minusDays(it * 6L), "Lat Pulldown", 1, 10, 9, "") }); model.go(Tab.HISTORY) }; repeat(30) { tick(50) }
         ui.onRoot().performTouchInput { swipeUp(centerY, centerY - 600f) }; tick(1500); ui.onNodeWithContentDescription("Home").performClick(); tick(1500); ui.onNodeWithText("Your routines").assertIsDisplayed()
         // There is no bar inside a routine.
         tap("Upper Body Pull"); ui.onNodeWithText("History").assertDoesNotExist(); ui.runOnUiThread { model.home(); model.clearHistory() }
