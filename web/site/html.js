@@ -14,6 +14,7 @@ const lines = {
   back: ["0 0 10 16", 2.4, "M8 2 2 8l6 6"], next: ["0 0 10 16", 2.4, "M2 2l6 6-6 6"],
   close: ["0 0 14 14", 2.4, "M2 2l10 10M12 2 2 12"],
   camera: ["0 0 24 24", 2, "M5.5 6h7a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3ZM15.5 10.8 21.5 7.5v9l-6-3.3"],
+  flip: ["0 0 24 24", 2, "M4 10a8.3 8.3 0 0 1 14.8-3M20 14a8.3 8.3 0 0 1-14.8 3M19 3v4h-4M5 21v-4h4"],
   copy: ["0 0 24 24", 2, "M12 9h6a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3ZM5 15H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h9a1 1 0 0 1 1 1v1"],
   paste: ["0 0 24 24", 2, "M16 4h1a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1M9.5 2h5A1.5 1.5 0 0 1 16 3.5v1A1.5 1.5 0 0 1 14.5 6h-5A1.5 1.5 0 0 1 8 4.5v-1A1.5 1.5 0 0 1 9.5 2ZM12 10v7M9 14l3 3 3-3"],
   together: ["0 0 24 24", 2, "M8 3h8a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4ZM4 12h16M8 7.5h8M8 16.5h8"],
@@ -33,6 +34,10 @@ export function icon(name, size = 20) {
 }
 export const button = (act, label, cls, extra = "", draw = "") => `<button type="button" class="${cls}" data-act="${act}" ${extra}>${draw && icon(draw, draw === "spark" || draw === "plus" ? 15 : 20)}<span>${esc(label)}</span></button>`;
 export const back = (act, label) => `<button type="button" class="back" data-act="${act}">${icon("back", 16)}<span>${esc(label)}</span></button>`;
+/** A phone as you see it from where you train: its screen, with you on it, for the front camera, or its back. The camera in use is lit. */
+export const phone = rear => `<svg class="phone" width="84" height="140" viewBox="0 0 84 140" aria-hidden="true"><rect class="body" x="3" y="3" width="78" height="134" rx="18"/>${rear
+  ? '<rect class="bump" x="12" y="12" width="36" height="44" rx="12"/><circle class="halo" cx="30" cy="27" r="13"/><circle class="lit-lens" cx="30" cy="27" r="7"/><circle class="off" cx="30" cy="46" r="4"/>'
+  : '<rect class="glass" x="9" y="9" width="66" height="122" rx="12"/><circle class="halo" cx="42" cy="21" r="9"/><circle class="lit-lens" cx="42" cy="21" r="4.5"/><circle class="you" cx="42" cy="54" r="7"/><path class="limbs" d="M42 66v24M27 58l15 10 15-10M42 90l-9 24M42 90l9 24"/>'}</svg>`;
 export const figure = (id, extra = "") => `<canvas data-ex="${esc(id)}" ${extra}></canvas>`;
 export const inWords = (sets, reps) => `${sets === 1 ? "1 set" : `${sets} sets`} of ${reps}`;
 

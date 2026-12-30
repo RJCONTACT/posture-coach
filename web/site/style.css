@@ -36,6 +36,9 @@ ol { padding-left:20px } li { margin-bottom:6px }
 .stage canvas { position:absolute; inset:0; width:100%; height:100% }
 /* Never display:none, or Safari stops sending camera pictures. */
 .stage video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transform:scaleX(-1); opacity:0; pointer-events:none }
+.flip { position:absolute; right:12px; bottom:12px; width:48px; height:48px; border-radius:99px; display:grid; place-content:center; background:rgba(0,0,0,.72); color:#fff }
+.lenses { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px } .lenses .card { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:4px; padding:20px 14px; text-align:center } .lenses b { font-size:18px; line-height:1.25; margin-top:12px }
+.phone .body { fill:var(--tint); stroke:#4a7fd6; stroke-width:2 } .phone .glass { fill:var(--well) } .phone .bump { fill:var(--well) } .phone .halo { fill:var(--accent); opacity:.3 } .phone .lit-lens, .phone .you { fill:var(--accent) } .phone .off { fill:#56617a } .phone .limbs { fill:none; stroke:var(--accent); stroke-width:6; stroke-linecap:round; stroke-linejoin:round }
 .stage video.rear { transform:none }   /* only the front camera is like a mirror */
 .cue { font-size:clamp(25px,8vw,30px); line-height:1.2; font-weight:700; text-align:center; min-height:1.2em } .cue.good { color:var(--accent) } .cue.bad { color:var(--wrong) } .cue.dim { color:var(--quiet) }
 .hint { text-align:center; margin-top:2px }

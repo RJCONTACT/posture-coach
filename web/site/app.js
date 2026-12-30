@@ -3,7 +3,7 @@ import { Camera, load } from "./camera.js";
 import { drawFigure } from "./figure.js";
 import { Session } from "./session.js";
 import { ASSISTANTS, Assist, SKIP } from "./assist.js";
-import { back, bodyMap, button, cap, esc, figure, hero, icon, many, muscles } from "./html.js";
+import { phone, back, bodyMap, button, cap, esc, figure, hero, icon, many, muscles } from "./html.js";
 import { changes } from "./preview.js";
 import { MOST, NAMES, asPlan, move, problem, read } from "./routines.js";
 import { CATEGORIES, GROUPS, Teach, WANTED, bodyPart, checks, cleanName, without } from "./teach.js";
@@ -42,6 +42,15 @@ const weightCard = (title, brief) => { const ex = s.exercise, by = weightNumber(
 /** Where to put the phone or webcam, which depends on the camera they chose. */
 const position = () => desk ? "Step back until your whole body is in view, about 3 metres. Sound on helps, so you can hear the cues."
   : lens === "environment" ? "Stand it upright 2 to 3 metres away, back facing you. You won't see the screen, so turn the sound up." : "Stand it upright 2 to 3 metres away, screen facing you.";
+/** Switches between front and back while the picture is on screen. */
+const flipName = () => `Switch to the ${lens === "environment" ? "front" : "back"} camera`;
+const flipButton = () => desk ? "" : `<button type="button" class="flip" data-act="flip" aria-label="${flipName()}" title="${flipName()}">${icon("flip", 22)}</button>`;
+/** Keeps the button in the corner of the picture itself, which may be narrower or lower than its area. */
+function placeFlip() {
+  const b = $(".flip"), v = $("video"); if (!b || b.hidden || !v.videoWidth) return;
+  const by = Math.min(v.clientWidth / v.videoWidth, v.clientHeight / v.videoHeight), gap = (all, part) => `${Math.round((all - part * by) / 2) + 12}px`;
+  b.style.right = gap(v.clientWidth, v.videoWidth); b.style.bottom = gap(v.clientHeight, v.videoHeight);
+}
 /** Changes the camera, once one was chosen. A computer has no front and back. */
 const lensCard = () => desk || !lens ? "" : `<div class="card"><h2 id="lens-name">Camera</h2><p class="quiet">It is only on during a set, and the picture is never saved.</p><div class="sides lens" role="group" aria-labelledby="lens-name">${Object.entries(LENSES).map(([id, word]) => `<button type="button" data-act="lens" data-id="${id}" aria-pressed="${id === lens}">${word}</button>`).join("")}</div></div>`;
 const ownItem = o => ({ options: [o.id], sets: o.sets, reps: String(o.reps), weight: "" });
@@ -187,7 +196,7 @@ const screens = {
     <div class="bottom">${button("set", s.finished(s.index) ? "Do an extra set" : "Start set", "big")}<div class="pair">${s.here && s.canSwap(s.index) ? button("openswap", "Swap exercise", "link center wide", `data-i="${s.index}"`) : ""}${s.nextIndex == null ? "" : button("skip", "Skip for now", "link center wide")}</div></div>`; },
   lens: () => { const next = "Your browser may ask for permission next.", teaching = askedFrom === "new" || askedFrom === "learnt";
     return `${back("back", "Back")}<h1>${desk ? "Turn on your webcam?" : "Which camera should OneMore use?"}</h1><p class="quiet lead">The camera is off until you choose. After that it is only on while ${teaching ? "you teach a movement or do" : "you do"} a set.</p>
-    ${desk ? "" : [["user", "Front camera", "You can see the screen while you train."], ["environment", "Back camera", "The screen faces away from you, so you follow the voice. Keep the sound on."]].map(([id, name, about]) => `<button type="button" class="card pick" data-act="uselens" data-id="${id}"><span class="grow"><b>${name}</b><span class="quiet">${about}</span></span>${icon("next", 16)}</button>`).join("")}
+    ${desk ? "" : `<div class="lenses">${[["user", "Front camera", "You see the screen while you train."], ["environment", "Back camera", "You can't see the screen, so follow the voice."]].map(([id, name, about]) => `<button type="button" class="card" data-act="uselens" data-id="${id}">${phone(id === "environment")}<b>${name}</b><span class="quiet">${about}</span></button>`).join("")}</div>`}
     <div class="card"><h2>Your picture is never saved or sent</h2><p class="quiet">${teaching ? "You see yourself on screen while you teach, and nobody else does." : "It stays hidden unless you tap Show camera."} OneMore only follows how your body moves, and that happens on this ${desk ? "computer" : "device"}.</p></div>
     ${desk ? `<p class="quiet">${next}</p><div class="bottom">${button("uselens", "Turn on webcam", "big", 'data-id="user"')}</div>` : `<p class="quiet">${next} You can change the camera later, on the page of any exercise.</p>`}`; },
   new: () => `${back("back", newFrom === "library" ? "Back to exercises" : "Back to home")}<h1>Teach a new exercise</h1>
@@ -203,7 +212,7 @@ const screens = {
     ${lensCard()}
     <div class="bottom">${button("teach", "Show it the movement", "big")}</div>`,
   teach: () => `<header class="row"><div class="grow"><h1>${esc(draft.name)}</h1><p class="watch"></p></div></header>
-    <div class="stage"><video class="solo" playsinline muted autoplay aria-label="You, live"></video></div>
+    <div class="stage"><video class="solo" playsinline muted autoplay aria-label="You, live"></video>${flipButton()}</div>
     <p class="cue" aria-live="polite"></p><p class="quiet hint"></p>
     <div class="stats">${ring(0, `<b data-k="done">0</b><span>Reps</span>`)}<div class="stat"><b>${WANTED}</b><span>Good reps to show</span></div></div>
     ${button("begin", "Start countdown", "big")}<div class="pair">${button("back", "Back", "pill")}${button("taught", "Finish", "pill")}</div>`,
@@ -213,7 +222,7 @@ const screens = {
     <p class="danger" role="alert" id="form-error">${esc(formError)}</p>
     <div class="bottom">${button("keep", "Save exercise", "big")}${button("teach", "Teach it again", "link center")}</div>`; },
   working: () => `<header class="row"><div class="grow"><h1>${esc(s.exercise.name)}</h1><p class="watch"></p></div>${button("camera", "", "pill", "", "camera")}</header>
-    <div class="stage">${figure(s.exercise.id, `data-play data-live role="img" aria-label="Animation of ${esc(s.exercise.name)}"`)}<video playsinline muted autoplay aria-label="You, live"></video></div>
+    <div class="stage">${figure(s.exercise.id, `data-play data-live role="img" aria-label="Animation of ${esc(s.exercise.name)}"`)}<video playsinline muted autoplay aria-label="You, live"></video>${flipButton()}</div>
     <p class="cue" aria-live="polite"></p><p class="quiet hint"></p>${stats(0)}
     ${button("begin", "Start countdown", "big")}
     <details><summary>Set details</summary><div><b data-k="count"></b><p class="quiet">${place()}</p><label>Spoken cues<input type="checkbox" data-act="sound" ${s.sound ? "checked" : ""}></label></div></details>
@@ -251,7 +260,7 @@ function update() {
   set($('[data-k="done"]'), String(n)); const p = $(".p"); p.setAttribute("stroke-dasharray", `${s.goal ? Math.min(n / s.goal, 1) * 100 : 0} 200`); p.setAttribute("visibility", n ? "visible" : "hidden");
   set($('[data-k="count"]'), `${n} reps, ${live.reps.filter(r => r.good).length} with good form`);
   $('[data-act="begin"]').hidden = !waiting; $("details").hidden = waiting;
-  set($('[data-act="camera"] span'), showCamera ? "Hide camera" : "Show camera"); $('[data-act="finish"]').hidden = !n;
+  set($('[data-act="camera"] span'), showCamera ? "Hide camera" : "Show camera"); if ($(".flip")) $(".flip").hidden = !showCamera; placeFlip(); $('[data-act="finish"]').hidden = !n;
 }
 function updateTeach() {
   const { phase } = teach, n = teach.reps, waiting = phase === "waiting", c = $(".cue"), w = $(".watch"), p = $(".p");
@@ -260,7 +269,7 @@ function updateTeach() {
   set(c, cue); c.className = `cue ${tone}`;
   set($(".hint"), teach.error ? "" : !loaded ? "About 30 MB, only the first time" : teach.holding ? (waiting ? "Keep your thumb up until the countdown starts" : "Keep your palm up to finish") : waiting ? "Get into the starting position first" : phase === "getready" ? "Stay in the starting position" : n < 3 ? "It needs at least 3 matching reps" : "Hold up your open palm to finish");
   set(w, teach.seen ? "Watching" : "Looking for you"); w.classList.toggle("on", teach.seen);
-  set($('[data-k="done"]'), String(n)); p.setAttribute("stroke-dasharray", `${Math.min(n / WANTED, 1) * 100} 200`); p.setAttribute("visibility", n ? "visible" : "hidden");
+  placeFlip(); set($('[data-k="done"]'), String(n)); p.setAttribute("stroke-dasharray", `${Math.min(n / WANTED, 1) * 100} 200`); p.setAttribute("visibility", n ? "visible" : "hidden");
   $('[data-act="begin"]').hidden = !waiting; $('[data-act="taught"]').hidden = phase !== "learning";
 }
 /** Shows only the exercises that match the search and body part. */
@@ -295,6 +304,14 @@ function readForm() {
 }
 /** Asks which camera to use, before it is turned on for the first time, and then goes on with [then]. */
 function askLens(then) { askedFrom = s.screen; afterLens = then; s.go("lens"); }
+/** Opens the other camera. The phone has to be turned around, so a set or lesson that was running waits for a thumbs up again. Reps already counted are kept. */
+function flip() {
+  lens = setting(LENS_KEY, lens === "environment" ? "user" : "environment"); camera.stop();
+  if (s.screen === "teach") { if (teach.phase === "waiting") teach.error = null; else startTeaching(); }
+  else if (s.phase === "waiting") s.error = null; else { s.hold(); s.startSet(); }
+  if ((s.screen === "teach" ? teach : s).phase === "waiting") speak(`${LENSES[lens]} camera. Thumbs up when you're ready.`);
+  const b = $(".flip"); b.title = flipName(); b.setAttribute("aria-label", flipName()); watch(); update();
+}
 const speak = text => { if (s.sound) say(text); };
 function startTeaching() {
   if (!readForm()) return;
@@ -387,7 +404,7 @@ function changePage(moved) {
 }
 function render() {
   // Rebuild the page only when the screen itself changes; otherwise just refresh the numbers.
-  const w = s.workout, key = [s.screen, w && [w.index, w.spots.map(x => x.set + (x.side || "")), w.part.length && s.screen !== "working", w.from, w.ids],  s.screen === "plan" ? s.chosen : "", s.own.length, routines.active, s.screen === "routine" ? routine.items.map(i => i.id).join("|") : "", s.screen === "history" ? s.saved.length + weighing : "", s.screen === "changes" || s.screen === "change" ? JSON.stringify([assist.choices, assist.viewing, [...assist.replaced], assist.amounts, oneView, before, asked, wide.matches]) : "", saved?.said, activeRoutine()?.items.map(i => [i.id, i.sets, i.reps]), s.screen === "plan" ? JSON.stringify(s.weights) : ""].join();
+  const w = s.workout, key = [s.screen, w && [w.index, w.spots.map(x => x.set + (x.side || "")), s.screen !== "working" && w.part.length, w.from, w.ids],  s.screen === "plan" ? s.chosen : "", s.own.length, routines.active, s.screen === "routine" ? routine.items.map(i => i.id).join("|") : "", s.screen === "history" ? s.saved.length + weighing : "", s.screen === "changes" || s.screen === "change" ? JSON.stringify([assist.choices, assist.viewing, [...assist.replaced], assist.amounts, oneView, before, asked, wide.matches]) : "", saved?.said, activeRoutine()?.items.map(i => [i.id, i.sets, i.reps]), s.screen === "plan" ? JSON.stringify(s.weights) : ""].join();
   if (key !== drawn) {
     const moved = drawn.split(",")[0] !== s.screen; drawn = key;
     if (moved && saved) { if (saved.fresh) saved.fresh = false; else saved = null; }
@@ -487,6 +504,7 @@ const actions = {
   closehint: () => { hinting = false; setting(HINT_KEY, "closed"); $(".hint-home").remove(); },
   getapp: () => { appSeen(); $(".news")?.remove(); }, closenews: () => { actions.getapp(); $(".title button").focus({ preventScroll: true }); },
   uselens: b => { lens = setting(LENS_KEY, b.dataset.id); afterLens(); },
+  flip,
   lens: b => { lens = setting(LENS_KEY, b.dataset.id); app.querySelectorAll('[data-act="lens"]').forEach(x => x.setAttribute("aria-pressed", x === b)); set($("#position"), position()); },
   camera: () => { showCamera = !showCamera; update(); }, finish: () => s.finishSet(), sound: b => { s.sound = b.checked; },
   clear: () => { if (confirm("Delete all history? Every saved set in this browser will be removed. This can't be undone.")) s.clearHistory(); },
