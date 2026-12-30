@@ -44,6 +44,7 @@ ${questions.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("\n")}
 ${GROUPS.map(g => `<h3 id="${g}">${cap(g)}</h3>\n${all.filter(e => e.group === g).map(e => `<details><summary>${esc(e.name)}</summary><div><p>${e.equipment === "none" ? "No equipment" : cap(esc(e.equipment))}. ${e.side ? "Turn your side to the camera" : "Face the camera"}.</p><ol>${e.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol></div></details>`).join("\n")}`).join("\n")}
 <p><a class="big" href="./">Start a workout</a></p>
 <div class="pair links"><a class="pill" href="${android.url}">Android app ${android.version}</a><a class="pill" href="https://github.com/RJCONTACT/posture-coach">GitHub</a></div>
+<p>Something wrong or missing? <a href="https://docs.google.com/forms/d/e/1FAIpQLSdHOumLr4uN5Cli0IeZSTEUVHODtnft-LpMEBzXtZVBlA22kw/viewform">Send a request or report a bug</a>. It needs no account.</p>
 </main>
 </body>
 </html>
