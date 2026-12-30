@@ -58,6 +58,16 @@ test("rest can be made longer, shorter or skipped, and its length can be set", (
   w.s.addRest(15); assert.deepEqual([w.s.restLeft, w.s.restTotal], [105, 105]); w.s.addRest(-15); w.s.addRest(-15); assert.equal(w.s.restLeft, 75); assert.equal(w.s.screen, "rest");
   w.clock += 65000; w.s.addRest(-15); assert.equal(w.s.screen, "working"); w.s.addRest(15); assert.equal(w.s.screen, "working"); w.s.home();
 });
+test("the last weight is there before each set, also when the last workout had none", () => {
+  const w = session(), { name, id } = (w.s.open(0), w.s.exercise), at = (days, set, reps, weight) => ({ time: new Date(w.clock - days * 864e5).toISOString(), exercise: name, set, reps, good: reps, fix: "", side: "", weight });
+  const last = () => { const l = w.s.lastWeight; return l && [l.row.weight, l.row.reps, l.same, l.older]; };
+  assert.equal(last(), null); w.s.saved = [at(3, 1, 9, null), at(3, 2, 8, null)]; assert.equal(last(), null);
+  w.s.saved = [at(10, 1, 10, 10), at(10, 2, 8, 12.5), ...w.s.saved]; assert.deepEqual(last(), [10, 10, true, true]);
+  w.s.saved = w.s.saved.slice(0, 2); assert.deepEqual(last(), [10, 10, true, false]);
+  w.s.putWeights({ [id]: 12 }); assert.equal(w.s.weight, 12);
+  w.start(); w.reps(1); w.sign("OPEN_PALM"); assert.equal(w.s.screen, "rest"); assert.deepEqual(last(), [12.5, 8, true, false]); assert.equal(w.s.weight, 12);
+  w.start(); w.reps(1); w.sign("OPEN_PALM"); assert.deepEqual(last(), [12.5, 8, false, false]); w.s.home();
+});
 test("an exercise from the library is done on its own", () => {
   const w = session(); w.s.pick("push-up"); assert.equal(w.s.exercise.name, "Push-Up"); assert.equal(w.s.item.sets, 3);
   for (let i = 0; i < 3; i++) { w.start(); w.reps(2); w.sign("OPEN_PALM"); } assert.equal(w.s.screen, "done"); assert.deepEqual(w.rows.map(r => [r.exercise, r.reps, r.good]), Array(3).fill(["Push-Up", 2, 2]));

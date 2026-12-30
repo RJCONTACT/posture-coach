@@ -69,6 +69,17 @@ export class Session {
   get goal() { return parseInt(this.item.reps, 10) || 0; }
   get lastReps() { return this.lastTime.filter(r => r.set === this.set && r.side === (this.side || "")).pop()?.reps ?? null; }
 
+  /**
+   * The set to lift by: this same one if it had a weight, or else the last one that day that did. A day without weights doesn't hide an older one.
+   * [same] is false when it was another set, [older] is true when it is from before the last time. Null when no weight was ever saved.
+   */
+  get lastWeight() {
+    const lifted = this.saved.filter(r => r.exercise === this.exercise.name && r.side === (this.side || "") && r.weight > 0 && day(r.time) < day(this.now())), last = lifted.map(r => day(r.time)).sort().pop();
+    if (!last) return null;
+    const sets = lifted.filter(r => day(r.time) === last), same = sets.findLast(r => r.set === this.set);
+    return { row: same ?? sets.at(-1), same: !!same, older: last !== day(this.lastTime[0].time) };
+  }
+
   /** The weight for the next set of an exercise: what was entered, or else the weight of its newest set. Null when there is none. */
   weightOf(ex) { return (this.weights[ex.id] ?? this.saved.findLast(r => r.exercise === ex.name)?.weight) || null; }
   get weight() { return this.weightOf(this.exercise); }

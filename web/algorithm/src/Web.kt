@@ -20,6 +20,7 @@ class WebExercise(val id: String, text: String) {
     val rep = ex.travel?.takeIf { ex.repMetric == Metric.HEIGHT }?.let { "${it.part} going ${if (it.down) "down" else "up"}" } ?: "${ex.repMetric.label} ${ex.repFrom.toInt()}° to ${ex.repTo.toInt()}°"
     val weightTitle = ex.weightTitle
     val weightHint = ex.weightHint
+    val noWeightYet = ex.noWeightYet
     val weightStep = ex.weightStep
     val works = ex.works.map { it.name }.toTypedArray()
 }
@@ -58,6 +59,7 @@ fun parseWeight(text: String): Double? = Weight.parse(text)
 fun weightNumber(kg: Double?): String = Weight.number(kg)
 fun weightLabel(kg: Double?): String = Weight.label(kg)
 fun stepWeight(kg: Double?, by: Double): Double? = Weight.step(kg, by)
+fun weightBefore(kg: Double, reps: Int, set: Int?, on: String): String = Weight.before(kg, reps, set, on)
 fun setsInWords(reps: Array<Int>, sides: Array<String>, kg: Array<Double?>): String = Weight.summary(reps.toList(), sides.toList(), kg.toList())
 
 /** One of the routines the app has, for [askAssistant] and [readAnswer]. The lists go together. */

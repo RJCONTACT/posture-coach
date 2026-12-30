@@ -15,6 +15,10 @@ The next version, for the Android app and the website. The counting was checked 
 - In the Android app, the rest timer keeps real time while another app is open. It used to fall behind. The website already did this.
 - The screen stays on before a set and while a set is paused, for up to 10 minutes after your last touch. Before, the phone could lock while you were setting up the weight.
 
+### Weights
+- Before each set you see what you lifted last time in that same set, with its reps, so you don't have to look it up. If your last workout had no weight saved, it shows the newest one that did.
+- A weight you set in advance, by hand or with Change with AI, is filled in before your first set. When none was saved, the app says so.
+
 ### New exercises
 - Lying Leg Curl, Seated Leg Curl, Standing Calf Raise and Seated Calf Raise. There are now 76. They have only been tested with simulated movement.
 

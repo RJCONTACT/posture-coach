@@ -21,6 +21,7 @@ import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -119,6 +120,17 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     }
     /** Reps in this same set last time, or null if it was never done. */
     val lastReps get() = lastTime.lastOrNull { it.set == set && it.side == side?.label.orEmpty() }?.reps
+
+    /**
+     * What was lifted before, in words: this same set if it had a weight, or else the last one that day that did.
+     * A day without weights doesn't hide an older one. Null when no weight was ever saved.
+     */
+    val lastWeight: String? get() {
+        val lifted = saved.filter { it.exercise == exercise.name && it.side == side?.label.orEmpty() && (it.weight ?: 0.0) > 0 && it.time.toLocalDate() < LocalDate.now() }
+        val day = lifted.maxOfOrNull { it.time.toLocalDate() } ?: return null
+        val sets = lifted.filter { it.time.toLocalDate() == day }; val same = sets.lastOrNull { it.set == set }; val row = same ?: sets.last()
+        return Weight.before(row.weight!!, row.reps, same?.set, if (day == lastTime.last().time.toLocalDate()) "" else day.format(DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)))
+    }
 
     private var coach: Coach? = null
     /** Reps from before the set was paused. */

@@ -1,4 +1,4 @@
-import { WebExercise, WebMotion, WebPlan, parseWeight, setsInWords, stepWeight, weightLabel, weightNumber } from "./algorithm/algorithm.mjs";
+import { WebExercise, WebMotion, WebPlan, parseWeight, setsInWords, stepWeight, weightBefore, weightLabel, weightNumber } from "./algorithm/algorithm.mjs";
 import { Camera, load } from "./camera.js";
 import { drawFigure } from "./figure.js";
 import { Session } from "./session.js";
@@ -37,8 +37,13 @@ const result = r => `<div class="card"><h2>${esc(r.exercise)}: ${part(r.reps)}${
 const atWeight = kg => kg ? ` at ${weightLabel(kg)}` : "";
 const weightInput = (kg, name, extra) => `<label class="kg"><input type="text" inputmode="decimal" enterkeyhint="done" maxlength="6" autocomplete="off" placeholder="–" value="${weightNumber(kg ?? null)}" aria-label="${esc(name)} in kilograms" ${extra}>kg</label>`;
 /** What the person lifts in the next set. It can be left empty. */
+/** What was lifted before, for the set that comes next. Before the first set, the top of the page already gives the weights of last time. */
+const lifted = brief => { const line = (look, text) => `<p class="${look}">${esc(text)}</p>`, last = s.lastWeight, before = s.lastTime;
+  if (!brief && before.some(r => r.weight)) return "";
+  if (last) return line("", weightBefore(last.row.weight, last.row.reps, last.same ? last.row.set : null, last.older ? new Date(last.row.time).toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : ""));
+  return !brief && before.length && !s.weight && s.exercise.noWeightYet ? line("quiet", s.exercise.noWeightYet) : ""; };
 const weightCard = (title, brief) => { const ex = s.exercise, by = weightNumber(ex.weightStep), planned = s.item.weight && ex.id === s.item.options[0] ? `Planned: ${s.item.weight}` : "";
-  return `<div class="card weight"><h2>${title}</h2>${(brief ? [] : [planned, ex.weightHint]).filter(Boolean).map(x => `<p class="quiet">${esc(x)}</p>`).join("")}<div class="row">${button("lighter", "−", "pill", `aria-label="${by} kg less" ${s.weight ? "" : "disabled"}`)}${weightInput(s.weight, title, 'id="weight"')}${button("heavier", "+", "pill", `aria-label="${by} kg more"`)}</div></div>`; };
+  return `<div class="card weight"><h2>${title}</h2>${(brief ? [] : [planned, ex.weightHint]).filter(Boolean).map(x => `<p class="quiet">${esc(x)}</p>`).join("")}${lifted(brief)}<div class="row">${button("lighter", "−", "pill", `aria-label="${by} kg less" ${s.weight ? "" : "disabled"}`)}${weightInput(s.weight, title, 'id="weight"')}${button("heavier", "+", "pill", `aria-label="${by} kg more"`)}</div></div>`; };
 /** Where to put the phone or webcam, which depends on the camera they chose. */
 const position = () => desk ? "Step back until your whole body is in view, about 3 metres. Sound on helps, so you can hear the cues."
   : lens === "environment" ? "Stand it upright 2 to 3 metres away, back facing you. You won't see the screen, so turn the sound up." : "Stand it upright 2 to 3 metres away, screen facing you.";
