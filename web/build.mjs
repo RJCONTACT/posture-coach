@@ -24,7 +24,9 @@ writeFileSync(join(dist, "version.js"), `export const VERSION = ${JSON.stringify
 const names = d => readdirSync(join(root, d)).filter(f => f.endsWith(".md")).map(f => f.slice(0, -3));
 // The README names the released app, so the website never links to one that is not out yet.
 const [, url, version] = readFileSync(join(root, "README.md"), "utf8").match(/\((https:\/\/\S+\/OneMore-([\d.]+)\.apk)\)/);
+// The day it came out is in the heading of its release notes, such as "## 0.11, 29 December 2026".
+const day = readFileSync(join(root, "CHANGELOG.md"), "utf8").split("\n").find(l => l.startsWith(`## ${version}, `))?.split(", ")[1], date = new Date(`${day} UTC`).toISOString().slice(0, 10);
 const exercises = Object.fromEntries(names("exercises").map(n => [n, readFileSync(join(root, `exercises/${n}.md`), "utf8")]));
 writeFileSync(join(dist, "guide.html"), guide(exercises, { url, version })); writeFileSync(join(dist, "sitemap.xml"), sitemap); writeFileSync(join(dist, "robots.txt"), robots);
-writeFileSync(join(dist, "data/index.json"), JSON.stringify({ android: { url, version }, exercises, plans: names("plans") }));
+writeFileSync(join(dist, "data/index.json"), JSON.stringify({ android: { url, version, date }, exercises, plans: names("plans") }));
 console.log("Built web/dist");

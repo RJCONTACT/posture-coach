@@ -6,6 +6,7 @@ const read = text => { const field = k => text.match(new RegExp(`^${k}: *(.+)$`,
 
 const questions = [
   ["Does it record me?", "No. The camera picture is read on your own device, a moment at a time, and is never saved or sent anywhere."],
+  ["Which camera does it use?", "The one you choose. On a phone it asks for the front or back camera before it turns anything on, and you can change it on the page of any exercise. With the back camera you can't see the screen, so you follow the voice."],
   ["Does the website collect anything?", "It counts visits with Cloudflare Web Analytics, without cookies. That covers the page, country, browser, device type and the site you came from. It never includes your camera, exercises or history. The Android app has no internet access and counts nothing."],
   ["What does it cost?", "Nothing. It is free, open source and needs no account."],
   ["Does it work on iPhone?", "It is made to run in the browser, so there is nothing to install. Open it in Safari on iPhone, or in Chrome on Android or a computer with a webcam. On Android there is also an app."],
