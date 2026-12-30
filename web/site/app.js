@@ -4,6 +4,7 @@ import { drawFigure } from "./figure.js";
 import { Session } from "./session.js";
 import { ASSISTANTS, Assist, SKIP } from "./assist.js";
 import { phone, back, bodyMap, button, cap, esc, figure, hero, icon, many, muscles } from "./html.js";
+import { byExercise, dayText, setLine } from "./day.js";
 import { changes } from "./preview.js";
 import { MOST, NAMES, asPlan, move, problem, read } from "./routines.js";
 import { CATEGORIES, GROUPS, Teach, WANTED, bodyPart, checks, cleanName, without } from "./teach.js";
@@ -129,12 +130,14 @@ const again = () => { const l = s.last; return l ? (s.ended ? `<p class="quiet">
 /** The way out of a workout screen. The workout stays where it is. */
 const outOf = () => back("back", { routine: "Back to routine", library: "Back to exercises", own: "Back to home" }[s.workout.from]);
 
-/** One exercise on one day. Its weights can be added or put right. */
-const setName = r => `Set ${r.set}${r.side ? `, ${r.side}` : ""}`;
-const historyCard = (d, n, rows) => { const key = `${d}|${n}`, word = rows.some(r => r.weight) ? "Change weight" : "Add weight";
-  if (key === weighing) return `<form class="card" id="weigh" novalidate><h2>${esc(n)}</h2>${rows.map(r => `<div class="row weighed"><p class="grow">${esc(setName(r))}<span class="quiet">${part(r.reps)}</span></p>${weightInput(r.weight, `${setName(r)}, weight`, `data-row="${s.saved.indexOf(r)}"`)}</div>`).join("")}
+/** One day of History: every exercise done that day, with a button that copies it all as text. The weights of each exercise can be added or put right. */
+const historyDay = ([d, rows]) => `<section class="card day-card"><div class="row"><h2 class="grow">${esc(d)}</h2><button type="button" class="shut" data-act="copyday" data-day="${esc(d)}" aria-label="${esc(`Copy ${d}`)}">${icon("copy", 22)}</button></div><p class="said" role="status" data-said="${esc(d)}"></p>${byExercise(rows).map(([n, sets]) => historyExercise(d, n, sets)).join("")}</section>`;
+const historyExercise = (d, n, rows) => { const key = `${d}|${n}`, word = rows.some(r => r.weight) ? "Change weight" : "Add weight";
+  if (key === weighing) return `<form class="same" id="weigh" novalidate><h3>${esc(n)}</h3>${rows.map(r => `<div class="row weighed"><p class="grow">${esc(setLine(r))}<span class="quiet">${part(r.reps)}</span></p>${weightInput(r.weight, `${setLine(r)}, weight`, `data-row="${s.saved.indexOf(r)}"`)}</div>`).join("")}
     <p class="danger" role="alert" id="form-error"></p><div class="pair">${button("unweigh", "Cancel", "pill")}${button("keepweights", "Save", "pill")}</div></form>`;
-  return `<div class="card"><h2>${esc(n)}</h2>${rows.map(r => `<p>${esc(setName(r))}: ${part(r.reps)}${atWeight(r.weight)}, ${r.good} with good form</p>${r.fix ? `<p class="quiet">Work on: ${esc(r.fix)}</p>` : ""}`).join("")}${button("weigh", word, "pill", `style="margin-top:12px" data-key="${esc(key)}" aria-label="${esc(`${word}, ${n}, ${d}`)}"`)}</div>`; };
+  return `<div class="same"><div class="row"><h3 class="grow">${esc(n)}</h3>${button("weigh", word, "link", `data-key="${esc(key)}" aria-label="${esc(`${word}, ${n}, ${d}`)}"`)}</div>${rows.map(r => `<p>${esc(setLine(r))}: ${part(r.reps)}${atWeight(r.weight)}, ${r.good} good</p>${r.fix ? `<p class="quiet">Work on: ${esc(r.fix)}</p>` : ""}`).join("")}</div>`; };
+/** Saved sets by day, newest day first. */
+const historyDays = () => { const days = new Map(); s.saved.forEach(r => { const d = new Date(r.time).toLocaleDateString(undefined, { dateStyle: "full" }); days.set(d, [...days.get(d) ?? [], r]); }); return [...days].reverse(); };
 
 const screens = {
   home: () => `${s.begun ? current() : ""}${newsNote()}<div class="title"><h1>Your routines</h1>${button("assist", "Change with AI", "pill ai", "", "spark")}${button("routine", "New routine", "pill labelled", "", "plus")}</div>${savedNote()}
@@ -241,12 +244,11 @@ const screens = {
     ${s.error ? `<p class="danger">${esc(s.error)}</p>` : ""}<p class="quiet">Next: ${esc(s.exercise.name)}, ${setLabel().toLowerCase()}${s.side ? `, ${s.side} side` : ""}. The camera is off.${s.side && s.exercise.sideView ? ` Turn so your ${s.side} side is nearest the phone.` : ""}</p><div style="margin-top:14px;align-self:stretch">${again()}${weightCard(s.side === "right" ? s.exercise.weightTitle : `${s.exercise.weightTitle} for the next set`, true)}</div>${stats(null)}${s.results.length ? result(s.results.at(-1)) : ""}</div>
     <div class="bottom">${button("set", "Start next set", "big")}<div class="pair">${s.canSkip ? button("skip", "Skip exercise", "link center wide") : ""}${button("end", "End workout", "link center wide")}</div></div>`,
   done: () => `<h1 style="margin:24px 0 16px">${s.doneCount < s.workout.items.length ? "Workout ended" : "Workout done"}</h1>${s.workout.items.length > 1 ? `<p class="quiet" style="margin-bottom:14px">${s.doneCount} of ${s.workout.items.length} exercises done</p>` : ""}${s.results.map(result).join("")}${again()}${s.workout.items.length > 1 && s.pending.length ? `<h2 class="day">Still to do</h2><div class="card rows">${s.pending.map(i => itemRow(s.workout.items[i], s.workout.ids[i], i)).join("")}</div>` : ""}<div class="bottom">${s.doneCount < s.workout.items.length ? button("resume", "Keep going", "pill wide") : ""}${button("home", "Back to home", "big")}</div>`,
-  history: () => { const days = {}; s.saved.forEach(r => { const d = new Date(r.time).toLocaleDateString(undefined, { dateStyle: "full" }); (days[d] ||= []).push(r); });
-    return `<div class="title"><h1>History</h1></div><details class="note"><summary>About your data and this trial</summary><div><h2>Saved only in this browser</h2><p class="quiet">Your sets, reps and weights are kept on this device, never pictures or video. The site counts visits, without cookies, but never sees your workouts. Clearing this site's data deletes your history. ${installed ? "" : "On iPhone, use Share, then Add to Home Screen, or Safari may clear it after a week away."}</p>
+  history: () => `<div class="title"><h1>History</h1></div><details class="note"><summary>About your data and this trial</summary><div><h2>Saved only in this browser</h2><p class="quiet">Your sets, reps and weights are kept on this device, never pictures or video. The site counts visits, without cookies, but never sees your workouts. Clearing this site's data deletes your history. ${installed ? "" : "On iPhone, use Share, then Add to Home Screen, or Safari may clear it after a week away."}</p>
     <h2 style="margin-top:14px">This is a trial version</h2><p class="quiet">Counts can be wrong. Exercises outside Upper Body Pull are new and less tested. More will be added based on your feedback.</p></div></details>
     ${s.saved.length ? "" : `<p style="margin-top:14px">Finish a set and it will show up here.</p>`}
-    ${Object.entries(days).reverse().map(([d, rows]) => `<h2 class="day quiet">${esc(d)}</h2><div class="cards">${[...new Set(rows.map(r => r.exercise))].map(n => historyCard(d, n, rows.filter(r => r.exercise === n))).join("")}</div>`).join("")}
-    ${s.saved.length ? button("clear", "Delete history", "link danger center") : ""}`; },
+    <div class="cards">${historyDays().map(historyDay).join("")}</div>
+    ${s.saved.length ? button("clear", "Delete history", "link danger center") : ""}`,
 };
 
 const set = (el, v) => { if (el && el.textContent !== v) el.textContent = v; };
@@ -360,8 +362,14 @@ const tell = (said, wrong = "") => { set($("#copied"), said); set($("#form-error
 function answerWith(text) { assist.answer(text); if ($("#answer-text").value !== assist.text) $("#answer-text").value = assist.text; tell(""); showAnswer(); }
 /** Copies at once, which also works just before another page opens. */
 function copyNow(text) { const box = document.createElement("textarea"); box.value = text; box.readOnly = true; box.style.cssText = "position:fixed;top:0;opacity:0"; document.body.append(box); box.select(); const ok = document.execCommand("copy"); box.remove(); return ok; }
+const copyText = async text => { try { await navigator.clipboard.writeText(text); return true; } catch { return copyNow(text); } };
+/** Copies one day of History, to paste anywhere. */
+async function copyDay(b) {
+  const { day } = b.dataset, ok = await copyText(dayText(day, historyDays().find(([d]) => d === day)[1]));
+  app.querySelectorAll("[data-said]").forEach(p => set(p, p.dataset.said !== day ? "" : ok ? "Copied. You can paste it anywhere." : "This browser did not allow copying."));
+}
 async function copyOut() {
-  let ok = true; try { await navigator.clipboard.writeText(assist.question()); } catch { ok = copyNow(assist.question()); }
+  const ok = await copyText(assist.question());
   if (s.screen === "assist") tell(ok ? "Copied. Now paste it into Gemini or Claude and say what to change." : "", ok ? "" : "This browser did not allow copying.");
 }
 async function pasteIn() {
@@ -501,7 +509,7 @@ const actions = {
   drop: () => { assist.drop(assist.preview); decided("changes"); },
   unroutine: () => { if (!confirm(`Delete ${routine.name}? Its history stays. This can't be undone.`)) return; try { saveRoutines({ active: "", rows: routines.rows.filter(r => r.id !== routine.id) }); s.home(); } catch { set($("#form-error"), "This could not be deleted. Your browser may be in private mode."); } },
   lighter: () => nudge(-1), heavier: () => nudge(1),
-  weigh: b => { weighing = b.dataset.key; render(); $("#weigh input").focus(); }, unweigh: () => closeWeigh(), keepweights: keepWeights,
+  copyday: copyDay, weigh: b => { weighing = b.dataset.key; render(); $("#weigh input").focus(); }, unweigh: () => closeWeigh(), keepweights: keepWeights,
   tab: b => { const { id } = b.dataset; $(".nav").classList.remove("small"); if (id === s.screen) return scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" }); weighing = ""; if (id === "home") actions.home(); else s.go(id); }, open: b => s.open(+b.dataset.i), own: b => openOwn(b.dataset.id), openswap: b => s.openSwap(+b.dataset.i), swap: b => { s.swap(b.dataset.id); $(`[data-act="openswap"][data-i="${s.swapping}"]`)?.focus(); },
   workout: () => s.startWorkout(), home: () => { speechSynthesis?.cancel(); s.home(); }, set: () => { navigator.storage?.persist?.(); if (lens) s.startSet(); else askLens(() => s.startSet()); }, resume: () => s.resume(), reopen: () => { if (lens) s.reopen(); else askLens(() => s.reopen()); }, skip: () => s.skip(), pause: () => s.pause(), end: () => s.end(), holdrest: () => s.toggleRest(), begin: () => s.screen === "teach" ? teach.begin() : s.begin(),
   library: () => { if (s.screen === "home") find = { q: "", group: "" }; s.go("library"); }, pick: b => { if (!openOwn(b.dataset.id)) s.pick(b.dataset.id); }, group: b => { find.group = b.dataset.g; filter(); },

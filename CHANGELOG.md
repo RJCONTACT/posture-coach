@@ -1,7 +1,11 @@
 # What's new
 
-## 0.12, not released yet
-The next version, for the Android app and the website. The counting was checked by replaying one real gym workout, the same one it was adjusted on. It still has to be confirmed in a new one.
+## 0.12, 30 December 2026
+For the Android app and the website. It installs over 0.11 and keeps your routines and history. The counting was checked by replaying one real gym workout, the same one it was adjusted on. It still has to be confirmed in a new one.
+
+### History
+- Each day is one card with everything you did that day, instead of a card for each exercise.
+- The copy button at the right of a card copies that whole day as text, with sets, reps, weights and what to work on. Paste it into a chat, your notes or an assistant.
 
 ### Counting
 - Squats, lunges, split squats, glute bridges, hip thrusts and leg extensions are counted by how far the body moves up and down, not by the angle of one knee. Racks and machines often hide the knee.
