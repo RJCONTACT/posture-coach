@@ -30,7 +30,7 @@ Choose **Teach a new exercise**, give it a name and a category (Upper chest, Leg
 - Taught exercises are saved only in that browser.
 
 ## Privacy
-Body tracking runs in the browser. Camera pictures are never saved, and the site's security rules (`site/_headers`) stop the page from sending anything to other sites. History stays in the browser. **Change with AI** copies your routines and weights only when you tap Copy, and what you paste into an assistant goes to the company behind it. On iPhone, use Share, then Add to Home Screen, or Safari may clear it after a week away.
+Body tracking runs in the browser. Before the camera turns on for the first time, people choose the front or back one, and they can change it on any exercise's page. Camera pictures are never saved, and the site's security rules (`site/_headers`) stop the page from sending anything to other sites. History stays in the browser. **Change with AI** copies your routines and weights only when you tap Copy, and what you paste into an assistant goes to the company behind it. On iPhone, use Share, then Add to Home Screen, or Safari may clear it after a week away.
 
 ## Build
 With JDK 17, the Android SDK and Node installed, from the main folder:

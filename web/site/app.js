@@ -8,7 +8,7 @@ import { changes } from "./preview.js";
 import { MOST, NAMES, asPlan, move, problem, read } from "./routines.js";
 import { CATEGORIES, GROUPS, Teach, WANTED, bodyPart, checks, cleanName, without } from "./teach.js";
 
-const app = document.getElementById("app"), KEY = "posture-coach-history", OWN = "posture-coach-exercises", REST_KEY = "posture-coach-rest", READY_KEY = "posture-coach-ready", ROUTINES_KEY = "posture-coach-routines", WORKOUT_KEY = "posture-coach-workout", WEIGHTS_KEY = "posture-coach-weights", VIEW_KEY = "posture-coach-view", ASSISTANT_KEY = "posture-coach-assistant";
+const app = document.getElementById("app"), KEY = "posture-coach-history", OWN = "posture-coach-exercises", REST_KEY = "posture-coach-rest", READY_KEY = "posture-coach-ready", ROUTINES_KEY = "posture-coach-routines", WORKOUT_KEY = "posture-coach-workout", WEIGHTS_KEY = "posture-coach-weights", VIEW_KEY = "posture-coach-view", ASSISTANT_KEY = "posture-coach-assistant", LENS_KEY = "posture-coach-camera", APP_KEY = "posture-coach-app-seen";
 const $ = q => app.querySelector(q);
 const store = { loadWeights: () => { try { return JSON.parse(localStorage.getItem(WEIGHTS_KEY)) || {}; } catch { return {}; } }, saveWeights: w => localStorage.setItem(WEIGHTS_KEY, JSON.stringify(w)),
   load: () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }, save: rows => localStorage.setItem(KEY, JSON.stringify(rows)),
@@ -26,6 +26,8 @@ let before = false, picking = "", asked = "";   // on the preview: the side on s
 let saved = null;   // what the assistant's changes were saved as, with the way back, until the person leaves that page
 const setting = (key, value) => { try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch { /* it still counts for this visit */ } return value; };
 let oneView = setting(VIEW_KEY) === "one", assistant = ASSISTANTS[setting(ASSISTANT_KEY)] ? setting(ASSISTANT_KEY) : "GEMINI";
+const LENSES = { user: "Front", environment: "Back" };
+let lens = LENSES[setting(LENS_KEY)] ? setting(LENS_KEY) : "", askedFrom = "", afterLens = null;   // the camera the person chose, and while it is being asked, the screen they came from and what to do next
 let weighing = "";   // the day and exercise whose weights are being changed in History
 let s, camera, motions = {}, drawn = "", showCamera = false, loaded = false, lock = null, started = performance.now();
 const motion = ex => motions[ex.id] ||= new WebMotion(ex);
@@ -37,6 +39,11 @@ const weightInput = (kg, name, extra) => `<label class="kg"><input type="text" i
 /** What the person lifts in the next set. It can be left empty. */
 const weightCard = (title, brief) => { const ex = s.exercise, by = weightNumber(ex.weightStep), planned = s.item.weight && ex.id === s.item.options[0] ? `Planned: ${s.item.weight}` : "";
   return `<div class="card weight"><h2>${title}</h2>${(brief ? [] : [planned, ex.weightHint]).filter(Boolean).map(x => `<p class="quiet">${esc(x)}</p>`).join("")}<div class="row">${button("lighter", "−", "pill", `aria-label="${by} kg less" ${s.weight ? "" : "disabled"}`)}${weightInput(s.weight, title, 'id="weight"')}${button("heavier", "+", "pill", `aria-label="${by} kg more"`)}</div></div>`; };
+/** Where to put the phone or webcam, which depends on the camera they chose. */
+const position = () => desk ? "Step back until your whole body is in view, about 3 metres. Sound on helps, so you can hear the cues."
+  : lens === "environment" ? "Stand it upright 2 to 3 metres away, back facing you. You won't see the screen, so turn the sound up." : "Stand it upright 2 to 3 metres away, screen facing you.";
+/** Changes the camera, once one was chosen. A computer has no front and back. */
+const lensCard = () => desk || !lens ? "" : `<div class="card"><h2 id="lens-name">Camera</h2><p class="quiet">It is only on during a set, and the picture is never saved.</p><div class="sides lens" role="group" aria-labelledby="lens-name">${Object.entries(LENSES).map(([id, word]) => `<button type="button" data-act="lens" data-id="${id}" aria-pressed="${id === lens}">${word}</button>`).join("")}</div></div>`;
 const ownItem = o => ({ options: [o.id], sets: o.sets, reps: String(o.reps), weight: "" });
 /** Reads people's own exercises: ones they taught, and ones added from the library, which have no text. One that can't be read is skipped, not deleted. */
 function loadOwn() {
@@ -82,6 +89,14 @@ const allRoutines = () => [...routines.rows.map(r => ({ id: r.id, plan: asPlan(r
 /** The bar that goes between the three pages. Only they have it. */
 const TABS = [["home", "Home"], ["history", "History"], ["insights", "Insights"]];
 const nav = () => `<header class="bar"><span class="brand"><img class="logo" src="icon.svg" alt=""><b>OneMore</b></span><nav class="nav" aria-label="Main">${TABS.map(([id, name]) => `<button type="button" class="tab" data-act="tab" data-id="${id}" ${id === s.screen ? 'aria-current="page"' : ""}${id === "insights" ? ' aria-label="Insights, coming soon"' : ""}>${icon(id, 24)}<span class="name" data-name="${name}">${name}</span>${id === "insights" ? '<span class="soon">Soon</span>' : ""}</button>`).join("")}<button type="button" class="only" data-act="tab" data-id="home" aria-label="Home">${icon("home", 26)}</button></nav></header>`;
+/** Tells people who have been here before that a newer Android app is out, until they open it or close the note. It can't be installed on an iPhone or iPad. */
+let appNews = false;
+const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+const appSeen = () => { appNews = false; setting(APP_KEY, android.version); };
+const newsNote = () => appNews ? `<div class="saved news"><b class="grow">Android app ${esc(android.version)} is out</b><a class="link" data-act="getapp" href="${android.url}">Download</a><button type="button" class="shut" data-act="closenews" aria-label="Close this notice">${icon("close", 14)}</button></div>` : "";
+/** The Android app's button says when it came out, and that it is new for the first two weeks. */
+const appButton = () => { const day = new Date(`${android.date}T00:00`), fresh = Date.now() - day < 14 * 864e5;
+  return `<a class="pill app" data-act="getapp" href="${android.url}"><span>Android app ${android.version}</span><span class="when">${fresh ? '<span class="fresh">New</span>' : ""}${day.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span></a>`; };
 /** Says that an assistant's changes were saved, and takes them back. */
 const savedNote = () => saved ? `<div class="saved"><b class="grow" role="status">${esc(saved.said)}</b>${saved.undo ? button("undoanswer", "Undo", "link", 'aria-label="Undo these changes"') : ""}</div>` : "";
 const exerciseRow = (e, act, note = "") => `<div class="item" data-find="${esc(`${e.name} ${partOf(e)} ${categoryOf(e)} ${e.equipment}`.toLowerCase())}" data-g="${partOf(e)}"><button type="button" class="open" data-act="${act}" data-id="${e.id}" ${act === "toggle" ? `aria-pressed="${routine.items.some(i => i.id === e.id)}"` : act === "swap" ? `aria-pressed="${e.id === s.chosen[s.swapping]}"` : ""}>${figure(e.id, 'aria-hidden="true"')}<span class="grow"><b>${esc(e.name)}</b><span class="quiet">${esc(cap(categoryOf(e)))} · ${!e.group ? "taught by you" : e.equipment === "none" ? "no equipment" : esc(e.equipment)}</span>${note ? `<span class="quiet" style="display:block;color:var(--accent)">${note}</span>` : ""}</span></button></div>`;
@@ -102,11 +117,11 @@ const historyCard = (d, n, rows) => { const key = `${d}|${n}`, word = rows.some(
   return `<div class="card"><h2>${esc(n)}</h2>${rows.map(r => `<p>${esc(setName(r))}: ${part(r.reps)}${atWeight(r.weight)}, ${r.good} with good form</p>${r.fix ? `<p class="quiet">Work on: ${esc(r.fix)}</p>` : ""}`).join("")}${button("weigh", word, "pill", `style="margin-top:12px" data-key="${esc(key)}" aria-label="${esc(`${word}, ${n}, ${d}`)}"`)}</div>`; };
 
 const screens = {
-  home: () => `${s.begun ? current() : ""}<div class="title"><h1>Your routines</h1>${button("assist", "Change with AI", "pill ai", "", "spark")}${button("routine", "New routine", "pill labelled", "", "plus")}</div>${savedNote()}
+  home: () => `${s.begun ? current() : ""}${newsNote()}<div class="title"><h1>Your routines</h1>${button("assist", "Change with AI", "pill ai", "", "spark")}${button("routine", "New routine", "pill labelled", "", "plus")}</div>${savedNote()}
     <div class="tiles">${allRoutines().map(tile).join("")}</div>
     <h2 class="day">My exercises</h2>${s.own.length ? `<div class="card rows">${s.own.map(ownRow).join("")}</div>` : `<p class="quiet lead">Exercises you add or teach will show here.</p>`}
     <div class="pair two">${button("library", `Browse all ${library().length} exercises`, "pill")}${button("new", "Teach a new exercise", "pill")}</div>
-    <div class="pair links"><a class="pill" href="${android.url}">Android app ${android.version}</a><a class="pill" href="https://github.com/RJCONTACT/posture-coach" target="_blank" rel="noopener">GitHub</a></div>
+    <div class="pair links">${appButton()}<a class="pill" href="https://github.com/RJCONTACT/posture-coach" target="_blank" rel="noopener">GitHub</a></div>
     <p class="quiet center">This is a trial version, not medical advice. Your camera picture stays on this device and is never saved. <a href="guide">How it works</a></p>`,
   insights: () => `<div class="title"><h1>Insights</h1><span class="soon">Coming soon</span></div><p class="quiet lead">Your progress will show here, worked out from the sets in your History.</p>
     <div class="examples">${[["This week", "Workouts, sets and reps, next to last week", "bars"], ["One exercise over time", "Your reps, with the good ones marked", "line"], ["Weight lifted", "The heaviest weight in each workout", "weight"], ["Work on this", "The correction that comes up most", "aim"]].map(([title, about, draw]) => `<div class="card row example"><span class="chart">${icon(draw, 48)}</span><div class="grow"><h2>${title}</h2><p class="quiet">${about}</p></div></div>`).join("")}</div>
@@ -155,7 +170,8 @@ const screens = {
     ${s.error ? `<p class="danger">${esc(s.error)}</p>` : ""}
     <p class="stand">${ex.sideView ? "Turn your side to the camera" : "Face the camera"}</p>
     ${s.last ? `<div style="margin-top:14px">${again()}</div>` : ""}<div style="margin-top:14px">${weightCard(ex.weightTitle)}</div><div class="card show">${figure(ex.id, `data-play role="img" aria-label="Animation of ${esc(ex.name)}"`)}</div>
-    <div class="card"><h2>${desk ? "Webcam position" : "Phone position"}</h2><p class="quiet">${desk ? "Step back until your whole body is in view, about 3 metres. Sound on helps, so you can hear the cues." : "Stand it upright 2 to 3 metres away, screen facing you."} ${ex.sideView ? "Turn your side to the camera" : "Face the camera"}${detail ? `, ${esc(detail)}` : ""}.</p></div>
+    <div class="card"><h2>${desk ? "Webcam position" : "Phone position"}</h2><p class="quiet"><span id="position">${position()}</span> ${ex.sideView ? "Turn your side to the camera" : "Face the camera"}${detail ? `, ${esc(detail)}` : ""}.</p></div>
+    ${lensCard()}
     <div class="card"><h2>Hand signs</h2><p class="quiet">Hold a thumbs up to start counting. Hold up an open palm, fingers pointing up, to finish the set.</p></div>
     <div class="card"><ol class="quiet">${ex.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>
     ${ex.group && !builtIns[""].items.some(i => i.options.includes(ex.id)) ? `<p class="quiet" style="margin:4px 4px 14px">New and not yet tested with real people. If the count looks wrong, trust your own.</p>` : ""}
@@ -163,6 +179,11 @@ const screens = {
     <div class="card row"><div class="grow"><h2>Time to get ready</h2><p class="quiet" role="status" id="ready-length">${s.readySeconds} seconds to pick up your weight</p></div>${button("sooner", "−1", "pill", 'aria-label="1 second less to get ready"')}${button("later", "+1", "pill", 'aria-label="1 second more to get ready"')}</div>
     ${ownNow() ? `<div class="pair">${ownNow().text ? button("reteach", "Teach it again", "pill") + button("remove", "Delete exercise", "pill danger") : button("remove", "Remove from my exercises", "pill")}</div>` : s.workout.from === "library" && !s.own.some(o => o.id === ex.id) ? button("add", "Add to my exercises", "pill wide") : ""}
     <div class="bottom">${button("set", s.finished(s.index) ? "Do an extra set" : "Start set", "big")}<div class="pair">${s.here && s.canSwap(s.index) ? button("openswap", "Swap exercise", "link center wide", `data-i="${s.index}"`) : ""}${s.nextIndex == null ? "" : button("skip", "Skip for now", "link center wide")}</div></div>`; },
+  lens: () => { const next = "Your browser may ask for permission next.", teaching = askedFrom === "new" || askedFrom === "learnt";
+    return `${back("back", "Back")}<h1>${desk ? "Turn on your webcam?" : "Which camera should OneMore use?"}</h1><p class="quiet lead">The camera is off until you choose. After that it is only on while ${teaching ? "you teach a movement or do" : "you do"} a set.</p>
+    ${desk ? "" : [["user", "Front camera", "You can see the screen while you train."], ["environment", "Back camera", "The screen faces away from you, so you follow the voice. Keep the sound on."]].map(([id, name, about]) => `<button type="button" class="card pick" data-act="uselens" data-id="${id}"><span class="grow"><b>${name}</b><span class="quiet">${about}</span></span>${icon("next", 16)}</button>`).join("")}
+    <div class="card"><h2>Your picture is never saved or sent</h2><p class="quiet">${teaching ? "You see yourself on screen while you teach, and nobody else does." : "It stays hidden unless you tap Show camera."} OneMore only follows how your body moves, and that happens on this ${desk ? "computer" : "device"}.</p></div>
+    ${desk ? `<p class="quiet">${next}</p><div class="bottom">${button("uselens", "Turn on webcam", "big", 'data-id="user"')}</div>` : `<p class="quiet">${next} You can change the camera later, on the page of any exercise.</p>`}`; },
   new: () => `${back("back", newFrom === "library" ? "Back to exercises" : "Back to home")}<h1>Teach a new exercise</h1>
     <p class="quiet" style="margin:6px 0 14px">Show the app ${WANTED} good reps and it learns the movement. It remembers joint angles, not video.</p>
     <form class="card" id="new" novalidate><label class="field">Name<input name="name" maxlength="40" autocomplete="off" value="${esc(draft.name)}" ${draft.id ? "readonly" : ""} placeholder="For example, Cable Fly"></label>
@@ -173,6 +194,7 @@ const screens = {
     <label><span>I've checked the correct form and accept this</span><input type="checkbox" name="agree" ${draft.agree ? "checked" : ""}></label></div>
     <p class="danger" role="alert" id="form-error">${esc(formError)}</p></form>
     <div class="card"><h2>For a good result</h2><p class="quiet">Use a light weight. Keep your whole body in view, and if one arm or leg works alone, put it nearest the camera.</p></div>
+    ${lensCard()}
     <div class="bottom">${button("teach", "Show it the movement", "big")}</div>`,
   teach: () => `<header class="row"><div class="grow"><h1>${esc(draft.name)}</h1><p class="watch"></p></div></header>
     <div class="stage"><video class="solo" playsinline muted autoplay aria-label="You, live"></video></div>
@@ -265,9 +287,12 @@ function readForm() {
   formError = !draft.name ? "Give the exercise a name." : !draft.category ? "Choose a category, or type your own." : taken ? "There is already an exercise with that name." : !whole("sets", 20) ? "Sets must be between 1 and 20." : !whole("reps", 100) ? "Target reps must be between 1 and 100." : !draft.agree ? "Read the warning and tick the box to continue." : "";
   set($("#form-error"), formError); if (formError) $("#form-error").scrollIntoView({ block: "center" }); return !formError;
 }
+/** Asks which camera to use, before it is turned on for the first time, and then goes on with [then]. */
+function askLens(then) { askedFrom = s.screen; afterLens = then; s.go("lens"); }
 const speak = text => { if (s.sound) say(text); };
 function startTeaching() {
   if (!readForm()) return;
+  if (!lens) return askLens(startTeaching);
   lesson = null; off = new Set();
   teach = new Teach(draft, { say: speak, ready: s.readySeconds, changed: () => s.screen === "teach" && render(), done: r => {
     if (r.problem) { formError = r.problem; return s.go("new"); }
@@ -373,7 +398,7 @@ function render() {
   update();
 }
 /** How far each screen is from home, so the browser's and the phone's back button move inside the app instead of leaving it. */
-const depth = { home: 0, plan: 1, library: 1, history: 1, insights: 1, routine: 1, new: 1, assist: 2, changes: 3, change: 4, picking: 5, choosing: 2, teach: 2, learnt: 2, ready: 2, swap: 3, working: 3, paused: 3, rest: 3, done: 3 };
+const depth = { home: 0, plan: 1, library: 1, history: 1, insights: 1, routine: 1, new: 1, assist: 2, changes: 3, change: 4, picking: 5, choosing: 2, teach: 2, learnt: 2, ready: 2, swap: 3, working: 3, paused: 3, rest: 3, done: 3, lens: 4 };
 let at = 0;
 function track() {
   const want = depth[s.screen];
@@ -385,6 +410,7 @@ function goBack() {
   if (s.screen === "working") return s.pause();
   if (["ready", "paused", "rest"].includes(s.screen)) { const { from, key } = s.workout; if (from === "routine") { choose(key); return s.leave("plan"); } return s.leave(from === "library" ? "library" : "home"); }
   if (s.screen === "swap") return s.go(s.swapFrom);
+  if (s.screen === "lens") return s.go(askedFrom);
   if (s.screen === "picking") return decided(assist.several ? "change" : "changes");
   if (s.screen === "change") { assist.viewing = ""; return decided("changes"); }
   if (s.screen === "changes") { assist.check = null; assist.error = ""; return s.go("assist"); }
@@ -402,7 +428,7 @@ addEventListener("popstate", e => {
   if (at < depth[s.screen]) goBack();
   speechSynthesis?.cancel(); track();
 });
-function watch() { loaded = false; load().then(() => { loaded = true; update(); }, () => {}); camera.start($("video")); }
+function watch() { loaded = false; load().then(() => { loaded = true; update(); }, () => {}); camera.start($("video"), lens); }
 /** Keeps the screen on during a workout. */
 async function awake() {
   const want = (filming() || s.screen === "rest") && document.visibilityState === "visible";
@@ -444,7 +470,7 @@ const actions = {
   lighter: () => nudge(-1), heavier: () => nudge(1),
   weigh: b => { weighing = b.dataset.key; render(); $("#weigh input").focus(); }, unweigh: () => closeWeigh(), keepweights: keepWeights,
   tab: b => { const { id } = b.dataset; $(".nav").classList.remove("small"); if (id === s.screen) return scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" }); weighing = ""; if (id === "home") actions.home(); else s.go(id); }, open: b => s.open(+b.dataset.i), own: b => openOwn(b.dataset.id), openswap: b => s.openSwap(+b.dataset.i), swap: b => { s.swap(b.dataset.id); $(`[data-act="openswap"][data-i="${s.swapping}"]`)?.focus(); },
-  workout: () => s.startWorkout(), home: () => { speechSynthesis?.cancel(); s.home(); }, set: () => { navigator.storage?.persist?.(); s.startSet(); }, resume: () => s.resume(), reopen: () => s.reopen(), skip: () => s.skip(), pause: () => s.pause(), end: () => s.end(), holdrest: () => s.toggleRest(), begin: () => s.screen === "teach" ? teach.begin() : s.begin(),
+  workout: () => s.startWorkout(), home: () => { speechSynthesis?.cancel(); s.home(); }, set: () => { navigator.storage?.persist?.(); if (lens) s.startSet(); else askLens(() => s.startSet()); }, resume: () => s.resume(), reopen: () => { if (lens) s.reopen(); else askLens(() => s.reopen()); }, skip: () => s.skip(), pause: () => s.pause(), end: () => s.end(), holdrest: () => s.toggleRest(), begin: () => s.screen === "teach" ? teach.begin() : s.begin(),
   library: () => { if (s.screen === "home") find = { q: "", group: "" }; s.go("library"); }, pick: b => { if (!openOwn(b.dataset.id)) s.pick(b.dataset.id); }, group: b => { find.group = b.dataset.g; filter(); },
   add: () => { const id = s.exercise.id, { sets, reps } = s.item; saveOwn([...s.own, { id, sets, reps }]); s.workout.from = "own"; s.persist(); render(); },
   sooner: () => setReady(s.readySeconds - 1), later: () => setReady(s.readySeconds + 1), less: () => setRest(s.restSeconds - 15), more: () => setRest(s.restSeconds + 15), shorter: () => s.addRest(-15), longer: () => s.addRest(15),
@@ -452,12 +478,15 @@ const actions = {
   check: b => { const { line } = checks(lesson.text)[+b.dataset.i]; if (b.checked) off.delete(line); else off.add(line); },
   reteach: () => { const o = ownNow(); newFrom = "home"; draft = { id: o.id, name: s.exercise.name, side: s.exercise.sideView, sets: o.sets, reps: o.reps, category: o.category }; formError = ""; s.go("new"); },
   remove: () => { if (!ownNow().text || confirm(`Delete ${s.exercise.name}? Its history stays. This can't be undone.`)) { const o = ownNow(); s.close(); saveOwn(s.own.filter(x => x !== o)); if (o.text) delete s.exercises[o.id]; followRoutine(); useActive(); s.home(); } },
+  getapp: () => { appSeen(); $(".news")?.remove(); }, closenews: () => { actions.getapp(); $(".title button").focus({ preventScroll: true }); },
+  uselens: b => { lens = setting(LENS_KEY, b.dataset.id); afterLens(); },
+  lens: b => { lens = setting(LENS_KEY, b.dataset.id); app.querySelectorAll('[data-act="lens"]').forEach(x => x.setAttribute("aria-pressed", x === b)); set($("#position"), position()); },
   camera: () => { showCamera = !showCamera; update(); }, finish: () => s.finishSet(), sound: b => { s.sound = b.checked; },
   clear: () => { if (confirm("Delete all history? Every saved set in this browser will be removed. This can't be undone.")) s.clearHistory(); },
 };
 app.addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) actions[b.dataset.act](b); });
 // Phones stop the camera when the page is hidden, so start it again on return.
-document.addEventListener("visibilitychange", () => { if (!s) return; if (document.visibilityState === "hidden") { if (s.screen === "working" && s.phase !== "waiting") s.pause(); camera.stop(); } else if (filming() && !(s.screen === "teach" ? teach : s).error) camera.start($("video")); awake(); });
+document.addEventListener("visibilitychange", () => { if (!s) return; if (document.visibilityState === "hidden") { if (s.screen === "working" && s.phase !== "waiting") s.pause(); camera.stop(); } else if (filming() && !(s.screen === "teach" ? teach : s).error) camera.start($("video"), lens); awake(); });
 addEventListener("resize", () => s && stills());
 
 let lastDraw = 0;
@@ -479,7 +508,10 @@ try {
   camera = new Camera((t, body, sign) => (s.screen === "teach" ? teach : s).onBody(t, body, sign), m => (s.screen === "teach" ? teach : s).onError(m));
   s.restSeconds = Math.min(600, Math.max(15, Number(localStorage.getItem(REST_KEY)) || s.restSeconds));
   s.readySeconds = Math.min(20, Math.max(3, Number(localStorage.getItem(READY_KEY)) || s.readySeconds));
-  loadOwn(); routines = read(localStorage.getItem(ROUTINES_KEY), Object.keys(builtIns)); s.restore(); followRoutine(); useActive(); history.replaceState(null, ""); render(); requestAnimationFrame(animate);
+  loadOwn(); routines = read(localStorage.getItem(ROUTINES_KEY), Object.keys(builtIns)); s.restore();
+  // The first visit only notes the version. Someone with workouts or routines from before has been here already.
+  if (setting(APP_KEY) !== android.version) { if (!apple && (setting(APP_KEY) || s.saved.length || routines.rows.length)) appNews = true; else appSeen(); }
+  followRoutine(); useActive(); history.replaceState(null, ""); render(); requestAnimationFrame(animate);
   app.addEventListener("input", e => { if (e.target.id === "find") { find.q = e.target.value; filter(); } else if (e.target.id === "weight") { if (!badWeight(e.target.value)) { s.weight = parseWeight(e.target.value) ?? null; lighterOff(); } } else if (e.target.id === "answer-text") answerWith(e.target.value); else if (e.target.closest("#new, #routine, #weigh")) set($("#form-error"), formError = ""); });
   // Something that isn't a weight goes back to the last one that was.
   app.addEventListener("change", e => { if (e.target.id === "weight") e.target.value = weightNumber(s.weight); });

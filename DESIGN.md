@@ -537,6 +537,15 @@ From top to bottom: exercise name with Watching under it and Show camera at the 
 - Correction: that body part and the cue turn `wrong`, over `halo-wrong`. Correct one thing at a time.
 - With the camera on, the figure moves to a small box at the top left, 12px in, with a 16 corner.
 
+### New version of the Android app
+
+- **Button** at the bottom of Home: "Android app 0.11", with the release date under it in 13px. For two weeks an `accent` tag with `on-accent` text says New.
+- **Strip** at the top of Home, for people who have been there before: a slim `tint` row with a 28 corner, a Download link and a close button. It goes away for that version once either is tapped.
+
+### Camera choice
+
+Asked once, before the camera turns on for the first time. Each camera is a `card` to tap, with its name, what it means for the workout in `small`, and an arrow. One card below says that the picture is never saved or sent. On a computer there is one `glow` button instead. The choice can be changed with a Switch on the exercise's page.
+
 ### Change row and tag
 
 Shows what an AI answer would change, before anything is saved.
@@ -555,7 +564,7 @@ Rows sit 8px inside one card, so their corner is 20. Changed, New and Removed ro
 For two ways to see the same thing. The chosen side is `accent` with `on-accent`; the track is `tint`.
 
 - **Icons**, at the top right of a preview: Together, which shows first, and One at a time. Give each a name for screen readers.
-- **Words**, full width, 4px padding: Before and After.
+- **Words**, full width, 4px padding: Before and After, or the Front and Back camera.
 
 ### Text box
 

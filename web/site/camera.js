@@ -1,4 +1,4 @@
-// Reads the front camera and turns each picture into 33 body points, all inside the browser.
+// Reads the front or back camera and turns each picture into 33 body points, all inside the browser.
 // Pictures are never saved or sent. The site's security rules let the page contact only itself and Cloudflare's visit counter.
 import { FilesetResolver, PoseLandmarker, GestureRecognizer, ImageClassifier } from "./vendor/mediapipe-1.5.0/vision_bundle.mjs";
 import { WebBody, WebSignReader } from "./algorithm/algorithm.mjs";
@@ -22,17 +22,20 @@ export function load() {
 export class Camera {
   constructor(onBody, onError) { this.onBody = onBody; this.onError = onError; this.crop = document.createElement("canvas"); this.crop.width = this.crop.height = 256; }
 
-  async start(video) {
+  /** [lens] is "user" for the front camera or "environment" for the back one. A device with only one camera uses that. */
+  async start(video, lens) {
     const run = this.run = {}; this.reader = new WebSignReader();
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: "NoCamera" });
       const [stream, tools] = await Promise.all([
-        navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15, max: 30 } } })
+        navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: lens, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15, max: 30 } } })
           .then(s => { if (run !== this.run) { s.getTracks().forEach(t => t.stop()); return null; } return this.stream = s; }),
         load(),
       ]);
       if (run !== this.run || !stream) return;
       stream.getVideoTracks()[0].addEventListener("ended", () => { if (run === this.run) this.onError("The camera stopped. Go back and start the set again."); });
+      // Only the picture on screen is mirrored, never what the tracker reads, so left and right are the same with both cameras. Browsers don't always say which one they opened.
+      video.classList.toggle("rear", (stream.getVideoTracks()[0].getSettings().facingMode || lens) === "environment");
       video.srcObject = stream; await video.play();
       this.loop(run, video, tools);
     } catch (e) {
