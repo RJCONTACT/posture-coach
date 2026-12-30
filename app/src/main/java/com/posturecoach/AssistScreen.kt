@@ -165,6 +165,14 @@ private fun CoachModel.name(i: Item) = exercises.getValue(i.exercise).name
 private fun Item.amount() = "${if (sets == 1) "1 set" else "$sets sets"} of $reps"
 private fun Item.about() = amount() + (kg?.let { " · ${Weight.label(it)}" } ?: "")
 
+/** Two ways to see the same thing, or two things to choose from. */
+@Composable
+internal fun <T> Sides(all: List<Pair<T, String>>, now: T, modifier: Modifier = Modifier, choose: (T) -> Unit) = Row(modifier.fillMaxWidth().clip(CircleShape).background(Palette.tint).padding(4.dp)) {
+    for ((id, word) in all) Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(CircleShape).background(if (now == id) Palette.accent else Color.Transparent).selectable(now == id, role = Role.Tab) { choose(id) }, Alignment.Center) {
+        Text(word, color = if (now == id) Color(0xFF00183D) else Palette.onTint, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
 /** One routine as it would be, in the same layout as the routine itself. */
 @Composable
 private fun ColumnScope.Changes(m: CoachModel, p: Preview) {
@@ -190,11 +198,7 @@ private fun ColumnScope.Changes(m: CoachModel, p: Preview) {
             p.replaces && !one -> { Column(Modifier.lit(Look.CHANGED, 28).padding(horizontal = 18.dp, vertical = 14.dp)) { Text("Every exercise here is new", fontWeight = FontWeight.SemiBold); Text("This would replace your ${many(p.before.size, "exercise")} with ${if (p.after.size == 1) "1 other" else "${p.after.size} others"}.", Modifier.padding(top = 2.dp), lineHeight = 22.sp) }
                 Heading("After: ${many(p.after.size, "exercise")}", Modifier.padding(start = 4.dp, top = 14.dp, bottom = 10.dp)) }
         }
-        if (one) Row(Modifier.padding(bottom = 12.dp).fillMaxWidth().clip(CircleShape).background(Palette.tint).padding(4.dp)) {
-            for (b in listOf(true, false)) Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(CircleShape).background(if (before == b) Palette.accent else Color.Transparent).selectable(before == b, role = Role.Tab) { before = b }, Alignment.Center) {
-                Text(if (b) "Before" else "After", color = if (before == b) Color(0xFF00183D) else Palette.onTint, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
+        if (one) Sides(listOf(true to "Before", false to "After"), before, Modifier.padding(bottom = 12.dp)) { before = it }
         Column(Modifier.card().padding(8.dp), Arrangement.spacedBy(4.dp)) {
             when {
                 special -> p.rows.filter { it.kind != RowKind.REMOVED }.forEachIndexed { i, r -> Spare(m, r, i + 1, p.over > 0) }

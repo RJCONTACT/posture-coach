@@ -27,7 +27,7 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.util.UUID
 
-enum class Screen { HOME, PLAN, SWAP, LIBRARY, EDIT, CHOOSE, READY, WORKING, PAUSED, REST, DONE, HISTORY, INSIGHTS, ASSIST, PICK }
+enum class Screen { HOME, PLAN, SWAP, LIBRARY, EDIT, CHOOSE, READY, WORKING, PAUSED, REST, DONE, HISTORY, INSIGHTS, ASSIST, PICK, LENS }
 /** The assistants that the Change with AI page can open. */
 enum class Assistant(val label: String, val icon: Icon, val app: String, val site: String) {
     GEMINI("Gemini", Icon.GEMINI, "com.google.android.apps.bard", "https://gemini.google.com/app"), CLAUDE("Claude", Icon.CLAUDE, "com.anthropic.claude", "https://claude.ai/new")
@@ -74,6 +74,8 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     var sound by mutableStateOf(true)
     var cameraShown by mutableStateOf(false); private set
     var picture by mutableStateOf<Bitmap?>(null); private set
+    /** The front camera's picture is shown like a mirror, the back one's as it is. Tracking always gets it as it is. */
+    var mirrored by mutableStateOf(true); private set
     val results get() = workout?.results.orEmpty()
     private val history = History(File(app.filesDir, "history.tsv"))
     val saved = mutableStateListOf<SavedSet>().apply { addAll(history.all()) }
@@ -85,6 +87,23 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     /** Seconds between the thumbs up and the first rep, to pick up the weight. Kept on the phone. */
     var readySeconds by mutableIntStateOf(settings.getInt("ready", READY_SECONDS)); private set
     fun changeReady(seconds: Int) { readySeconds = (readySeconds + seconds).coerceIn(3, 20); settings.edit().putInt("ready", readySeconds).apply() }
+
+    /** The camera the person chose, or null before they were asked. Kept on the phone. */
+    var lens by mutableStateOf(runCatching { Lens.valueOf(settings.getString("camera", null)!!) }.getOrNull()); internal set
+    fun useLens(l: Lens) { lens = l; settings.edit().putString("camera", l.name).apply() }
+    private var askedFrom = Screen.HOME
+    private var afterLens = {}
+    /** Goes on with [then], which opens the camera. Before the very first time, it asks which one. */
+    fun withLens(then: () -> Unit) { if (lens != null) then() else { askedFrom = screen; afterLens = then; screen = Screen.LENS } }
+    /** On from the question, once a camera was chosen and allowed. */
+    fun lensReady() { if (screen == Screen.LENS && lens != null) { screen = askedFrom; afterLens() } }
+    /** Opens the other camera. The phone has to be turned around, so a set that was running waits for a thumbs up again, with its reps kept. */
+    fun flip() {
+        if (screen != Screen.WORKING) return
+        useLens((lens ?: Lens.FRONT).other); picture = null
+        if (phase == Phase.WAITING) { error = null; holding = false; thumb = Hold(Sign.THUMB_UP) } else { hold(); startSet() }
+        say("${lens!!.label} camera. Thumbs up when you're ready.")
+    }
 
     /** What people lift, by exercise, in kilograms. Kept on the phone and used again next time. 0 means they took it off. */
     private var weights by mutableStateOf(runCatching { JSONObject(settings.getString("weights", null)!!).let { o -> o.keys().asSequence().associateWith { o.getDouble(it) } } }.getOrDefault(emptyMap()))
@@ -407,6 +426,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         Screen.SWAP -> screen = swapFrom
         Screen.CHOOSE -> { draftError = null; screen = Screen.EDIT }
         Screen.PICK -> screen = Screen.ASSIST
+        Screen.LENS -> screen = askedFrom
         Screen.ASSIST -> if (check != null) { if (several && preview != null) view(null) else { check = null; answerError = null } } else if (asking != null) screen = Screen.PLAN else home()
         Screen.EDIT -> if (draft == before) leave() else leaving = true
         else -> home()
@@ -510,7 +530,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun toggleCamera() { cameraShown = !cameraShown; picture = null }
-    fun onPicture(b: Bitmap) { if (cameraShown && screen == Screen.WORKING) picture = b }
+    fun onPicture(b: Bitmap, mirror: Boolean = true) { if (cameraShown && screen == Screen.WORKING) { picture = b; mirrored = mirror } }
     fun dropPicture() { picture = null }
 
     fun onError(message: String) { if (screen == Screen.WORKING) { error = message; say(message) } }

@@ -1,5 +1,11 @@
 # What's new
 
+## 0.12, not released yet
+### Front or back camera, in the Android app
+- The Android app now asks which camera to use, front or back, before it turns on for the first time, as the website does. It remembers the choice, and you can change it on the page of any exercise.
+- While the picture is showing, a button on it switches between front and back. A set that was running keeps its reps and waits for a thumbs up again.
+- With the back camera you can't see the screen, so you follow the voice. It has been tested with simulated movement only, not on a real phone or in a workout yet.
+
 ## 0.11.1, not released yet
 The next version, for the Android app and the website. The counting was checked by replaying one real gym workout, the same one it was adjusted on. It still has to be confirmed in a new one.
 

@@ -547,7 +547,7 @@ From top to bottom: exercise name with Watching under it and Show camera at the 
 
 ### Camera choice
 
-Asked once, before the camera turns on for the first time. The two cameras are `card`s side by side, each with a drawing of the phone as you see it while you train: the screen with you on it, or the back. The camera in use is lit in `accent`. Below it are its name and what it means for the workout in `small`. One card below says that the picture is never saved or sent. On a computer there is one `glow` button instead. The choice can be changed with a Switch on the exercise's page.
+Asked once, before the camera turns on for the first time. The two cameras are `card`s side by side, each with a drawing of the phone as you see it while you train: the screen with you on it, or the back. The camera in use is lit in `accent`. Below it are its name and what it means for the workout in `small`. One card below says that the picture is never saved or sent. On a computer there is one `glow` button instead. If the Android app isn't allowed to use the camera, it says so in `wrong` at the bottom, over a `glow` Open settings button. The choice can be changed with a Switch on the exercise's page.
 
 ### Change row and tag
 

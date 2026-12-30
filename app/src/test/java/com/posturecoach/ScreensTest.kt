@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -32,6 +33,7 @@ import org.junit.Assert.assertFalse
 import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
 import java.time.LocalDateTime
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,6 +52,9 @@ import kotlin.math.cos
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi")
 class ScreensTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+
+    /** The camera was chosen long ago, except in [asksWhichCamera]. */
+    @Before fun chosenBefore() = ui.runOnUiThread { ViewModelProvider(ui.activity)[CoachModel::class.java].useLens(Lens.FRONT) }
 
     private fun tick(ms: Long = 200) { ui.mainClock.advanceTimeBy(ms); shadowOf(Looper.getMainLooper()).idle(); ui.mainClock.advanceTimeByFrame() }
     /** There is no camera here, so the app reports that once. Wait for it, then carry on with simulated movement. */
@@ -269,6 +274,34 @@ class ScreensTest {
         rest(); tick(); assertEquals("that day had two sets", "Last time: 12.5 kg, 8 reps", model.lastWeight)
         ui.runOnUiThread { model.end(); model.home(); model.clearHistory() }
     }
+    /** Before the camera opens for the first time, people choose which one. It asks once. */
+    @Test fun asksWhichCamera() {
+        val app = shadowOf(RuntimeEnvironment.getApplication()); app.denyPermissions(Manifest.permission.CAMERA)
+        ui.mainClock.autoAdvance = false
+        val model = ViewModelProvider(ui.activity)[CoachModel::class.java]; ui.runOnUiThread { model.lens = null }   // as on a new phone
+        tick(1500); ui.runOnUiThread { model.open(0) }; tick(); ui.onNodeWithText("Hand signs").assertExists(); ui.onNodeWithText("It is only on during a set, and the picture is never saved.").assertDoesNotExist()
+        tap("Start set"); assertEquals(Screen.LENS, model.screen); ui.onNodeWithText("Which camera should OneMore use?").assertIsDisplayed(); shot("50-which-camera")
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }; tick(); assertEquals("nothing chosen, back before the set", Screen.READY to null, model.screen to model.lens)
+        app.grantPermissions(Manifest.permission.CAMERA); tap("Start set"); ui.onNodeWithText("Android asks for permission next.", substring = true).assertDoesNotExist()
+        tap("Back camera"); assertEquals(Screen.WORKING, model.screen); assertEquals(Lens.BACK, model.lens); assertEquals("kept after a restart", Lens.BACK, CoachModel(model.getApplication()).lens); skipCamera(model)
+
+        // The button is on the picture, and only while it shows. Reps are kept, and the set waits for a thumbs up again.
+        fun flips() = ui.onAllNodes(hasContentDescription("Switch to the", substring = true)).fetchSemanticsNodes().size
+        val b = body(Motion.of("curl").pose(0.0)); assertEquals(0, flips()); tap("Show camera"); assertEquals(1, flips())
+        val picture = Bitmap.createBitmap(480, 640, Bitmap.Config.ARGB_8888).apply { Canvas(this).run { drawColor(0xFF4060A0.toInt()); drawRect(0f, 0f, 120f, 640f, android.graphics.Paint().apply { color = 0xFFFFC040.toInt() }) } }
+        ui.runOnUiThread { model.onPicture(picture, false) }; tick(); assertFalse("not a mirror", model.mirrored); shot("51-back-camera")
+        ui.runOnUiThread { thumbsUp(model, 1000, b); model.live = Live(seen = true, reps = List(3) { RepResult(emptyList()) }) }; tick(); assertEquals(Phase.COUNTING, model.phase)
+        ui.onNodeWithContentDescription("Switch to the front camera").performClick(); tick(); assertEquals(Lens.FRONT, model.lens); assertEquals(Phase.WAITING, model.phase); assertEquals(3, model.live.reps.size); assertEquals(3, model.workout!!.part.size)
+        skipCamera(model); ui.runOnUiThread { model.onPicture(picture, true) }; tick(); assertTrue(model.mirrored); shot("52-front-camera")
+        // Before the thumbs up, it only changes the camera.
+        ui.onNodeWithContentDescription("Switch to the back camera").performClick(); tick(); assertEquals(Lens.BACK to 3, model.lens to model.live.reps.size); skipCamera(model)
+        tap("Hide camera"); assertEquals(0, flips())
+        // It asks only once, and can be changed on the exercise's page.
+        tap("Pause"); tap("Continue set"); assertEquals(Screen.WORKING, model.screen)
+        ui.runOnUiThread { model.finishSet(); model.back(); model.open(0) }; tick(500); scroll(ui.onNodeWithText("Stand it upright 2 to 3 metres away, back facing you.", substring = true)).assertIsDisplayed(); shot("53-camera-switch")
+        scroll(ui.onNodeWithText("Front")).performClick(); tick(); assertEquals(Lens.FRONT, model.lens); ui.onNodeWithText("Stand it upright 2 to 3 metres away, screen facing you.", substring = true).assertExists()
+        ui.runOnUiThread { model.toggleCamera(); model.toggleCamera(); model.end(); model.home(); model.clearHistory() }
+    }
     /** A rest that ran out while another app was open is over on return. */
     @Test fun restEndsWhileAway() {
         ui.mainClock.autoAdvance = false
@@ -444,6 +477,7 @@ class ScreensTest {
         tick(1500); shot("40-small-home"); ui.runOnUiThread { model.show("", model.builtIn) }; tick(); shot("41-small-plan")
         ui.runOnUiThread { model.assist() }; tick(); shot("42-small-ai"); ui.runOnUiThread { model.answerWith("# Upper Body Pull\n1. Lat Pulldown: 5 x 10-12, 40 kg\n2. Walking Lunge: 3 x 10\n3. Hammer Curl\n4. Dip: 3 x 8"); model.checkAnswer() }; tick(); shot("43-small-preview")
         ui.runOnUiThread { model.home(); model.open(0); model.startSet() }; tick(); shot("44-small-set"); ui.runOnUiThread { model.end(); model.home(); model.clearHistory() }
+        ui.runOnUiThread { model.open(0); model.lens = null; model.withLens { } }; tick(); shot("45-small-camera"); ui.runOnUiThread { model.home() }
         RuntimeEnvironment.setFontScale(1f)
     }
 
