@@ -3,6 +3,7 @@
 ### ⬇️ [Download the app for Android](https://github.com/RJCONTACT/posture-coach/raw/download/OneMore-0.12.apk) (version 0.12, 54 MB) · [What's new](CHANGELOG.md)
 ### ⬇️ [Download the algorithm](https://github.com/RJCONTACT/posture-coach/raw/download/posture-coach-core.jar) · [How to use it](core/README.md)
 ### ▶️ [Use it in your browser](https://onemore-workout.pages.dev) on iPhone, Android or a computer with a webcam
+### 💬 [Send a request or report a bug](https://docs.google.com/forms/d/e/1FAIpQLSdHOumLr4uN5Cli0IeZSTEUVHODtnft-LpMEBzXtZVBlA22kw/viewform), no account needed
 
 A free, open source rep counter and workout form checker. It watches your exercise through the camera, counts reps and tells you which body part to correct, with no recording. It runs as an Android app and as a website. An animated figure fills the screen. The camera picture is hidden unless you ask to see it, and it is never saved or sent.
 

@@ -139,12 +139,16 @@ const historyExercise = (d, n, rows) => { const key = `${d}|${n}`, word = rows.s
 /** Saved sets by day, newest day first. */
 const historyDays = () => { const days = new Map(); s.saved.forEach(r => { const d = new Date(r.time).toLocaleDateString(undefined, { dateStyle: "full" }); days.set(d, [...days.get(d) ?? [], r]); }); return [...days].reverse(); };
 
+/** The form for requests and bugs. It needs no account, and opens outside the app. */
+const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSdHOumLr4uN5Cli0IeZSTEUVHODtnft-LpMEBzXtZVBlA22kw/viewform";
+
 const screens = {
   home: () => `${s.begun ? current() : ""}${newsNote()}<div class="title"><h1>Your routines</h1>${button("assist", "Change with AI", "pill ai", "", "spark")}${button("routine", "New routine", "pill labelled", "", "plus")}</div>${savedNote()}
     <div class="tiles">${allRoutines().map(tile).join("")}</div>
     <h2 class="day">My exercises</h2>${s.own.length ? `<div class="card rows">${s.own.map(ownRow).join("")}</div>` : `<p class="quiet lead">Exercises you add or teach will show here.</p>`}
     <div class="pair two">${button("library", `Browse all ${library().length} exercises`, "pill")}${button("new", "Teach a new exercise", "pill")}</div>
-    <div class="pair links">${appButton()}<a class="pill" href="https://github.com/RJCONTACT/posture-coach" target="_blank" rel="noopener">GitHub</a></div>
+    <div class="pair links" style="margin-bottom:10px">${appButton()}<a class="pill" href="https://github.com/RJCONTACT/posture-coach" target="_blank" rel="noopener">GitHub</a></div>
+    <a class="pill wide" style="max-width:640px;margin:0 auto 14px" href="${FORM}" target="_blank" rel="noopener">Send a request or report a bug</a>
     <p class="quiet center">This is a trial version, not medical advice. Your camera picture stays on this device and is never saved. <a href="guide">How it works</a></p>${homeHint()}`,
   insights: () => `<div class="title"><h1>Insights</h1><span class="soon">Coming soon</span></div><p class="quiet lead">Your progress will show here, worked out from the sets in your History.</p>
     <div class="examples">${[["This week", "Workouts, sets and reps, next to last week", "bars"], ["One exercise over time", "Your reps, with the good ones marked", "line"], ["Weight lifted", "The heaviest weight in each workout", "weight"], ["Work on this", "The correction that comes up most", "aim"]].map(([title, about, draw]) => `<div class="card row example"><span class="chart">${icon(draw, 48)}</span><div class="grow"><h2>${title}</h2><p class="quiet">${about}</p></div></div>`).join("")}</div>
@@ -245,7 +249,7 @@ const screens = {
     <div class="bottom">${button("set", "Start next set", "big")}<div class="pair">${s.canSkip ? button("skip", "Skip exercise", "link center wide") : ""}${button("end", "End workout", "link center wide")}</div></div>`,
   done: () => `<h1 style="margin:24px 0 16px">${s.doneCount < s.workout.items.length ? "Workout ended" : "Workout done"}</h1>${s.workout.items.length > 1 ? `<p class="quiet" style="margin-bottom:14px">${s.doneCount} of ${s.workout.items.length} exercises done</p>` : ""}${s.results.map(result).join("")}${again()}${s.workout.items.length > 1 && s.pending.length ? `<h2 class="day">Still to do</h2><div class="card rows">${s.pending.map(i => itemRow(s.workout.items[i], s.workout.ids[i], i)).join("")}</div>` : ""}<div class="bottom">${s.doneCount < s.workout.items.length ? button("resume", "Keep going", "pill wide") : ""}${button("home", "Back to home", "big")}</div>`,
   history: () => `<div class="title"><h1>History</h1></div><details class="note"><summary>About your data and this trial</summary><div><h2>Saved only in this browser</h2><p class="quiet">Your sets, reps and weights are kept on this device, never pictures or video. The site counts visits, without cookies, but never sees your workouts. Clearing this site's data deletes your history. ${installed ? "" : "On iPhone, use Share, then Add to Home Screen, or Safari may clear it after a week away."}</p>
-    <h2 style="margin-top:14px">This is a trial version</h2><p class="quiet">Counts can be wrong. Exercises outside Upper Body Pull are new and less tested. More will be added based on your feedback.</p></div></details>
+    <h2 style="margin-top:14px">This is a trial version</h2><p class="quiet">Counts can be wrong. Exercises outside Upper Body Pull are new and less tested. More will be added based on your feedback. <a href="${FORM}" target="_blank" rel="noopener">Send a request</a></p></div></details>
     ${s.saved.length ? "" : `<p style="margin-top:14px">Finish a set and it will show up here.</p>`}
     <div class="cards">${historyDays().map(historyDay).join("")}</div>
     ${s.saved.length ? button("clear", "Delete history", "link danger center") : ""}`,
