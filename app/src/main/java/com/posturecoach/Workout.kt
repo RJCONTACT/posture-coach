@@ -11,7 +11,11 @@ import org.json.JSONObject
 /** One finished set. [fix] is what to work on, or empty when nothing was wrong. */
 data class SetResult(val exercise: String, val reps: Int, val good: Int, val fix: String, val weight: Double? = null)
 /** Which set and side comes next in one exercise. A set past the planned number means the exercise is done. */
-data class Spot(val set: Int = 1, val side: Side? = null) {
+data class Spot(
+    val set: Int = 1, val side: Side? = null,
+    /** Left out for this workout. It never comes back by itself, only when the person picks it. */
+    val skipped: Boolean = false,
+) {
     /** Where the exercise is after this set: the other side, or the next set. */
     fun after() = if (side == Side.LEFT) copy(side = Side.RIGHT) else Spot(set + 1, side?.let { Side.LEFT })
 }
@@ -44,8 +48,21 @@ data class Workout(
     val spot get() = spots[index]
     fun finished(i: Int) = spots[i].set > plan.items[i].sets
     val doneCount get() = spots.indices.count(::finished)
-    /** The next exercise with sets left, looking past the end to ones that were skipped. Null when there is none. */
-    val next get() = (1 until spots.size).map { (index + it) % spots.size }.firstOrNull { !finished(it) }
+    /** Such as "Skipped · 1 of 3 sets done". */
+    fun left(i: Int): String {
+        val done = spots[i].set - 1; val sets = "$done of ${plan.items[i].sets} sets done"
+        return if (!skipped(i)) (if (done > 0) sets else "Not started") else if (done > 0) "Skipped · $sets" else "Skipped"
+    }
+    fun skipped(i: Int) = spots[i].skipped && !finished(i)
+    /** The next exercise with sets left, looking past the end to ones that were jumped over. Not the skipped ones. Null when there is none. */
+    val next get() = (1 until spots.size).map { (index + it) % spots.size }.firstOrNull { !finished(it) && !spots[it].skipped }
+    /** Skipped or not finished, in the order of the routine. */
+    val pending get() = spots.indices.filterNot(::finished)
+    val canSkip get() = spots.size > 1 && (next != null || !finished(index))
+    /** Leaves out what is left of this exercise. */
+    fun skip() = if (finished(index)) this else copy(spots = spots.toMutableList().also { it[index] = spot.copy(skipped = true) })
+    /** Goes to an exercise, also to one that was skipped. */
+    fun goTo(i: Int) = copy(index = i, spots = spots.toMutableList().also { it[i] = it[i].copy(skipped = false) })
     val over get() = part.isEmpty() && doneCount == spots.size
 
     /** After the current set was saved: this exercise moves on to its next side or set. */
@@ -72,7 +89,7 @@ data class Workout(
     fun write(): String = JSONObject().put("routine", routine ?: JSONObject.NULL).put("name", plan.name).put("index", index).put("at", at)
         .put("items", JSONArray(plan.items.mapIndexed { i, it ->
             JSONObject().put("options", JSONArray(it.options)).put("sets", it.sets).put("reps", it.reps).put("weight", it.weight)
-                .put("chosen", chosen[i]).put("set", spots[i].set).put("side", spots[i].side?.label.orEmpty())
+                .put("chosen", chosen[i]).put("set", spots[i].set).put("side", spots[i].side?.label.orEmpty()).put("skipped", spots[i].skipped)
         }))
         .put("part", cues(part))
         .apply { last?.let { put("last", JSONObject().put("index", it.index).put("set", it.spot.set).put("side", it.spot.side?.label.orEmpty()).put("part", cues(it.part))) } }
@@ -95,7 +112,7 @@ data class Workout(
             val o = JSONObject(text!!); val rows = o.getJSONArray("items").objects()
             val chosen = rows.map { it.getString("chosen") }; val index = o.getInt("index")
             require(chosen.isNotEmpty() && index in chosen.indices && chosen.all { it in all })
-            fun spot(r: JSONObject) = Spot(r.getInt("set").coerceAtLeast(1), Side.entries.firstOrNull { it.label == r.getString("side") })
+            fun spot(r: JSONObject) = Spot(r.getInt("set").coerceAtLeast(1), Side.entries.firstOrNull { it.label == r.getString("side") }, r.optBoolean("skipped"))
             fun part(r: JSONObject, i: Int) = r.getJSONArray("part").let { p ->
                 val rules = all.getValue(chosen[i]).rules
                 (0 until p.length()).map { n -> RepResult(p.getJSONArray(n).strings().mapNotNull { cue -> rules.firstOrNull { it.cue == cue } }) }

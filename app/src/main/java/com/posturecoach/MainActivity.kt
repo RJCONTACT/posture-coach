@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        camera = PoseCamera(applicationContext, model::onBody, model::onPicture, model::onError)
+        camera = PoseCamera(applicationContext, model::onBody, model::onPicture, model::onError, model::onMoved)
         setContent {
             MaterialTheme(darkColorScheme(
                 primary = Palette.accent, onPrimary = Color(0xFF00183D), background = Palette.bg, surface = Palette.bg, onSurface = Palette.text,
@@ -272,10 +272,10 @@ private fun Ready(m: CoachModel) {
                 else -> ask.launch(Manifest.permission.CAMERA)
             }
         }
-        val swap = m.here != null && m.canSwap(m.index); val skip = m.workout?.next != null
+        val swap = m.here != null && m.canSwap(m.index); val skip = m.workout?.canSkip == true
         if (swap || skip) Row {
             if (swap) Box(Modifier.weight(1f)) { Link("Swap exercise") { m.openSwap(m.index) } }
-            if (skip) Box(Modifier.weight(1f)) { Link("Skip for now") { m.skip() } }
+            if (skip) Box(Modifier.weight(1f)) { Link("Skip exercise") { m.skip() } }
         } else Spacer(Modifier.height(16.dp))
     }
 }
@@ -413,7 +413,7 @@ private fun Paused(m: CoachModel) = Column(Modifier.fillMaxSize()) {
     Spacer(Modifier.height(12.dp)); Big("Continue set") { m.startSet() }
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(10.dp)) {
         if (done > 0) Pill("Finish set", Modifier.weight(1f).height(52.dp)) { m.finishSet() }
-        if (m.workout?.next != null) Pill("Next exercise", Modifier.weight(1f).height(52.dp)) { m.skip() }
+        if (m.workout?.canSkip == true) Pill(if (m.workout?.finished(m.index) == true) "Next exercise" else "Skip exercise", Modifier.weight(1f).height(52.dp)) { m.skip() }
     }
     Link("End workout") { m.end() }
 }
@@ -440,7 +440,10 @@ private fun Rest(m: CoachModel) = Column(Modifier.fillMaxSize(), horizontalAlign
         m.results.lastOrNull()?.let { Result(it) }
     }
     Spacer(Modifier.height(12.dp)); Big("Start next set") { m.startSet() }
-    Link("End workout") { m.end() }
+    Row(Modifier.fillMaxWidth()) {
+        if (m.workout?.canSkip == true) Box(Modifier.weight(1f)) { Link("Skip exercise") { m.skip() } }
+        Box(Modifier.weight(1f)) { Link("End workout") { m.end() } }
+    }
 }
 
 @Composable
@@ -449,6 +452,15 @@ private fun Done(m: CoachModel) = Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.height(24.dp)); Title(if (m.workout?.let { it.doneCount < it.spots.size } == true) "Workout ended" else "Workout done")
         m.workout?.let { if (it.spots.size > 1) Quiet("${it.doneCount} of ${it.spots.size} exercises done") }
         Spacer(Modifier.height(16.dp)); m.results.forEach { Result(it) }; Again(m)
+        m.workout?.takeIf { it.spots.size > 1 && it.pending.isNotEmpty() }?.let { w ->
+            Text("Still to do", Modifier.padding(start = 4.dp, top = 14.dp, bottom = 8.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Column(Modifier.card().padding(8.dp)) {
+                w.pending.forEachIndexed { n, i ->
+                    if (n > 0) Line(Modifier.padding(horizontal = 6.dp))
+                    Numbered("${i + 1}", m.exercises.getValue(w.chosen[i]), w.left(i), Modifier.clip(RoundedCornerShape(20.dp)).clickable { m.open(i) }.padding(horizontal = 6.dp, vertical = 12.dp))
+                }
+            }
+        }
     }
     if (m.workout?.let { it.doneCount < it.spots.size } == true) { Pill("Keep going", Modifier.fillMaxWidth().height(52.dp)) { m.resume() }; Spacer(Modifier.height(10.dp)) }
     Big("Back to home") { m.home() }; Spacer(Modifier.height(16.dp))

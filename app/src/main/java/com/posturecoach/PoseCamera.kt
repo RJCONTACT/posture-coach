@@ -46,8 +46,9 @@ import java.util.concurrent.TimeUnit
  */
 class PoseCamera(
     private val context: Context, private val onBody: (Long, Body?, Sign?) -> Unit,
-    private val onPicture: (Bitmap) -> Unit, private val onError: (String) -> Unit,
+    private val onPicture: (Bitmap) -> Unit, private val onError: (String) -> Unit, onMoved: () -> Unit = {},
 ) {
+    private val tilt = Tilt(context, onMoved)
     /** Set while the user has the camera view open. The picture goes to the screen and nowhere else. */
     @Volatile var showPicture = false
 
@@ -67,6 +68,7 @@ class PoseCamera(
 
     fun start(owner: LifecycleOwner) {
         val mine = ++session
+        tilt.start()
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
             if (mine != session) return@addListener
@@ -76,6 +78,7 @@ class PoseCamera(
 
     fun stop() {
         session++
+        tilt.stop()
         provider?.unbindAll()
         worker.execute { landmarker?.close(); landmarker = null; fingers?.close(); fingers = null; gloves?.close(); gloves = null; reader = SignReader() }
     }
@@ -123,11 +126,13 @@ class PoseCamera(
                 )
             }
             val sign = body?.let { findSign(upright, it, now) }
+            // Signs are looked for in the picture as it is. Counting needs to know which way is up.
+            val level = body?.upright(tilt.roll)
             if (upright !== raw) raw.recycle()
             // A picture on screen is still being drawn, so the system clears it up instead.
             val shown = showPicture
             if (!shown) upright.recycle()
-            main.post { if (mine == session) { onBody(now, body, sign); if (shown) onPicture(upright) } }
+            main.post { if (mine == session) { onBody(now, level, sign); if (shown) onPicture(upright) } }
         } catch (e: Exception) {
             main.post { if (mine == session) onError("Posture tracking stopped working. Go back and start the set again.") }
         }

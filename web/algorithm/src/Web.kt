@@ -12,11 +12,12 @@ class WebExercise(val id: String, text: String) {
     val steps = ex.steps.toTypedArray()
     val camera = ex.camera
     val sideView = ex.sideView
+    val byArms = ex.byArms
     val eachSide = ex.eachSide
     val group = ex.group
     val equipment = ex.equipment
     val similar = ex.similar
-    val rep = "${ex.repMetric.label} ${ex.repFrom.toInt()}° to ${ex.repTo.toInt()}°"
+    val rep = ex.travel?.takeIf { ex.repMetric == Metric.HEIGHT }?.let { "${it.part} going ${if (it.down) "down" else "up"}" } ?: "${ex.repMetric.label} ${ex.repFrom.toInt()}° to ${ex.repTo.toInt()}°"
     val weightTitle = ex.weightTitle
     val weightHint = ex.weightHint
     val weightStep = ex.weightStep
@@ -48,6 +49,9 @@ class WebPlan(text: String) {
     val items = plan.items.map { WebItem(it.options.toTypedArray(), it.sets, it.reps, it.weight) }.toTypedArray()
 }
 class WebItem(val options: Array<String>, val sets: Int, val reps: String, val weight: String)
+
+/** The same text with whole numbers as words, for the voice. */
+fun spoken(text: String): String = Spoken.text(text)
 
 /** Weights are in kilograms, or null when not entered. */
 fun parseWeight(text: String): Double? = Weight.parse(text)

@@ -138,7 +138,7 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         // Every cue is in English, so another language's voice would read it wrongly.
         tts.language = Locale.getDefault().let { if (it.language == "en") it else Locale.US }
     }
-    private fun say(s: String) { if (sound && ttsReady) tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, s) }
+    private fun say(s: String) { if (sound && ttsReady) tts.speak(Spoken.text(s), TextToSpeech.QUEUE_FLUSH, null, s) }
 
     /** The workout in progress, if it belongs to the routine on screen. */
     val here get() = workout?.takeIf { it.routine != null && !alone && it.routine == key }
@@ -191,7 +191,8 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     fun open(i: Int) {
         val w = here
         if (w == null) { val p = plan; val ids = chosen.toList(); val id = key; startNew { Workout.start(id, p, ids, i, exercises) }; return }
-        if (i != w.index) { keepSet(); put(workout!!.copy(index = i)) }
+        if (i != w.index) keepSet()
+        put(workout!!.goTo(i))
         enter()
     }
     fun startWorkout() { if (here?.begun == true) resume() else open(0) }
@@ -199,12 +200,18 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     fun resume() {
         val w = workout ?: return
         key = w.routine.orEmpty(); alone = w.routine == null; plan = w.plan; chosen.clear(); chosen.addAll(w.chosen)
-        if (w.finished(w.index) && w.part.isEmpty()) w.next?.let { put(w.copy(index = it)) }
+        if ((w.finished(w.index) || w.skipped(w.index)) && w.part.isEmpty()) (w.next ?: w.pending.firstOrNull())?.let { put(w.goTo(it)) }
         enter()
     }
     /** The screen to be on before a set: Paused if it has reps already. */
     private fun enter() { rest?.cancel(); error = null; screen = if (workout!!.part.isEmpty()) Screen.READY else Screen.PAUSED }
-    fun skip() { val i = workout?.next ?: return; keepSet(); put(workout!!.copy(index = i)); enter() }
+    /** Leaves this exercise out of today's workout. After the last one, the summary shows what was skipped. */
+    fun skip() {
+        if (workout?.canSkip != true) return
+        rest?.cancel(); keepSet(); put(workout!!.skip())
+        val i = workout!!.next
+        if (i == null) end() else { put(workout!!.copy(index = i)); enter() }
+    }
 
     /** Stops the set for now. Its reps are kept, and the camera goes off. */
     fun pause() { if (screen != Screen.WORKING) return; hold(); say("Paused"); screen = Screen.PAUSED }
@@ -461,8 +468,8 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
             while (repEnds.size < live.reps.size) repEnds += t
             val stop = palm.see(t, sign); notice(t, palm.holding, "Palm seen")
             if (stop) {
-                // Letting go and lifting the hand can look like one more rep.
-                live = live.copy(reps = live.reps.take(repEnds.count { it <= palm.since - LIFT_MS }))
+                // Letting go and lifting the hand can look like one more rep, when the arms are what counts.
+                if (exercise.byArms) live = live.copy(reps = live.reps.take(repEnds.count { it <= palm.since - LIFT_MS }))
                 finishSet(End.PALM); return
             }
         }
@@ -477,6 +484,9 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
         else if (t - unseenSince > 5000) { say(live.missing?.let { "I can't see your $it. Move back or tilt the phone." } ?: "I can't see you"); unseenSince = t + 10_000 }
         if (live.setDone) finishSet(if (live.seen) End.IDLE else End.AWAY)
     }
+
+    /** The phone was picked up or fell over. That is not a rep. */
+    fun onMoved() { if (screen == Screen.WORKING) coach?.phoneMoved() }
 
     /** Says that a sign was seen, so nobody has to walk up to the phone to check. */
     private fun notice(t: Long, seen: Boolean, words: String) {

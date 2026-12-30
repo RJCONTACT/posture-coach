@@ -57,6 +57,8 @@ data class Exercise(
     val travel: Travel? = null,
 ) {
     val sideView get() = camera.startsWith("side", true)
+    /** True when the arms make the rep, so that lifting a hand for a sign can look like one more. */
+    val byArms get() = travel == null && repMetric in listOf(Metric.ELBOW, Metric.UPPER_ARM, Metric.RAISE)
 
     companion object {
         private val metricNames = (Metric.entries - Metric.HEIGHT).sortedByDescending { it.label.length }.joinToString("|") { it.label }

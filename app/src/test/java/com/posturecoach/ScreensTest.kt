@@ -152,7 +152,7 @@ class ScreensTest {
         ui.onNodeWithText("Hide camera").performClick(); tick(); assertEquals(null, model.picture); assertEquals("and to stop", false, ui.activity.camera.showPicture)
         ui.onNodeWithText("Set details").performClick(); tick()
         ui.onNodeWithText("2 reps, 1 with good form").assertIsDisplayed(); shot("4-good")
-        repeat(100) { feed(0.0) }
+        repeat(100) { feed(0.0) }; assertEquals("still catching their breath", Screen.WORKING, model.screen); repeat(110) { feed(0.0) }
         tick(); assertEquals(Screen.REST, model.screen); assertEquals("next set", 9, model.lastReps)
         shot("5-rest"); ui.onNodeWithText("Not finished? Continue that set").assertIsDisplayed(); ui.onRoot().performTouchInput { swipeUp(centerY, centerY - 700f) }; tick(1500)
         ui.onNodeWithText("Dumbbell Bicep Curl: 2 reps at 11 kg").assertIsDisplayed(); shot("5a-rest-result")
@@ -175,7 +175,13 @@ class ScreensTest {
         assertEquals("kept after a restart", 2, CoachModel(model.getApplication()).set)
         ui.onAllNodesWithText("Continue")[0].performClick(); tick(); assertEquals(Screen.READY, model.screen); ui.onNodeWithText("Set 2 of 3", substring = true).assertIsDisplayed()
         ui.runOnUiThread { model.end() }; tick(); ui.onNodeWithText("Workout ended").assertIsDisplayed(); shot("5e-ended")
-        ui.onNodeWithText("Keep going").performClick(); tick(); assertEquals(Screen.READY, model.screen); ui.runOnUiThread { model.end() }; tick()
+        ui.onNodeWithText("Keep going").performClick(); tick(); assertEquals(Screen.READY, model.screen)
+        // A skipped exercise is left out of today, and the summary lists it.
+        ui.onNodeWithText("Skip exercise").performClick(); tick(); assertEquals("Hammer Curl", model.exercise.name); ui.onNodeWithText("Back to routine").performClick(); tick(500); shot("5f-skipped-plan"); ui.onNodeWithText("Skipped · 1 of 3 sets done").assertIsDisplayed()
+        ui.onNodeWithText("Continue workout").performClick(); tick(); repeat(4) { ui.onNodeWithText("Skip exercise").performClick(); tick() }
+        assertEquals("nothing comes back by itself", Screen.DONE, model.screen); ui.onNodeWithText("Still to do").assertIsDisplayed(); shot("5g-ended-skipped")
+        scroll(ui.onNodeWithText("Skipped · 1 of 3 sets done")).performClick(); tick(); assertEquals(Screen.READY, model.screen); assertEquals("Dumbbell Bicep Curl" to 2, model.exercise.name to model.set)
+        ui.runOnUiThread { model.end() }; tick()
         ui.onNodeWithText("Back to home").performClick(); tick(); ui.onNodeWithText("Workout in progress").assertDoesNotExist()
         ui.onNodeWithText("History").performClick(); tick()
         ui.onNodeWithText("Saved only on this phone").assertDoesNotExist(); shot("6a-history-closed")
@@ -277,7 +283,7 @@ class ScreensTest {
     @Test fun oneExerciseFromTheList() {
         ui.mainClock.autoAdvance = false
         val model = ViewModelProvider(ui.activity)[CoachModel::class.java]
-        tick(1500); scroll(ui.onNodeWithText("Browse all 72 exercises")).performClick(); tick(); tap("Chest"); shot("16-library")
+        tick(1500); scroll(ui.onNodeWithText("Browse all 76 exercises")).performClick(); tick(); tap("Chest"); shot("16-library")
         ui.onNodeWithText("8 exercises").assertIsDisplayed(); tap("Bench Press"); shot("17-bench-press")
         ui.onNodeWithText("Set 1 of 3 · target 10 reps").assertIsDisplayed()
         tap("Back to exercises"); assertEquals("the search is still there", "chest", model.group); assertEquals(Screen.LIBRARY, model.screen)
@@ -390,7 +396,7 @@ class ScreensTest {
     @Test fun everyFigure() {
         val all = Routines.find(ViewModelProvider(ui.activity)[CoachModel::class.java].exercises.values, "", "")
         ui.runOnUiThread { ui.activity.setContent { Column(Modifier.fillMaxSize().background(Palette.bg)) { all.chunked(7).forEach { row -> Row(Modifier.weight(1f)) { row.forEach { Still(it, Modifier.weight(1f).fillMaxHeight().padding(3.dp)) } } } } } }
-        ui.waitForIdle(); shot("18-figures"); assertEquals(72, all.size)
+        ui.waitForIdle(); shot("18-figures"); assertEquals(76, all.size)
     }
 
     @Test fun oneSidedExerciseDoesLeftThenRight() {

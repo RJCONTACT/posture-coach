@@ -258,5 +258,56 @@ class CoachTest {
         assertTrue(plan.items.flatMap { it.options }.all { id -> all.any { it.id == id } })
     }
 
+    /** What a gym does to a squat: a rack hides the legs, the tracker guesses, and the body flips over at the bottom. */
+    private fun gym(b: Body, noise: java.util.Random, deep: Boolean): Body {
+        val f = b.flat.toMutableList(); val v = b.visibility.toMutableList()
+        for (i in 25..32) { f[i] = V(f[i].x + noise.nextGaussian() * .12, f[i].y + noise.nextGaussian() * .12, 0.0); v[i] = .3 + noise.nextDouble() * .5 }
+        if (deep) { val lift = f[11].y - f[23].y; for (i in listOf(23, 24)) f[i] = V(f[i].x, f[i].y + lift * 1.6, 0.0) }
+        return Body(f, b.world, v)
+    }
+
+    @Test fun squatsAreCountedWhenARackHidesTheLegs() = each(all.filter { it.travel?.part == "shoulders" && it.travel?.down == true }) { ex ->
+        val c = Coach(ex); val m = Motion.of(ex); val noise = java.util.Random(5); var t = 0L; var live = Live()
+        for (i in 0..370) { val w = if (i !in 20..349) 0.0 else (1 - cos(2 * PI * (i - 20) / 33)) / 2; live = c.frame(t, gym(body(m.pose(w)), noise, w > .9)); t += 90 }
+        assertEquals(10, live.reps.size)
+    }
+
+    @Test fun movingThePhoneIsNotARep() {
+        val ex = all.first { it.id == "barbell-back-squat" }; val m = Motion.of(ex)
+        fun reps(tell: Boolean): Int {
+            val c = Coach(ex); var live = Live()
+            for (i in 0..60) {
+                // The whole picture goes up and down as the phone is lifted and put back.
+                val y = if (i in 20..45) kotlin.math.sin(PI * (i - 20) / 25) * .5 else 0.0
+                val b = body(m.pose(0.0)); if (tell && y > 0) c.phoneMoved()
+                live = c.frame(i * 90L, Body(b.flat.map { V(it.x, it.y + y, 0.0) }, b.world, b.visibility))
+            }
+            return live.reps.size
+        }
+        assertEquals(1, reps(false)); assertEquals(0, reps(true))
+    }
+
+    @Test fun aPhoneOnItsSideSeesTheSame() = each(all.filter { it.id in listOf("glute-bridge", "bodyweight-squat", "seated-cable-row", "standing-calf-raise") }) { ex ->
+        for (roll in listOf(-90.0, 90.0, 20.0)) {
+            val c = Coach(ex); val m = Motion.of(ex); var live = Live()
+            for (i in 0..185) { val w = if (i !in 10..175) 0.0 else (1 - cos(2 * PI * (i - 10) / 33)) / 2; live = c.frame(i * 90L, body(m.pose(w)).upright(-roll).upright(roll)) }
+            assertEquals(5, live.reps.size); assertTrue("$roll ${live.reps}", live.reps.all { it.good })
+        }
+        val b = Body(List(33) { V(-1.0, 0.0, 0.0) }, List(33) { V(-1.0, 0.0, 0.0) }, List(33) { 1.0 }).upright(90.0).flat[0]
+        assertEquals("a head on the left goes to the top", 0.0, b.x, 1e-9); assertEquals(-1.0, b.y, 1e-9)
+    }
+
+    @Test fun walkingAboutIsNotACalfRaise() {
+        val ex = all.first { it.id == "standing-calf-raise" }; val c = Coach(ex); var live = Live()
+        for (i in 0..200) { val b = body(Motion.of(ex).pose(0.0)); val x = i * .04; val y = .02 * kotlin.math.sin(i * .9); live = c.frame(i * 90L, Body(b.flat.map { V(it.x + x, it.y + y, 0.0) }, b.world, b.visibility)) }
+        assertEquals(0, live.reps.size)
+    }
+
+    @Test fun numbersAreSpokenAsWords() {
+        assertEquals("twenty-four", Spoken.text("24")); assertEquals("ten. Target reached.", Spoken.text("10. Target reached."))
+        assertEquals("Set done. one reps. Rest for seventy-five seconds.", Spoken.text("Set done. 1 reps. Rest for 75 seconds."))
+        assertEquals("one hundred and five", Spoken.text("105")); assertEquals("forty", Spoken.text("40")); assertEquals("22.5 kg", Spoken.text("22.5 kg"))
+    }
+
     private companion object { val GROUPS = listOf("legs", "chest", "back", "shoulders", "arms", "core") }
 }

@@ -21,14 +21,14 @@ Needs Android 9 or later on a 64-bit ARM phone, such as a Google Pixel.
 - Hold up an **open palm**, fingers pointing up, to finish the set.
 - Hand signs also work in gloves, both full-finger and half-finger gym gloves. Hold your hand still while you show one.
 - Good posture shows blue. The part to correct turns red, and the app says what to change.
-- Reps are in the panel at the bottom. A set also ends by itself after 10 seconds without moving, or 30 seconds out of view. The app says why, and you can continue the set.
+- Reps are in the panel at the bottom. A set also ends by itself after 20 seconds without moving, or 30 seconds out of view. The app says why, and you can continue the set.
 - The camera is off while you rest.
 - Tap **Pause**, or go back, to put a set on hold with its reps kept. A thumbs up carries on. A rest can be paused too.
 - Reps are counted aloud, and the app says when you reach your target. If a set ended by mistake, tap **Not finished?** to carry on with it.
 - Leave a workout whenever you like. **Continue** on the home screen takes you back to the same set, even after closing the app, for up to 12 hours.
 - The bar at the bottom goes between **Home**, **History** and **Insights**, which is coming soon. It shrinks as you scroll down.
 - Start one of the five built-in routines: Upper Body Pull, Upper Body Push, Arms and Upper Chest, Lower Body and Abs, or Posterior Chain and Abs.
-- Tap **New routine** to make your own day, such as Leg day, from 72 exercises. Or browse the list and do a single exercise.
+- Tap **New routine** to make your own day, such as Leg day, from 76 exercises. Or browse the list and do a single exercise.
 - Tap **Change with AI** to have an assistant such as Gemini or Claude change your routines. Copy them, paste them into the assistant with your request, then paste its answer back. The change is shown inside the routine, line by line. Nothing is saved until you say so, and you can undo it.
 - Exercises outside Upper Body Pull are new and less tested. If a count looks wrong, trust your own.
 - Enter the weight you lift on the exercise screen or during a rest. It is kept for next time and saved with each set. With a dumbbell in each hand, enter the weight of one. You can add or correct weights under History.
@@ -41,7 +41,7 @@ Body tracking runs on the phone. The app has no internet permission, so it canno
 The website keeps your camera picture, routines and history on your device too. It counts visits with Cloudflare Web Analytics, without cookies.
 
 ## Add an exercise
-There are 72 exercises in `exercises/`. To add one, add a Markdown file there, and list it in a file in `plans/` if it belongs in a built-in routine. Each file there is one routine. No code is needed. The checks are plain lines:
+There are 76 exercises in `exercises/`. To add one, add a Markdown file there, and list it in a file in `plans/` if it belongs in a built-in routine. Each file there is one routine. No code is needed. The checks are plain lines:
 
 ```
 ## Rep
@@ -54,6 +54,7 @@ elbow 150 to 65
 ```
 
 - Angles you can use: `elbow`, `upper arm`, `raise`, `lean`, `hip`, `knee`, `arm gap`.
+- A line such as `shoulders down 40` under Rep counts by how far a part of the body goes up or down in the picture, so reps still count when a rack or a machine hides the knees. It can be `shoulders`, `hips`, `knees` or `feet`. The number is the smallest rep, in hundredths of the distance from hips to shoulders. The angle then only says how deep a rep was, and can be left out, as in [standing-calf-raise.md](exercises/standing-calf-raise.md).
 - `moves` compares with the start of the rep. `at the end` checks only the hardest point.
 - `Sides: each` counts left and right separately, for one-arm or one-leg exercises.
 - `Group:` is legs, chest, back, shoulders, arms or core. With it, the app also notices when someone does a clearly different exercise.

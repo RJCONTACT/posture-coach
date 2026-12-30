@@ -30,8 +30,18 @@ class WorkoutTest {
     }
     private fun Workout.side() = spot.side
 
-    @Test fun skippedOnesComeBack() {
+    @Test fun onesJumpedOverComeBack() {
         val w = start(1).kept(done).kept(done); assertEquals(2, w.next); assertEquals(0, w.copy(index = 2).kept(done).next)
+    }
+
+    @Test fun skippedOnesStayAway() {
+        var w = start().kept(done).skip(); assertEquals(true, w.skipped(0)); assertEquals(1, w.next); assertEquals("Skipped · 1 of 2 sets done", w.left(0))
+        assertEquals(w, Workout.read(w.write(), all))
+        w = w.copy(index = 1).kept(done).kept(done); assertEquals(2, w.next); w = w.copy(index = 2); assertEquals(true, w.canSkip)
+        w = w.skip(); assertEquals(null, w.next); assertEquals(1, w.doneCount); assertEquals(listOf(0, 2), w.pending); assertEquals("Skipped", w.left(2)); assertEquals(false, w.over)
+        // Picking one from the summary brings it back, at the set where it was left.
+        w = w.goTo(0); assertEquals(false, w.skipped(0)); assertEquals(Spot(2), w.spot); assertEquals(null, w.next)
+        assertEquals("a finished one is not skipped", w.kept(done), w.kept(done).skip())
     }
 
     @Test fun savedAndReadBack() {
