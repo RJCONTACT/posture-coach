@@ -535,6 +535,7 @@ From top to bottom: exercise name with Watching under it and Show camera at the 
 
 - Good form: the working muscles and cue are `accent`, over `halo`.
 - Correction: that body part and the cue turn `wrong`, over `halo-wrong`. Correct one thing at a time.
+- On a phone, a 48px round button with a white flip icon on 72% black sits on the picture, 12px from its bottom right corner, only while the picture is showing. It switches between the front and back camera. This is the one button allowed there, and it never touches the figure.
 - With the camera on, the figure moves to a small box at the top left, 12px in, with a 16 corner.
 
 ### New version of the Android app
@@ -546,7 +547,7 @@ From top to bottom: exercise name with Watching under it and Show camera at the 
 
 ### Camera choice
 
-Asked once, before the camera turns on for the first time. Each camera is a `card` to tap, with its name, what it means for the workout in `small`, and an arrow. One card below says that the picture is never saved or sent. On a computer there is one `glow` button instead. The choice can be changed with a Switch on the exercise's page.
+Asked once, before the camera turns on for the first time. The two cameras are `card`s side by side, each with a drawing of the phone as you see it while you train: the screen with you on it, or the back. The camera in use is lit in `accent`. Below it are its name and what it means for the workout in `small`. One card below says that the picture is never saved or sent. On a computer there is one `glow` button instead. The choice can be changed with a Switch on the exercise's page.
 
 ### Change row and tag
 

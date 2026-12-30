@@ -1,7 +1,9 @@
 # What's new
 
 ## Website, 30 December 2026
-- OneMore asks which camera to use, front or back, before it turns on for the first time. It remembers the choice, and you can change it on the page of any exercise. On a computer it asks before it turns on the webcam.
+- OneMore asks which camera to use, front or back, before it turns on for the first time, with a drawing of each. It remembers the choice, and you can change it on the page of any exercise. On a computer it asks before it turns on the webcam.
+- While the picture is showing, a button on it switches between front and back. A set that was running keeps its reps and waits for a thumbs up again.
+- Fixed: the website opened the camera again when it counted the first rep of a set, which interrupted tracking.
 - With the back camera you can't see the screen, so you follow the voice. Counting with the back camera has not been confirmed in a real workout yet.
 - The Android app button shows when the app was released, and says New for the first two weeks.
 - When a newer Android app is out, people who have used the website before see a slim strip on Home. It goes away once they tap Download or close it.
