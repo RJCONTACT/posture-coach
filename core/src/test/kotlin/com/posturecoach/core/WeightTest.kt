@@ -17,6 +17,8 @@ class WeightTest {
 
     @Test fun lastTimeInWords() {
         val none = listOf("", "")
+        assertEquals("Set 2 last time: 40 kg, 8 reps", Weight.before(40.0, 8, 2, "")); assertEquals("Last time: 12.5 kg, 1 rep", Weight.before(12.5, 1, null, ""))
+        assertEquals("Set 1 on 14 December: 40 kg, 8 reps", Weight.before(40.0, 8, 1, "14 December")); assertEquals("On 14 December: 40 kg, 8 reps", Weight.before(40.0, 8, null, "14 December"))
         assertEquals("11, 9 reps", Weight.summary(listOf(11, 9), none, listOf(null, null)))
         assertEquals("11, 9 reps at 10 kg", Weight.summary(listOf(11, 9), none, listOf(10.0, 10.0)))
         assertEquals("11 reps at 10 kg, 1 rep at 12.5 kg", Weight.summary(listOf(11, 1), none, listOf(10.0, 12.5)))

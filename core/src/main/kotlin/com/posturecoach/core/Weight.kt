@@ -17,6 +17,9 @@ object Weight {
     fun label(kg: Double?): String = if (kg == null) "" else "${number(kg)} kg"
     /** One tap up or down. Below the first step there is no weight. */
     fun step(kg: Double?, by: Double): Double? = (round(((kg ?: 0.0) + by) * 100) / 100).coerceAtMost(MOST).takeIf { it > 0 }
+    /** One earlier set, such as "Set 2 last time: 40 kg, 8 reps". [set] is null when it was another set than the one coming up. [on] is its date, such as "14 December", or empty for the last time. */
+    fun before(kg: Double, reps: Int, set: Int?, on: String): String =
+        (listOfNotNull(set?.let { "Set $it" }, if (on.isEmpty()) "last time" else "on $on").joinToString(" ") + ": ${label(kg)}, $reps rep${if (reps == 1) "" else "s"}").replaceFirstChar { it.uppercase() }
     /** Earlier sets in words, such as "11, 9 reps at 10 kg". The weight is said once when it was the same throughout. */
     fun summary(reps: List<Int>, sides: List<String>, kg: List<Double?>): String {
         val same = kg.distinct().size == 1
@@ -29,6 +32,8 @@ object Weight {
 /** Nothing is lifted in these unless someone adds weight, such as with a belt or vest. */
 private val Exercise.bodyweight get() = equipment.lowercase().let { e -> e == "none" || listOf("bench", "pull-up bar", "low bar", "dip bars", "back extension bench").any { it == e } }
 val Exercise.weightTitle get() = if (bodyweight) "Extra weight" else "Weight"
+/** Said when this exercise was done before, but never with a weight. Empty when it doesn't need one. */
+val Exercise.noWeightYet get() = if (bodyweight) "" else "No weight saved yet. Add it to see it next time."
 /** Says what the number means, so that everyone counts the same way. */
 val Exercise.weightHint get() = when {
     bodyweight -> "The total you add, if any"

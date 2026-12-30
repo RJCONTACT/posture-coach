@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.posturecoach.core.Side
 import com.posturecoach.core.Weight
+import com.posturecoach.core.noWeightYet
 import com.posturecoach.core.weightHint
 import com.posturecoach.core.weightStep
 import com.posturecoach.core.weightTitle
@@ -397,6 +398,10 @@ private fun WeightCard(m: CoachModel, title: String, brief: Boolean = false) = C
     // The planned weight belongs to the planned exercise, not to a swap.
     val planned = m.item.weight.takeIf { it.isNotEmpty() && ex.id == m.item.options.first() }?.let { "Planned: $it" }
     if (!brief) listOfNotNull(planned, ex.weightHint.ifEmpty { null }).forEach { Quiet(it) }
+    // Before the first set, the top of the page already gives the weights of last time.
+    val before = m.lastTime
+    if (brief || before.none { it.weight != null }) m.lastWeight?.let { Text(it, fontSize = 15.sp, lineHeight = 21.sp) }
+        ?: ex.noWeightYet.takeIf { !brief && it.isNotEmpty() && before.isNotEmpty() && m.weight == null }?.let { Quiet(it) }
     Row(Modifier.padding(top = 10.dp).fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         val by = Weight.number(ex.weightStep)
         Pill("−", Modifier.semantics { contentDescription = "$by kg less" }, m.weight != null) { step(-ex.weightStep) }

@@ -246,6 +246,29 @@ class ScreensTest {
         ui.runOnUiThread { model.pause() }; tick(); assertTrue("paused", staysOn())
         ui.runOnUiThread { model.home() }; tick(); assertFalse("home again", staysOn())
     }
+    /** In the gym on 30 December, the last weights had to be looked up in another app. */
+    @Test fun lastWeightBeforeEachSet() {
+        ui.mainClock.autoAdvance = false
+        val model = ViewModelProvider(ui.activity)[CoachModel::class.java]; tick(1500)
+        val name = "Dumbbell Bicep Curl"; val at = model.plan.items.indexOfFirst { model.exercises.getValue(it.options.first()).name == name }; val now = LocalDateTime.now()
+        fun row(at: LocalDateTime, set: Int, reps: Int, kg: Double?) = SavedSet(at, name, set, reps, reps, "", weight = kg)
+        fun rest() = ui.runOnUiThread { model.startSet(); model.live = Live(reps = listOf(RepResult(emptyList()))); model.finishSet() }
+        ui.runOnUiThread { model.end(); model.home(); model.clearHistory(); model.saved.addAll(listOf(row(now.minusDays(3), 1, 9, null), row(now.minusDays(3), 2, 8, null))); model.open(at) }; tick(500)
+        ui.onNodeWithText("No weight saved yet", substring = true).assertExists(); shot("8a-no-weight-yet")
+        ui.runOnUiThread { model.weight = 12.0 }; tick(); assertEquals("a weight that was planned, by hand or with AI, is there without a workout", 12.0, model.weight!!, 0.0)
+        assertEquals(0, ui.onAllNodesWithText("No weight saved yet", substring = true).fetchSemanticsNodes().size)
+
+        // A day without weights doesn't hide the one before it.
+        val old = now.minusDays(10); ui.runOnUiThread { model.saved.addAll(0, listOf(row(old, 1, 10, 10.0), row(old, 2, 8, 12.5))) }
+        assertEquals("Set 1 on ${old.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", java.util.Locale.ENGLISH))}: 10 kg, 10 reps", model.lastWeight)
+        ui.runOnUiThread { model.home(); model.open(at) }; tick(500); ui.onNodeWithText(model.lastWeight!!).assertExists(); shot("8b-older-weight")
+
+        // Between sets it is the weight of the set that comes next, and today's own weight stays in the field.
+        ui.runOnUiThread { model.saved.removeAll { it.weight == null } }; rest(); tick(500); assertEquals(Screen.REST, model.screen)
+        ui.onNodeWithText("Set 2 last time: 12.5 kg, 8 reps").assertExists(); assertEquals(12.0, model.weight!!, 0.0); shot("8c-rest-weight")
+        rest(); tick(); assertEquals("that day had two sets", "Last time: 12.5 kg, 8 reps", model.lastWeight)
+        ui.runOnUiThread { model.end(); model.home(); model.clearHistory() }
+    }
     /** A rest that ran out while another app was open is over on return. */
     @Test fun restEndsWhileAway() {
         ui.mainClock.autoAdvance = false
