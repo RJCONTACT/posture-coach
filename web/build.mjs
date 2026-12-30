@@ -25,8 +25,10 @@ const names = d => readdirSync(join(root, d)).filter(f => f.endsWith(".md")).map
 // The README names the released app, so the website never links to one that is not out yet.
 const [, url, version] = readFileSync(join(root, "README.md"), "utf8").match(/\((https:\/\/\S+\/OneMore-([\d.]+)\.apk)\)/);
 // The day it came out is in the heading of its release notes, such as "## 0.11, 29 December 2026".
-const day = readFileSync(join(root, "CHANGELOG.md"), "utf8").split("\n").find(l => l.startsWith(`## ${version}, `))?.split(", ")[1], date = new Date(`${day} UTC`).toISOString().slice(0, 10);
+const heading = readFileSync(join(root, "CHANGELOG.md"), "utf8").split("\n").find(l => l.startsWith(`## ${version}, `))?.slice(3), day = heading?.split(", ")[1], date = new Date(`${day} UTC`).toISOString().slice(0, 10);
+// Where GitHub shows the notes of that version: its heading in small letters, without dots and commas, and with dashes for spaces.
+const notes = `https://github.com/RJCONTACT/posture-coach/blob/main/CHANGELOG.md#${heading.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/ /g, "-")}`;
 const exercises = Object.fromEntries(names("exercises").map(n => [n, readFileSync(join(root, `exercises/${n}.md`), "utf8")]));
 writeFileSync(join(dist, "guide.html"), guide(exercises, { url, version })); writeFileSync(join(dist, "sitemap.xml"), sitemap); writeFileSync(join(dist, "robots.txt"), robots);
-writeFileSync(join(dist, "data/index.json"), JSON.stringify({ android: { url, version, date }, exercises, plans: names("plans") }));
+writeFileSync(join(dist, "data/index.json"), JSON.stringify({ android: { url, version, date, notes }, exercises, plans: names("plans") }));
 console.log("Built web/dist");
