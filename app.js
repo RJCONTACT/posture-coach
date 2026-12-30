@@ -115,9 +115,12 @@ if (hinting && !hintDays.includes(today)) setting(HINT_KEY, [...hintDays, today]
 const homeHint = () => hinting ? `<div class="hint-home"><p class="quiet">To open OneMore like an app, tap Share, then Add to Home Screen.${s.saved.length || routines.rows.length ? " Your history and routines stay in this browser." : ""}</p><button type="button" class="shut" data-act="closehint" aria-label="Close this tip">${icon("close", 12)}</button></div>` : "";
 const appSeen = () => { appNews = false; setting(APP_KEY, android.version); };
 const newsNote = () => appNews ? `<div class="saved news"><div class="grow"><b>Android app ${esc(android.version)} is out</b><span><a class="link" href="${android.notes}" target="_blank" rel="noopener">View details</a><a class="link" data-act="getapp" href="${android.url}">Download</a></span></div><button type="button" class="shut" data-act="closenews" aria-label="Close this notice">${icon("close", 14)}</button></div>` : "";
-/** The Android app's button says when it came out, and that it is new for the first two weeks. */
-const appButton = () => { const day = new Date(`${android.date}T00:00`), fresh = Date.now() - day < 14 * 864e5;
-  return `<a class="pill app" data-act="getapp" href="${android.url}"><span>Android app ${android.version}</span><span class="when">${fresh ? '<span class="fresh">New</span>' : ""}${day.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(fresh ? {} : { year: "numeric" }) })}</span></a>`; };
+/** The form for requests and bugs. It needs no account, and opens outside the app. */
+const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSdHOumLr4uN5Cli0IeZSTEUVHODtnft-LpMEBzXtZVBlA22kw/viewform";
+/** The bottom of Home, History and Insights. The Android app is marked as new for its first two weeks. */
+const foot = () => { const fresh = Date.now() - new Date(`${android.date}T00:00`) < 14 * 864e5, out = 'target="_blank" rel="noopener"';
+  return `<footer class="foot"><nav aria-label="More"><a href="${FORM}" ${out}>${icon("feedback")}Send feedback</a><a data-act="getapp" href="${android.url}">${icon("android")}Android app${fresh ? '<span class="fresh">New</span>' : ""}</a><a href="https://github.com/RJCONTACT/posture-coach" ${out}>${icon("GITHUB")}GitHub</a><a href="guide">${icon("help")}How it works</a></nav>
+    <p>This is a trial version, not medical advice. Your camera picture stays on this device and is never saved.</p></footer>`; };
 /** Says that an assistant's changes were saved, and takes them back. */
 const savedNote = () => saved ? `<div class="saved"><b class="grow" role="status">${esc(saved.said)}</b>${saved.undo ? button("undoanswer", "Undo", "link", 'aria-label="Undo these changes"') : ""}</div>` : "";
 const exerciseRow = (e, act, note = "") => `<div class="item" data-find="${esc(`${e.name} ${partOf(e)} ${categoryOf(e)} ${e.equipment}`.toLowerCase())}" data-g="${partOf(e)}"><button type="button" class="open" data-act="${act}" data-id="${e.id}" ${act === "toggle" ? `aria-pressed="${routine.items.some(i => i.id === e.id)}"` : act === "swap" ? `aria-pressed="${e.id === s.chosen[s.swapping]}"` : ""}>${figure(e.id, 'aria-hidden="true"')}<span class="grow"><b>${esc(e.name)}</b><span class="quiet">${esc(cap(categoryOf(e)))} · ${!e.group ? "taught by you" : e.equipment === "none" ? "no equipment" : esc(e.equipment)}</span>${note ? `<span class="quiet" style="display:block;color:var(--accent)">${note}</span>` : ""}</span></button></div>`;
@@ -144,8 +147,7 @@ const screens = {
     <div class="tiles">${allRoutines().map(tile).join("")}</div>
     <h2 class="day">My exercises</h2>${s.own.length ? `<div class="card rows">${s.own.map(ownRow).join("")}</div>` : `<p class="quiet lead">Exercises you add or teach will show here.</p>`}
     <div class="pair two">${button("library", `Browse all ${library().length} exercises`, "pill")}${button("new", "Teach a new exercise", "pill")}</div>
-    <div class="pair links">${appButton()}<a class="pill" href="https://github.com/RJCONTACT/posture-coach" target="_blank" rel="noopener">GitHub</a></div>
-    <p class="quiet center">This is a trial version, not medical advice. Your camera picture stays on this device and is never saved. <a href="guide">How it works</a></p>${homeHint()}`,
+    ${homeHint()}`,
   insights: () => `<div class="title"><h1>Insights</h1><span class="soon">Coming soon</span></div><p class="quiet lead">Your progress will show here, worked out from the sets in your History.</p>
     <div class="examples">${[["This week", "Workouts, sets and reps, next to last week", "bars"], ["One exercise over time", "Your reps, with the good ones marked", "line"], ["Weight lifted", "The heaviest weight in each workout", "weight"], ["Work on this", "The correction that comes up most", "aim"]].map(([title, about, draw]) => `<div class="card row example"><span class="chart">${icon(draw, 48)}</span><div class="grow"><h2>${title}</h2><p class="quiet">${about}</p></div></div>`).join("")}</div>
     ${button("tab", "See your History", "pill", 'data-id="history" style="align-self:flex-start"')}`,
@@ -245,7 +247,7 @@ const screens = {
     <div class="bottom">${button("set", "Start next set", "big")}<div class="pair">${s.canSkip ? button("skip", "Skip exercise", "link center wide") : ""}${button("end", "End workout", "link center wide")}</div></div>`,
   done: () => `<h1 style="margin:24px 0 16px">${s.doneCount < s.workout.items.length ? "Workout ended" : "Workout done"}</h1>${s.workout.items.length > 1 ? `<p class="quiet" style="margin-bottom:14px">${s.doneCount} of ${s.workout.items.length} exercises done</p>` : ""}${s.results.map(result).join("")}${again()}${s.workout.items.length > 1 && s.pending.length ? `<h2 class="day">Still to do</h2><div class="card rows">${s.pending.map(i => itemRow(s.workout.items[i], s.workout.ids[i], i)).join("")}</div>` : ""}<div class="bottom">${s.doneCount < s.workout.items.length ? button("resume", "Keep going", "pill wide") : ""}${button("home", "Back to home", "big")}</div>`,
   history: () => `<div class="title"><h1>History</h1></div><details class="note"><summary>About your data and this trial</summary><div><h2>Saved only in this browser</h2><p class="quiet">Your sets, reps and weights are kept on this device, never pictures or video. The site counts visits, without cookies, but never sees your workouts. Clearing this site's data deletes your history. ${installed ? "" : "On iPhone, use Share, then Add to Home Screen, or Safari may clear it after a week away."}</p>
-    <h2 style="margin-top:14px">This is a trial version</h2><p class="quiet">Counts can be wrong. Exercises outside Upper Body Pull are new and less tested. More will be added based on your feedback.</p></div></details>
+    <h2 style="margin-top:14px">This is a trial version</h2><p class="quiet">Counts can be wrong. Exercises outside Upper Body Pull are new and less tested. More will be added based on your feedback. <a href="${FORM}" target="_blank" rel="noopener">Send a request</a></p></div></details>
     ${s.saved.length ? "" : `<p style="margin-top:14px">Finish a set and it will show up here.</p>`}
     <div class="cards">${historyDays().map(historyDay).join("")}</div>
     ${s.saved.length ? button("clear", "Delete history", "link danger center") : ""}`,
@@ -405,7 +407,7 @@ const stills = () => app.querySelectorAll("canvas[data-ex]:not([data-play])").fo
 
 /** Between Home, History and Insights the logo and the bar stay where they are. The selected tab glides over and the pages fade past each other. */
 function changePage(moved) {
-  const old = $(".page"), page = Object.assign(document.createElement("div"), { className: "page", innerHTML: screens[s.screen]() });
+  const old = $(".page"), page = Object.assign(document.createElement("div"), { className: "page", innerHTML: screens[s.screen]() + foot() });
   if (!moved) return old.replaceWith(page);
   const from = $(".tab[aria-current]"), to = $(`.tab[data-id="${s.screen}"]`), box = old.getBoundingClientRect(), start = from.getBoundingClientRect(), end = to.getBoundingClientRect();
   app.querySelectorAll(".leaving").forEach(e => e.remove());
@@ -424,7 +426,7 @@ function render() {
     if (!filming()) camera.stop();
     const tabbed = TABS.some(([id]) => id === s.screen), stays = tabbed && $(".bar");
     if (stays) changePage(moved);
-    else { app.className = filming() ? "work" : tabbed ? "tabbed" : s.screen === "changes" || s.screen === "change" ? "compare" : ""; app.innerHTML = tabbed ? `${nav()}<div class="page">${screens[s.screen]()}</div>` : screens[s.screen](); }
+    else { app.className = filming() ? "work" : tabbed ? "tabbed" : s.screen === "changes" || s.screen === "change" ? "compare" : ""; app.innerHTML = tabbed ? `${nav()}<div class="page">${screens[s.screen]()}${foot()}</div>` : screens[s.screen](); }
     if (moved) scrollTo(0, 0); lastY = scrollY;
     if (["library", "choosing", "picking"].includes(s.screen)) filter(); else stills();
     if (s.screen === "ready" || s.screen === "new") load().catch(() => {});
