@@ -1,6 +1,6 @@
 # What's new
 
-## 0.11.1, not released yet
+## 0.12, not released yet
 The next version, for the Android app and the website. The counting was checked by replaying one real gym workout, the same one it was adjusted on. It still has to be confirmed in a new one.
 
 ### Counting
@@ -26,6 +26,11 @@ The next version, for the Android app and the website. The counting was checked 
 - A skipped exercise stays out of that day's workout. Your routine doesn't change.
 - You can skip from the rest screen too.
 - When the workout ends, the summary lists what is still to do. Tap one to go back to it.
+
+### Front or back camera, in the Android app
+- The Android app now asks which camera to use, front or back, before it turns on for the first time, as the website does. It remembers the choice, and you can change it on the page of any exercise.
+- While the picture is showing, a button on it switches between front and back. A set that was running keeps its reps and waits for a thumbs up again.
+- With the back camera you can't see the screen, so you follow the voice. It has been tested with simulated movement only, not on a real phone or in a workout yet.
 
 ## Website, 30 December 2026
 - OneMore asks which camera to use, front or back, before it turns on for the first time, with a drawing of each. It remembers the choice, and you can change it on the page of any exercise. On a computer it asks before it turns on the webcam.

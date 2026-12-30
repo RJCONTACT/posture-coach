@@ -110,8 +110,9 @@ class MainActivity : ComponentActivity() {
                 var splash by rememberSaveable { mutableStateOf(true) }
                 LaunchedEffect(Unit) { delay(1200); splash = false }
                 val working = model.screen == Screen.WORKING
-                DisposableEffect(working) {
-                    if (working) camera.start(this@MainActivity)
+                val lens = model.lens ?: Lens.FRONT
+                DisposableEffect(working, lens) {
+                    if (working) camera.start(this@MainActivity, lens)
                     onDispose { if (working) camera.stop() }
                 }
                 // Read here, not inside SideEffect, or the button would not reach the camera.
@@ -120,7 +121,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(working) { if (!working) model.dropPicture() }
                 val awake = working || model.screen == Screen.REST
                 // Getting the weight ready takes a while too, but a workout that was left behind shouldn't empty the battery.
-                val between = model.screen == Screen.READY || model.screen == Screen.PAUSED
+                val between = model.screen == Screen.READY || model.screen == Screen.PAUSED || model.screen == Screen.LENS
                 LaunchedEffect(awake, between, touches) {
                     if (awake || between) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     if (between) delay(BETWEEN_MS)
@@ -138,6 +139,7 @@ class MainActivity : ComponentActivity() {
                             Screen.CHOOSE -> Library(model, choosing = true)
                             Screen.EDIT -> EditRoutine(model)
                             Screen.READY -> Ready(model)
+                            Screen.LENS -> ChooseLens(model)
                             Screen.WORKING -> Working(model)
                             Screen.PAUSED -> Paused(model)
                             Screen.REST -> Rest(model)
@@ -214,7 +216,7 @@ private fun Splash() = Column(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp
 /** Offers to carry on with the set that just ended, in case it ended by mistake. */
 @Composable private fun Again(m: CoachModel) = m.last?.let {
     m.ended?.let { why -> Quiet(why) }
-    Pill("Not finished? Continue ${if (it.index == m.index) "that set" else m.nameOf(it)}", Modifier.padding(vertical = 10.dp).fillMaxWidth()) { m.reopen() }
+    Pill("Not finished? Continue ${if (it.index == m.index) "that set" else m.nameOf(it)}", Modifier.padding(vertical = 10.dp).fillMaxWidth()) { m.withLens { m.reopen() } }
 }
 
 /** The way out of a workout screen. The workout stays where it is. */
@@ -243,9 +245,10 @@ private fun Ready(m: CoachModel) {
             Column(Modifier.card().padding(20.dp)) {
             Text("Phone position", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             val detail = ex.camera.substringAfter(',', "").trim()
-            Quiet("Stand it upright 2 to 3 metres away. " + (if (ex.sideView) "Turn your side to it" else "Face it") + (if (detail.isEmpty()) "." else ", $detail."))
+            Quiet("Stand it upright 2 to 3 metres away, " + (if (m.lens == Lens.BACK) "back facing you. You won't see the screen, so turn the sound up. " else "screen facing you. ") + (if (ex.sideView) "Turn your side to the camera" else "Face the camera") + (if (detail.isEmpty()) "." else ", $detail."))
             }
             Spacer(Modifier.height(12.dp))
+            m.lens?.let { LensCard(it, m::useLens); Spacer(Modifier.height(12.dp)) }
             Column(Modifier.card().padding(20.dp)) {
                 Text("Hand signs", Modifier.padding(bottom = 4.dp), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Quiet("Hold a thumbs up to start counting. Hold up an open palm, fingers pointing up, to finish the set.")
@@ -277,6 +280,7 @@ private fun Ready(m: CoachModel) {
         Big(if (denied) "Open settings" else if (m.workout?.finished(m.index) == true) "Do an extra set" else "Start set") {
             val ok = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
             when {
+                m.lens == null -> m.withLens { m.startSet() }
                 ok -> m.startSet()
                 denied -> { denied = false; context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))) }
                 else -> ask.launch(Manifest.permission.CAMERA)
@@ -306,8 +310,16 @@ private fun Working(m: CoachModel) {
             Pill(if (m.cameraShown) "Hide camera" else "Show camera", icon = Icon.CAMERA) { m.toggleCamera() }
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp).clip(RoundedCornerShape(28.dp)).background(halo(if (fault != null) Palette.wrong else Palette.accent))) {
-            // Mirrored, the way a selfie view looks. The person is in full view, and the figure moves to the corner.
-            m.picture?.let { Image(it.asImageBitmap(), "You, live", Modifier.fillMaxSize().graphicsLayer { scaleX = -1f }, contentScale = ContentScale.Fit) }
+            // The front camera is mirrored, the way a selfie view looks. The person is in full view, and the figure moves to the corner.
+            if (m.cameraShown) {
+                // Until the first picture comes, the space for it has the shape that cameras usually give.
+                var shape by remember { mutableFloatStateOf(.75f) }
+                m.picture?.let { SideEffect { shape = it.width.toFloat() / it.height } }
+                Box(Modifier.align(Alignment.Center).aspectRatio(shape)) {
+                    m.picture?.let { Image(it.asImageBitmap(), "You, live", Modifier.fillMaxSize().graphicsLayer { scaleX = if (m.mirrored) -1f else 1f }, contentScale = ContentScale.Fit) }
+                    FlipButton(m.lens ?: Lens.FRONT, Modifier.align(Alignment.BottomEnd).padding(12.dp)) { m.flip() }
+                }
+            }
             Figure(ex, fault?.part, true, if (m.cameraShown) Modifier.padding(12.dp).size(112.dp, 150.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xB8000000)).padding(6.dp) else Modifier.fillMaxSize().padding(8.dp), m.side)
         }
         val (cue, colour) = when {
@@ -424,7 +436,7 @@ private fun Paused(m: CoachModel) = Column(Modifier.fillMaxSize()) {
         }
         Box(Modifier.padding(vertical = 10.dp).card().background(halo(Palette.accent))) { Still(m.exercise, Modifier.fillMaxWidth().height(260.dp).padding(16.dp)) }
     }
-    Spacer(Modifier.height(12.dp)); Big("Continue set") { m.startSet() }
+    Spacer(Modifier.height(12.dp)); Big("Continue set") { m.withLens { m.startSet() } }
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(10.dp)) {
         if (done > 0) Pill("Finish set", Modifier.weight(1f).height(52.dp)) { m.finishSet() }
         if (m.workout?.canSkip == true) Pill(if (m.workout?.finished(m.index) == true) "Next exercise" else "Skip exercise", Modifier.weight(1f).height(52.dp)) { m.skip() }

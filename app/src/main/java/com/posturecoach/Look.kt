@@ -57,6 +57,7 @@ class Icon(vararg paths: String, val width: Float = 24f, val height: Float = 24f
         val BACK = Icon("M8 2 2 8l6 6", width = 10f, height = 16f, line = 2.4f)
         val NEXT = Icon("M2 2l6 6-6 6", width = 10f, height = 16f, line = 2.4f)
         val CAMERA = Icon("M5.5 6h7a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3Z", "M15.5 10.8 21.5 7.5v9l-6-3.3")
+        val FLIP = Icon("M4 10a8.3 8.3 0 0 1 14.8-3M20 14a8.3 8.3 0 0 1-14.8 3M19 3v4h-4M5 21v-4h4")
         val COPY = Icon("M12 9h6a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3Z", "M5 15H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h9a1 1 0 0 1 1 1v1")
         val PASTE = Icon("M16 4h1a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1", "M9.5 2h5A1.5 1.5 0 0 1 16 3.5v1A1.5 1.5 0 0 1 14.5 6h-5A1.5 1.5 0 0 1 8 4.5v-1A1.5 1.5 0 0 1 9.5 2Z", "M12 10v7M9 14l3 3 3-3")
         /** The two ways to see a preview. */

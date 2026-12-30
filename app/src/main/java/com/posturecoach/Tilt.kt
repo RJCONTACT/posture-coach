@@ -20,6 +20,8 @@ class Tilt(context: Context, private val moved: () -> Unit) : SensorEventListene
     private var usual: DoubleArray? = null   // how the phone has been standing
     /** How far the picture has to turn clockwise to be upright, in degrees. */
     @Volatile var roll = 0.0; private set
+    /** True while the back camera is in use. */
+    @Volatile var rear = false
 
     fun start() {
         up = null; usual = null; roll = 0.0
@@ -37,7 +39,7 @@ class Tilt(context: Context, private val moved: () -> Unit) : SensorEventListene
         val was = usual ?: now
         if (apart(now, was) > MOVED) moved()
         usual = mix(was, now, .05)
-        roll = turn(now[0], now[1])
+        roll = turn(now[0], now[1], rear)
     }
 
     companion object {
@@ -50,11 +52,12 @@ class Tilt(context: Context, private val moved: () -> Unit) : SensorEventListene
         /**
          * [x] and [y] say how much the right edge and the top edge of the phone point up.
          * The front camera looks back at the person, so its picture has left and right the other way round.
+         * The back camera looks the same way as someone reading the screen, so there it is the opposite turn.
          * A phone lying almost flat has no upright side, and its picture is left alone.
          */
-        fun turn(x: Double, y: Double): Double {
+        fun turn(x: Double, y: Double, rear: Boolean = false): Double {
             if (sqrt(x * x + y * y) < 3) return 0.0
-            val d = -90 - atan2(-y, -x) * 180 / PI
+            val d = -90 - atan2(-y, if (rear) x else -x) * 180 / PI
             return if (d <= -180) d + 360 else if (d > 180) d - 360 else d
         }
     }

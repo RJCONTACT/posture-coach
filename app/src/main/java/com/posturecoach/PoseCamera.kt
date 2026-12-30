@@ -40,13 +40,19 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
+/** The two cameras of a phone. */
+enum class Lens(val label: String) {
+    FRONT("Front"), BACK("Back");
+    val other get() = if (this == FRONT) BACK else FRONT
+}
+
 /**
- * Reads the front camera without ever saving a picture. Each frame is turned into 33 body points
+ * Reads the front or back camera without ever saving a picture. Each frame is turned into 33 body points
  * in memory and then thrown away. It reaches the screen only while the user has asked to see it.
  */
 class PoseCamera(
     private val context: Context, private val onBody: (Long, Body?, Sign?) -> Unit,
-    private val onPicture: (Bitmap) -> Unit, private val onError: (String) -> Unit, onMoved: () -> Unit = {},
+    private val onPicture: (Bitmap, Boolean) -> Unit, private val onError: (String) -> Unit, onMoved: () -> Unit = {},
 ) {
     private val tilt = Tilt(context, onMoved)
     /** Set while the user has the camera view open. The picture goes to the screen and nowhere else. */
@@ -66,13 +72,14 @@ class PoseCamera(
     private var lastRun = 0L
     @Volatile private var session = 0
 
-    fun start(owner: LifecycleOwner) {
+    /** A phone that has only one camera uses that. */
+    fun start(owner: LifecycleOwner, lens: Lens) {
         val mine = ++session
         tilt.start()
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
             if (mine != session) return@addListener
-            try { bind(future.get(), owner, mine) } catch (e: Exception) { onError("The front camera couldn't start. Close other camera apps and try again.") }
+            try { bind(future.get(), owner, lens, mine) } catch (e: Exception) { onError("The ${lens.label.lowercase()} camera couldn't start. Close other camera apps and try again.") }
         }, ContextCompat.getMainExecutor(context))
     }
 
@@ -86,26 +93,30 @@ class PoseCamera(
     fun close() { stop(); worker.shutdown() }
 
     @OptIn(ExperimentalCamera2Interop::class)
-    private fun bind(p: ProcessCameraProvider, owner: LifecycleOwner, mine: Int) {
+    private fun bind(p: ProcessCameraProvider, owner: LifecycleOwner, wanted: Lens, mine: Int) {
         provider = p
+        val lens = if (p.hasCamera(selector(wanted)) || !p.hasCamera(selector(wanted.other))) wanted else wanted.other
+        val rear = lens == Lens.BACK; tilt.rear = rear
         val builder = ImageAnalysis.Builder()
             .setResolutionSelector(ResolutionSelector.Builder().setResolutionStrategy(
                 ResolutionStrategy(Size(640, 480), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build())
             .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
         // A slower sensor saves battery, where the phone offers one.
-        val ranges = CameraSelector.DEFAULT_FRONT_CAMERA.filter(p.availableCameraInfos).firstOrNull()
+        val ranges = selector(lens).filter(p.availableCameraInfos).firstOrNull()
             ?.let { Camera2CameraInfo.from(it).getCameraCharacteristic(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES) }
         ranges?.filter { it.upper in 12..20 }?.minByOrNull { it.upper }?.let { r: Range<Int> ->
             Camera2Interop.Extender(builder).setCaptureRequestOption(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, r)
         }
         val analysis = builder.build()
-        analysis.setAnalyzer(worker) { image -> analyse(image, mine) }
+        analysis.setAnalyzer(worker) { image -> analyse(image, rear, mine) }
         p.unbindAll()
-        p.bindToLifecycle(owner, CameraSelector.DEFAULT_FRONT_CAMERA, analysis)
+        p.bindToLifecycle(owner, selector(lens), analysis)
     }
 
-    private fun analyse(image: ImageProxy, mine: Int) {
+    private fun selector(lens: Lens) = if (lens == Lens.BACK) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
+
+    private fun analyse(image: ImageProxy, rear: Boolean, mine: Int) {
         val now = SystemClock.uptimeMillis()
         if (mine != session || now - lastRun < FRAME_MS) { image.close(); return }
         lastRun = now
@@ -132,7 +143,7 @@ class PoseCamera(
             // A picture on screen is still being drawn, so the system clears it up instead.
             val shown = showPicture
             if (!shown) upright.recycle()
-            main.post { if (mine == session) { onBody(now, level, sign); if (shown) onPicture(upright) } }
+            main.post { if (mine == session) { onBody(now, level, sign); if (shown) onPicture(upright, !rear) } }
         } catch (e: Exception) {
             main.post { if (mine == session) onError("Posture tracking stopped working. Go back and start the set again.") }
         }

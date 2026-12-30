@@ -13,6 +13,8 @@ class TiltTest {
         // With its right edge up, the top of the phone points left, and the camera sees heads on the left of its picture.
         assertEquals("right edge up", 90.0, Tilt.turn(9.8, 0.0), .01); assertEquals("left edge up", -90.0, Tilt.turn(-9.8, 0.0), .01)
         assertEquals("upside down", 180.0, Tilt.turn(0.0, -9.8), .01); assertEquals("flat on the floor", 0.0, Tilt.turn(.5, .5), .01)
+        // The back camera sees it the other way round.
+        assertEquals("standing", 0.0, Tilt.turn(0.0, 9.8, true), .01); assertEquals("right edge up", -90.0, Tilt.turn(9.8, 0.0, true), .01); assertEquals("left edge up", 90.0, Tilt.turn(-9.8, 0.0, true), .01); assertEquals("upside down", 180.0, Tilt.turn(0.0, -9.8, true), .01)
     }
 
     @Test fun noticesThatThePhoneIsMoved() {

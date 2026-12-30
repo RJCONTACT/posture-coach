@@ -16,7 +16,8 @@ A free, open source rep counter and workout form checker. It watches your exerci
 Needs Android 9 or later on a 64-bit ARM phone, such as a Google Pixel.
 
 ## Use it
-- Stand the phone upright, 2 to 3 metres away, with the screen facing you.
+- Stand the phone upright, 2 to 3 metres away, with the screen facing you. Or use the back camera, and follow the voice.
+- Before the camera turns on for the first time, the app asks which one to use. You can change it on the page of any exercise.
 - Hold a **thumbs up** to start counting. You then get 8 seconds to take hold of the weight. You can change that on the exercise screen.
 - Hold up an **open palm**, fingers pointing up, to finish the set.
 - Hand signs also work in gloves, both full-finger and half-finger gym gloves. Hold your hand still while you show one.
@@ -33,7 +34,7 @@ Needs Android 9 or later on a 64-bit ARM phone, such as a Google Pixel.
 - Exercises outside Upper Body Pull are new and less tested. If a count looks wrong, trust your own.
 - Enter the weight you lift on the exercise screen or during a rest. It is kept for next time and saved with each set. With a dumbbell in each hand, enter the weight of one. You can add or correct weights under History.
 - Every set is saved under History. During a set you see your target, the reps done, and what you did last time.
-- Tap **Show camera** at the top right to see your live video. The figure moves to the corner. This uses more battery.
+- Tap **Show camera** at the top right to see your live video. The figure moves to the corner. A button on the picture switches between the front and back camera. This uses more battery.
 
 ## Privacy
 Body tracking runs on the phone. The app has no internet permission, so it cannot upload anything, and it never saves pictures or video. It saves only your routines and set history (date, exercise, reps, good reps, weight, what to work on, why the set ended and the app version), on your phone. You can delete both in the app. **Change with AI** only copies your routines and weights when you tap Copy. What you then paste into an assistant goes to the company behind it.
