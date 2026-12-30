@@ -16,6 +16,7 @@ class CoachTest {
         val pts = MutableList(33) { p.head }
         listOf(p.shoulder, p.elbow, p.hand, p.hip, p.knee, p.foot).zip(listOf(11, 13, 15, 23, 25, 27))
             .forEach { (pair, i) -> pts[i] = pair[1]; pts[i + 1] = pair[0] }
+        for (i in 29..32) pts[i] = pts[27 + (i + 1) % 2]
         val seen = MutableList(33) { vis }.also { for (i in it.indices) if (i % 2 == 1) it[i] = vis * 0.6 }
         return Body(pts.map { V(it.z, -it.y, 0.0) }, pts.map { V(it.x, -it.y, -it.z) }, seen)
     }
@@ -79,8 +80,8 @@ class CoachTest {
     }
 
     @Test fun setEndsByItselfAfterAPause() {
-        assertFalse(run(all.first(), 3, tail = 5_000).setDone)
-        assertTrue(run(all.first(), 3, tail = 12_000).setDone)
+        assertFalse(run(all.first(), 3, tail = 15_000).setDone)
+        assertTrue(run(all.first(), 3, tail = 22_000).setDone)
     }
 
     /** A body seen by a camera that stands [turn] degrees round from the person's side; 90 is facing it. */
@@ -112,7 +113,7 @@ class CoachTest {
         // Pulls that stop short are not counted here, but they do show that the set goes on.
         for (i in 0..330) { feed(body(m.pose((1 - cos(2 * PI * i / 33)) / 2 * at(ex, .33))), 1); assertFalse(live.setDone) }
         feed(null, 220); assertFalse("20 seconds out of view", live.setDone)
-        feed(body(m.pose(0.0)), 60); assertFalse(live.setDone); feed(body(m.pose(0.0)), 70); assertTrue("still for more than 10 seconds", live.setDone)
+        feed(body(m.pose(0.0)), 170); assertFalse(live.setDone); feed(body(m.pose(0.0)), 70); assertTrue("still for more than 20 seconds", live.setDone)
         feed(body(m.pose(.4)), 3); feed(null, 350); assertTrue("gone for more than 30 seconds", live.setDone)
     }
 

@@ -3,8 +3,10 @@ package com.posturecoach.core
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 data class V(val x: Double, val y: Double, val z: Double) {
@@ -23,7 +25,15 @@ internal fun radians(degrees: Double) = degrees * PI / 180
 fun angle(a: V, b: V) = degrees(acos((a.unit() dot b.unit()).coerceIn(-1.0, 1.0)))
 
 /** MediaPipe's 33 body points, y pointing down. [flat] is the picture plane, [world] is estimated 3D. */
-class Body(val flat: List<V>, val world: List<V>, val visibility: List<Double>)
+class Body(val flat: List<V>, val world: List<V>, val visibility: List<Double>) {
+    /** The same body when the phone stands tilted or lies on its side. [roll] is how far the picture has to turn clockwise to be upright, in degrees. */
+    fun upright(roll: Double): Body {
+        if (abs(roll) < 1) return this
+        val c = cos(radians(roll)); val s = sin(radians(roll))
+        fun turn(v: V) = V(v.x * c - v.y * s, v.x * s + v.y * c, v.z)
+        return Body(flat.map(::turn), world.map(::turn), visibility)
+    }
+}
 
 data class RepResult(val faults: List<Rule>) { val good get() = faults.isEmpty() }
 
@@ -74,7 +84,8 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
     private var atPeak = mapOf<Metric, Double>()
     private val odd = Rule(Part.HEAD, "That doesn't look like ${if (ex.name.first() in "AEIOU") "an" else "a"} ${ex.name}", Kind.OTHER)
 
-    private val metrics = (ex.rules.mapNotNull { it.metric } + ex.repMetric).toSet()
+    private val metrics = (ex.rules.mapNotNull { it.metric } + ex.repMetric).toSet() - Metric.HEIGHT
+    private val height = ex.travel?.let { Height(it) }
 
     fun frame(t: Long, body: Body?): Live {
         val passed = if (lastFrame >= 0) min(t - lastFrame, 500) else 0
@@ -82,16 +93,57 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
         val (values, missing) = if (body == null) null to null else measure(body)
         if (values == null) {
             away += passed
-            if (t - lastSeen > 1500) { state = State.WAIT; restSince = -1; smooth.clear(); torso = null; since.clear(); repFaults.clear() }
+            if (t - lastSeen > 1500) startOver()
         } else {
             lastSeen = t; away = 0; idle += passed
             smooth.keys.retainAll(values.keys)
             values.forEach { (m, v) -> smooth[m] = smooth[m]?.let { it + 0.6 * (v - it) } ?: v }
-            step(t)
+            if (height == null) step(t) else climb(t, height, body!!)
         }
         if (t > shownUntil) shown = null
         return Live(values != null, missing, reps.toList(), shown, reps.isNotEmpty() && state != State.MOVING && (idle > IDLE_MS || away > AWAY_MS), facing)
     }
+
+    /** Tells the coach that the phone was picked up or knocked over, so what the picture did just now was not a rep. */
+    fun phoneMoved() { startOver(); height?.forget(); idle = 0 }
+
+    private fun startOver() { state = State.WAIT; restSince = -1; smooth.clear(); torso = null; since.clear(); repFaults.clear(); if (height != null) { height.startOver(); valley = 1.0; clearRep = false } }
+
+    /** Counts by how far a part of the body goes up or down. The angles then only say how good the rep was. */
+    private fun climb(t: Long, h: Height, body: Body) {
+        // A hidden knee says nothing, so it can't make a rep a bad one either.
+        val p = if (facing) null else smooth[ex.repMetric]?.let { (it - ex.repFrom) / (ex.repTo - ex.repFrom) }
+        val was = h.moving
+        val done = h.see(t, body)
+        if (h.active) idle = 0
+        if (p != null) valley = min(valley, p)
+        if (!h.moving && !was) { if (h.atRest) remember(); state = State.REST; return }
+        if (!was) {
+            // Only now is it certain how far the last rep went back.
+            val last = reps.lastOrNull()
+            if (p != null && clearRep && valley > RETURNED && last != null && last.faults.none { it.kind == Kind.OTHER }) ex.rules.firstOrNull { it.kind == Kind.SHORT_RETURN }?.let { reps[reps.lastIndex] = RepResult(last.faults + it); show(it, t) }
+            startP = baseline[ex.repMetric]?.let { (it - ex.repFrom) / (ex.repTo - ex.repFrom) } ?: 0.0
+            state = State.MOVING; repStart = h.began; peak = -1.0; pictures = 0; clearPictures = 0; atPeak = smooth.toMap(); repFaults.clear(); since.clear()
+            if (baseline.isEmpty()) remember()
+        }
+        pictures++
+        if (p != null) { clearPictures++; if (p >= peak) { peak = p; valley = p } }
+        if (h.atTop) atPeak = smooth.toMap()
+        if (!facing) check(t, p ?: 1.0)
+        if (h.moving && done == null) return
+        state = State.REST
+        val clear = clearPictures > pictures * .7
+        clearRep = clear && peak >= FULL && done != null
+        if (done == Height.End.REP || (done == Height.End.SMALL && clear && peak >= .5)) finish(t, null, clear)
+        remember()
+    }
+
+    /** Whether the last rep went all the way and could be seen well enough to say how far it went back. */
+    private var clearRep = false
+    /** How far into the movement the joint already was when the rep began. */
+    private var startP = 0.0
+    private var pictures = 0
+    private var clearPictures = 0
 
     private fun step(t: Long) {
         val p = (smooth.getValue(ex.repMetric) - ex.repFrom) / (ex.repTo - ex.repFrom)
@@ -133,6 +185,7 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
             val m = r.metric ?: continue
             val from = torsoAtRest; val now = torso
             // Direction, not tilt: swinging from leaning forward to leaning back is a big movement.
+            if (m !in smooth || (r.moves && m !in baseline)) continue
             val v = if (r.moves && m == Metric.LEAN && from != null && now != null) angle(from, now)
                 else if (r.moves) abs(smooth.getValue(m) - baseline.getValue(m)) else smooth.getValue(m)
             val wrong = (if (r.over) v > r.limit else v < r.limit) && (!r.atEnd || p >= 0.8)
@@ -141,13 +194,14 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
         }
     }
 
-    private fun finish(t: Long, short: Kind?) {
+    /** [clear] is false when the joints were hidden or seen from the front, so nothing can be said about how far they bent. */
+    private fun finish(t: Long, short: Kind?, clear: Boolean = !facing) {
         idle = 0
         if (t - repStart < 600) return
         // A half rep is already wrong, so only its start says anything about which exercise it is.
-        val strange = !facing && looks.withIndex().any { (i, look) -> (i == 0 || peak >= FULL) && (if (i == 0) baseline else atPeak).any { (m, v) -> look[m]?.let { abs(it - v) > STRANGE } == true } }
+        val strange = !facing && looks.withIndex().any { (i, look) -> (i == 0 || peak >= FULL) && (if (i == 0) baseline else atPeak).any { (m, v) -> (i == 0 || height == null || m == Metric.LEAN) && look[m]?.let { abs(it - v) > STRANGE } == true } } || height != null && clear && startP > .58
         if (strange) { repFaults.clear(); repFaults += odd; show(odd, t); reps += RepResult(listOf(odd)); return }
-        val kind = if (facing) null else short ?: if (peak < FULL) Kind.SHORT_PULL else null
+        val kind = if (!clear) null else short ?: if (peak < FULL) Kind.SHORT_PULL else null
         if (kind != null) (ex.rules.firstOrNull { it.kind == kind }
             ?: if (kind == Kind.SHORT_PULL) Rule(Part.ARMS, "Use the full movement", kind) else null
         )?.let { repFaults += it; show(it, t) }
@@ -162,7 +216,7 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
         // Averaged over a second or so, because one odd picture must not interrupt a rep.
         wide = if (wide < 0) seen else wide + .1 * (seen - wide)
         val now = if (facing) wide > .35 else wide > .5
-        if (now != facing) { facing = now; smooth.clear(); torso = null; torsoAtRest = null; baseline = emptyMap(); since.clear(); if (state == State.MOVING) repFaults.clear(); state = State.WAIT; restSince = -1 }
+        if (now != facing) { facing = now; smooth.clear(); torso = null; torsoAtRest = null; baseline = emptyMap(); since.clear(); if (state == State.MOVING) repFaults.clear(); if (height == null) { state = State.WAIT; restSince = -1 } }
     }
 
     private fun show(r: Rule, t: Long) { shown = r; shownUntil = max(shownUntil, t + 1800) }
@@ -177,15 +231,26 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
             listOf(if (leftSide) 0 else 1)
         } else listOf(0, 1)
         val need = metrics.flatMap { points(it) }.toSet()
+        if (height != null) {
+            height.hidden(b)?.let { return null to NAMES.getValue(it) }
+            val whole = metrics.filter { m -> points(m).all { n -> sides.all { b.visibility[n + it] >= 0.5 } } }.toSet()
+            // Bent low behind a bar, the tracker sometimes sees a person standing on their head. Those pictures say nothing about form.
+            val fallen = !lying && !facing && sides.all { value(Metric.LEAN, pts, it) > 100 }
+            return (if (fallen) emptyMap() else angles(whole, sides, pts, b)) to null
+        }
         val hidden = need.filter { n -> sides.any { b.visibility[n + it] < 0.5 } }
         if (hidden.isNotEmpty()) return null to hidden.map { NAMES.getValue(it) }.distinct().joinToString(" and ")
+        return angles(metrics, sides, pts, b) to null
+    }
+
+    private fun angles(which: Set<Metric>, sides: List<Int>, pts: List<V>, b: Body): Map<Metric, Double> {
         val lean = sides.map { (pts[11 + it] - pts[23 + it]).unit() }.reduce { a, b -> a + b }.unit()
-        if (Metric.LEAN in metrics) torso = torso?.let { it + (lean - it) * 0.6 } ?: lean
+        if (Metric.LEAN in which) torso = torso?.let { it + (lean - it) * 0.6 } ?: lean
         val clear = telling.filter { m -> points(m).all { n -> sides.all { b.visibility[n + it] >= 0.5 } } }
-        return (metrics + clear).associateWith { m ->
+        return (which + clear).associateWith { m ->
             val each = sides.map { value(if (m == Metric.ARM_GAP) Metric.RAISE else m, pts, it) }
             if (m == Metric.ARM_GAP) abs(each.first() - each.last()) else each.average()
-        } to null
+        }
     }
 
     companion object {
@@ -193,10 +258,12 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
         private const val START = 0.35
         private const val FULL = 0.85
         private const val STRANGE = 55.0
+        private const val RETURNED = 0.2
         private const val REST_FACING = 0.35
         private const val START_FACING = 0.5
         private const val MOVED = 0.25
-        const val IDLE_MS = 10_000L
+        /** People catch their breath in the middle of a hard set, and the open palm ends one at once. */
+        const val IDLE_MS = 20_000L
         /** Long enough to fetch other weights or to let someone walk past. */
         const val AWAY_MS = 30_000L
         private val NAMES = mapOf(11 to "shoulders", 13 to "elbows", 15 to "hands", 23 to "hips", 25 to "knees", 27 to "feet")
@@ -220,6 +287,7 @@ internal fun points(m: Metric) = when (m) {
     Metric.LEAN -> listOf(11, 23)
     Metric.HIP -> listOf(11, 23, 25)
     Metric.KNEE -> listOf(23, 25, 27)
+    Metric.HEIGHT -> emptyList()
 }
 
 internal fun value(m: Metric, p: List<V>, s: Int): Double {
@@ -232,5 +300,6 @@ internal fun value(m: Metric, p: List<V>, s: Int): Double {
         Metric.LEAN -> angle(at(11) - at(23), V(0.0, -1.0, 0.0))
         Metric.HIP -> joint(11, 23, 25)
         Metric.KNEE -> joint(23, 25, 27)
+        Metric.HEIGHT -> 0.0
     }
 }

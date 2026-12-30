@@ -11,6 +11,7 @@ Camera: side
 
 ## Rep
 hip 120 to 165
+hips up 15
 
 ## Watch for
 - legs: short pull | Lift your hips higher

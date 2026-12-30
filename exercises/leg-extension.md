@@ -11,6 +11,7 @@ Camera: side
 
 ## Rep
 knee 100 to 150
+feet up 50
 
 ## Watch for
 - back: lean moves over 18 | Stay against the seat
@@ -21,3 +22,4 @@ knee 100 to 150
 Start pose: 0 0.5 0 -6 0.27 0.5 -0.02 0.4 -1 -0.3 0.1 0.1 0.42
 End pose: 0 0.5 0 -6 0.27 0.5 -0.02 0.4 -1 -0.3 0.1 0.46 0.84
 Seat: 0.4
+Foot arc: 0 -0.08 0.1
