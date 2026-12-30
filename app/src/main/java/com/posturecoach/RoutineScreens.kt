@@ -166,10 +166,10 @@ internal fun PlanScreen(m: CoachModel) = Box(Modifier.fillMaxSize()) {
                 val w = m.here?.takeIf { it.begun }
                 m.plan.items.forEachIndexed { i, item ->
                     val ex = m.exercises.getValue(m.chosen[i])
-                    val done = w?.let { it.spots[i].set - 1 } ?: 0; val all = w?.finished(i) == true; val now = w?.index == i && !all
+                    val done = w?.let { it.spots[i].set - 1 } ?: 0; val all = w?.finished(i) == true; val out = w?.skipped(i) == true; val now = w?.index == i && !all && !out
                     if (i > 0) Line(Modifier.padding(horizontal = 6.dp).alpha(if (now || w?.index == i - 1 && !w.finished(i - 1)) 0f else 1f))
                     // Their own weight, or else the planned one. That belongs to the planned exercise, not to a swap.
-                    val detail = if (all) "✓ Done" else if (done > 0) "$done of ${item.sets} sets done" else "${item.sets} sets of ${item.reps}" + (m.weightOf(ex)?.let { " · ${Weight.label(it)}" } ?: if (m.chosen[i] == item.options.first() && item.weight.isNotEmpty()) " · ${item.weight}" else "")
+                    val detail = if (all) "✓ Done" else if (out) w!!.left(i) else if (done > 0) "$done of ${item.sets} sets done" else "${item.sets} sets of ${item.reps}" + (m.weightOf(ex)?.let { " · ${Weight.label(it)}" } ?: if (m.chosen[i] == item.options.first() && item.weight.isNotEmpty()) " · ${item.weight}" else "")
                     // The one to carry on with stands out.
                     Numbered("${i + 1}", ex, if (now) "Up next · $detail" else detail, Modifier.clip(RoundedCornerShape(20.dp)).background(if (now) Palette.tint else Color.Transparent).clickable { m.open(i) }.padding(horizontal = 6.dp, vertical = 12.dp))
                 }

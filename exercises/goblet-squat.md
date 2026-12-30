@@ -12,6 +12,7 @@ Camera: side
 
 ## Rep
 knee 160 to 100
+shoulders down 40
 
 ## Watch for
 - back: lean over 53 | Keep your chest up

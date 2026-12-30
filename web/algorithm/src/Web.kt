@@ -12,11 +12,12 @@ class WebExercise(val id: String, text: String) {
     val steps = ex.steps.toTypedArray()
     val camera = ex.camera
     val sideView = ex.sideView
+    val byArms = ex.byArms
     val eachSide = ex.eachSide
     val group = ex.group
     val equipment = ex.equipment
     val similar = ex.similar
-    val rep = "${ex.repMetric.label} ${ex.repFrom.toInt()}° to ${ex.repTo.toInt()}°"
+    val rep = ex.travel?.takeIf { ex.repMetric == Metric.HEIGHT }?.let { "${it.part} going ${if (it.down) "down" else "up"}" } ?: "${ex.repMetric.label} ${ex.repFrom.toInt()}° to ${ex.repTo.toInt()}°"
     val weightTitle = ex.weightTitle
     val weightHint = ex.weightHint
     val weightStep = ex.weightStep
@@ -48,6 +49,9 @@ class WebPlan(text: String) {
     val items = plan.items.map { WebItem(it.options.toTypedArray(), it.sets, it.reps, it.weight) }.toTypedArray()
 }
 class WebItem(val options: Array<String>, val sets: Int, val reps: String, val weight: String)
+
+/** The same text with whole numbers as words, for the voice. */
+fun spoken(text: String): String = Spoken.text(text)
 
 /** Weights are in kilograms, or null when not entered. */
 fun parseWeight(text: String): Double? = Weight.parse(text)
@@ -185,7 +189,7 @@ class WebLearner(sideView: Boolean) {
 }
 class WebLesson(val text: String?, val reps: Int, val problem: String?)
 
-/** The figure's joints as x, y, z triples, in this order: head, chest, pelvis, then left and right of shoulder, elbow, hand, hip, knee, foot. */
+/** The figure's joints as x, y, z triples, in this order: head, chest, pelvis, then left and right of shoulder, elbow, hand, hip, knee, foot, toe. */
 class WebMotion(exercise: WebExercise) {
     private val m = Motion.of(exercise.ex)
     val yaw = m.yaw
@@ -196,6 +200,6 @@ class WebMotion(exercise: WebExercise) {
     val bench = m.bench?.toTypedArray()
     val cable = m.cable?.let { arrayOf(it.x, it.y, it.z) }
     fun pose(p: Double, lean: Double): Array<Array<Double>> = m.pose(p, lean).let { q ->
-        (listOf(q.head, q.chest, q.pelvis) + q.shoulder + q.elbow + q.hand + q.hip + q.knee + q.foot).map { arrayOf(it.x, it.y, it.z) }.toTypedArray()
+        (listOf(q.head, q.chest, q.pelvis) + q.shoulder + q.elbow + q.hand + q.hip + q.knee + q.foot + q.toe).map { arrayOf(it.x, it.y, it.z) }.toTypedArray()
     }
 }

@@ -13,6 +13,8 @@ class Pose(
     val head: V, val chest: V, val pelvis: V,
     val shoulder: List<V>, val elbow: List<V>, val hand: List<V>,
     val hip: List<V>, val knee: List<V>, val foot: List<V>,
+    /** Where the feet point. Only the drawing uses this. */
+    val toe: List<V>,
 )
 
 enum class Prop { NONE, DUMBBELL, HAMMER, BAR, HANDLE, ROPE }
@@ -37,6 +39,10 @@ class Motion(
     /** Where the second foot starts and ends, for lunges and other one-leg movements. */
     val otherFoot: Pair<V, V>? = null,
     val footArc: V = V(0.0, 0.0, 0.0),
+    /** The height and distance forward of toes that stay on the floor while the heels come up. */
+    val toes: List<Double>? = null,
+    /** Which way the knees point, for someone lying face down. */
+    val knees: V? = null,
 ) {
     fun pose(p: Double, extraLean: Double = 0.0): Pose {
         fun mix(u: V, v: V) = u + (v - u) * p
@@ -55,10 +61,16 @@ class Motion(
             val target = if (i == 1 && support != null) support else V(hand.x * s, hand.y, hand.z)
             bend(shoulders[i], target, 0.30, 0.27, V(hint.x * s, hint.y, hint.z))
         }
-        val legs = SIDES.mapIndexed { i, s -> if (i == 1 && otherFoot != null) mix(otherFoot.first, otherFoot.second).let { bend(hips[i], V(it.x * s, it.y, it.z), 0.43, 0.43, V(0.1 * s, -1.0, 1.0)) } else bend(hips[i], V(foot.x * s, foot.y, foot.z), 0.43, 0.43, V(0.1 * s, 0.3, 1.0)) }
+        val legs = SIDES.mapIndexed { i, s -> if (i == 1 && otherFoot != null) mix(otherFoot.first, otherFoot.second).let { bend(hips[i], V(it.x * s, it.y, it.z), 0.43, 0.43, V(0.1 * s, -1.0, 1.0)) } else bend(hips[i], V(foot.x * s, foot.y, foot.z), 0.43, 0.43, knees ?: V(0.1 * s, 0.3, 1.0)) }
         return Pose(
             chest + up * 0.25, chest, pelvis, shoulders, arms.map { it.first }, arms.map { it.second },
             hips, legs.map { it.first }, legs.map { it.second },
+            legs.mapIndexed { i, (k, f) ->
+                val x = f.x + .02 * SIDES[i]
+                if (toes != null) V(x, toes[0], toes[1])
+                else if (knees != null) (f - k).unit().let { V(x, f.y + it.z * .15, f.z - it.y * .15) }
+                else V(x, f.y - .025, f.z + .15)
+            },
         )
     }
 
@@ -141,7 +153,7 @@ class Motion(
             Motion(
                 a, b, ex.prop, ex.extras["Turn"]?.first() ?: if (ex.sideView) 55.0 else 25.0, v("Arc") ?: V(0.0, 0.0, 0.0), v("Cable"), ex.extras["Seat"]?.first(),
                 bench = ex.extras["Bench"]?.takeIf { it.size == 3 }, otherFoot = v("Other foot")?.let { s -> v("Other foot", 3)?.let { e -> s to e } },
-                footArc = v("Foot arc") ?: V(0.0, 0.0, 0.0),
+                footArc = v("Foot arc") ?: V(0.0, 0.0, 0.0), toes = ex.extras["Toes"]?.takeIf { it.size == 2 }, knees = v("Knees"),
             )
         } ?: of(ex.animation)
         fun of(name: String): Motion = all[name] ?: all.getValue("curl")

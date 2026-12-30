@@ -1,7 +1,7 @@
 // What happens in a workout: which set is next, when counting starts and stops, and what is saved.
 // It mirrors CoachModel.kt in the Android app. Counting itself is the shared algorithm in /core.
 import { swaps } from "./routines.js";
-import { WebCoach, WebHold } from "./algorithm/algorithm.mjs";
+import { WebCoach, WebHold, spoken } from "./algorithm/algorithm.mjs";
 import { VERSION } from "./version.js";
 
 export const REST = 75, SWITCH = 20, READY = 8, CUE_GAP = 8000, NOTICE_GAP = 5000, LIFT_MS = 700, KEEP_MS = 12 * 3600 * 1000;
@@ -29,7 +29,7 @@ export class Session {
   /** [store] has load(), save(rows), loadWorkout() and saveWorkout(workout). [say] speaks. [changed] is called after anything on screen may differ. [replace] asks whether to end the named workout and start another. */
   constructor(plan, exercises, { store, say = () => {}, changed = () => {}, now = () => Date.now(), replace = () => true }) {
     Object.assign(this, { plan, exercises, store, now, changed, replace, sound: true, key: "", workout: null });
-    this.say = s => { if (this.sound) say(s); };
+    this.say = s => { if (this.sound) say(spoken(s)); };
     this.chosen = plan.items.map(i => i.options[0]); this.saved = store.load();
     this.weights = store.loadWeights?.() ?? {};   // kilograms by exercise id, used again next time; 0 means the person took it off
     this.restSeconds = REST; this.readySeconds = READY;
@@ -49,8 +49,17 @@ export class Session {
   get begun() { const w = this.workout; return !!w && (w.results.length > 0 || w.part.length > 0); }
   finished(i, w = this.workout) { return w.spots[i].set > w.items[i].sets; }
   get doneCount() { return this.workout.items.filter((_, i) => this.finished(i)).length; }
-  /** The next exercise with sets left, looking past the end to ones that were skipped. Null when there is none. */
-  get nextIndex() { const n = this.workout.items.length; for (let k = 1; k < n; k++) { const i = (this.index + k) % n; if (!this.finished(i)) return i; } return null; }
+  /** The next exercise with sets left, looking past the end to ones that were jumped over. Not the skipped ones. Null when there is none. */
+  get nextIndex() { const n = this.workout.items.length; for (let k = 1; k < n; k++) { const i = (this.index + k) % n; if (!this.finished(i) && !this.workout.spots[i].skipped) return i; } return null; }
+  /** An exercise that was skipped is left out of this workout. It never comes back by itself, only when the person picks it. */
+  skipped(i, w = this.workout) { return !!w.spots[i].skipped && !this.finished(i, w); }
+  /** Skipped or not finished, in the order of the routine. */
+  get pending() { return this.workout.items.map((_, i) => i).filter(i => !this.finished(i)); }
+  get canSkip() { return this.workout.items.length > 1 && (this.nextIndex != null || !this.finished(this.index)); }
+  /** Such as "Skipped · 1 of 3 sets done". */
+  left(i) { const done = this.workout.spots[i].set - 1, sets = `${done} of ${this.workout.items[i].sets} sets done`; return this.skipped(i) ? (done ? `Skipped · ${sets}` : "Skipped") : done ? sets : "Not started"; }
+  /** Goes to an exercise, also to one that was skipped. */
+  goTo(i) { this.workout.index = i; delete this.workout.spots[i].skipped; this.persist(); }
   /** One day is one session. These are the sets from the last earlier day with this exercise. */
   get lastTime() {
     const earlier = this.saved.filter(r => r.exercise === this.exercise.name && day(r.time) < day(this.now())), last = earlier.map(r => day(r.time)).sort().pop();
@@ -105,7 +114,8 @@ export class Session {
   /** Opens one exercise of the routine being shown, in the workout in progress if there is one. */
   open(i) {
     if (!this.here) return this.startNew({ from: "routine", key: this.key, name: this.plan.name, items: this.plan.items.map(x => ({ options: x.options, sets: x.sets, reps: x.reps, weight: x.weight })), ids: [...this.chosen] }, i);
-    if (i !== this.index) { this.keepPart(); this.workout.index = i; this.persist(); }
+    if (i !== this.index) this.keepPart();
+    this.goTo(i);
     this.show(); return true;
   }
   /** One exercise on its own. */
@@ -115,10 +125,16 @@ export class Session {
   }
   startWorkout() { return this.here && this.begun ? this.resume() : this.open(0); }
   /** Back into the workout, at the same set. */
-  resume() { if (this.finished(this.index) && !this.workout.part.length && this.nextIndex != null) this.workout.index = this.nextIndex; this.show(); return true; }
+  resume() { const to = this.nextIndex ?? this.pending[0]; if ((this.finished(this.index) || this.skipped(this.index)) && !this.workout.part.length && to != null) this.goTo(to); this.show(); return true; }
   /** The screen to be on before a set: Paused if it has reps already. */
   show() { clearInterval(this.timer); this.error = null; this.go(this.workout.part.length ? "paused" : "ready"); }
-  skip() { const next = this.nextIndex; if (next == null) return; this.keepPart(); this.workout.index = next; this.persist(); this.show(); }
+  /** Leaves this exercise out of today's workout. After the last one, the summary shows what was skipped. */
+  skip() {
+    if (!this.canSkip) return;
+    clearInterval(this.timer); this.keepPart(); if (!this.finished(this.index)) this.spot.skipped = true;
+    const next = this.nextIndex; if (next == null) { this.persist(); return this.end(); }
+    this.workout.index = next; this.persist(); this.show();
+  }
 
   /** Stops the set for now. Its reps are kept, and the camera goes off. */
   pause() {
@@ -209,8 +225,8 @@ export class Session {
       while (this.ends.length < this.live.reps.length) this.ends.push(t);
       const stop = this.palm.see(t, sign); this.notice(t, this.palm.holding, "Palm seen");
       if (stop) {
-        // Letting go and lifting the hand can look like one more rep.
-        const real = this.ends.filter(e => e <= this.palm.since - LIFT_MS).length;
+        // Letting go and lifting the hand can look like one more rep, when the arms are what counts.
+        const real = !this.exercise.byArms ? this.ends.length : this.ends.filter(e => e <= this.palm.since - LIFT_MS).length;
         this.live = { ...nobody, seen: true, reps: this.live.reps.slice(0, real) };
         return this.finishSet("palm");
       }

@@ -40,8 +40,8 @@ test("the hand going up does not add a rep", () => {
   assert.equal(w.s.live.reps.length, 3); w.sign("OPEN_PALM"); assert.equal(w.rows[0].reps, 2); w.s.home();
 });
 test("a set ends by itself, and leaving early keeps the reps", () => {
-  const w = session(); w.s.open(3); w.start(); w.reps(1); for (let i = 0; i < 115; i++) w.feed(0); assert.equal(w.s.screen, "rest");
-  assert.equal(w.s.ended, "You stopped moving, so the set ended."); assert.ok(w.said.at(-1).startsWith("You stopped moving, so the set ended. 1 rep."));
+  const w = session(); w.s.open(3); w.start(); w.reps(1); for (let i = 0; i < 230; i++) w.feed(0); assert.equal(w.s.screen, "rest");
+  assert.equal(w.s.ended, "You stopped moving, so the set ended."); assert.ok(w.said.at(-1).startsWith("You stopped moving, so the set ended. one rep."));
   w.start(); w.reps(2); w.s.home(); assert.equal(w.rows.length, 1); w.s.end(); assert.deepEqual(w.rows.map(r => r.reps), [1, 2]); w.s.home();
 });
 test("one-arm exercises do left, then right", () => {
@@ -76,12 +76,21 @@ test("a workout can be left and continued at the same set, even after the page w
   w.start(); w.reps(3); w.reload(); assert.equal(w.s.workout.part.length, 3); w.s.resume(); assert.equal(w.s.screen, "paused"); assert.equal(w.s.set, 2);
   w.s.finishSet(); assert.deepEqual(w.rows.map(r => [r.set, r.reps]), [[1, 2], [2, 3]]); w.s.home();
 });
-test("moving between exercises keeps the sets done, and skipped ones come back at the end", () => {
+test("moving between exercises keeps the sets done, and one that was skipped stays away", () => {
   const w = session(), n = plan.items.length, one = () => { w.s.startSet(); w.s.live = { ...w.s.live, reps: [{ good: true, cues: [] }] }; w.s.finishSet(); };
   w.s.startWorkout(); one(); w.s.leave("plan"); w.s.open(2); assert.equal(w.s.set, 1); w.s.leave("plan"); w.s.open(0); assert.equal(w.s.set, 2);
   w.s.skip(); assert.equal(w.s.index, 1);
   for (let guard = 0; w.s.screen !== "done" && guard < 99; guard++) one();
+  assert.equal(w.s.doneCount, n - 1); assert.deepEqual(w.s.pending, [0]); assert.equal(w.s.left(0), `Skipped · 1 of ${plan.items[0].sets} sets done`);
+  // It can still be done from the summary, from the set where it was left.
+  w.s.open(0); assert.deepEqual([w.s.screen, w.s.set, w.s.skipped(0)], ["ready", 2, false]);
+  for (let guard = 0; w.s.screen !== "done" && guard < 99; guard++) one();
   assert.equal(w.s.doneCount, n); assert.equal(w.rows.filter(r => !r.side || r.side === "left").length, plan.items.reduce((a, i) => a + i.sets, 0)); w.s.home(); assert.equal(w.saved, null);
+});
+test("skipping the last one shows the summary", () => {
+  const w = session(), n = plan.items.length; w.s.open(0); w.start(); w.reps(2); w.sign("OPEN_PALM"); assert.equal(w.s.screen, "rest");
+  for (let i = 0; i < n; i++) w.s.skip();
+  assert.equal(w.s.screen, "done"); assert.equal(w.s.pending.length, n); assert.equal(w.s.left(1), "Skipped"); w.s.resume(); assert.deepEqual([w.s.screen, w.s.index, w.s.skipped(0)], ["ready", 0, false]);
 });
 test("another workout does not replace the one in progress without asking", () => {
   const w = session(); w.s.open(3); w.start(); w.reps(2); w.s.home();
@@ -116,9 +125,9 @@ test("the last set of an exercise can be carried on from the next exercise", () 
 });
 test("the countdown, reps and target are spoken, and corrections are not rushed", () => {
   const w = session(); w.s.open(3); w.s.readySeconds = 8; w.s.startSet(); w.sign("THUMB_UP"); for (let i = 0; i < 60; i++) w.feed(0); assert.equal(w.s.phase, "getready"); for (let i = 0; i < 40; i++) w.feed(0);
-  assert.ok(w.said[0].includes("Turn your side to the camera. Thumbs up")); assert.deepEqual(w.said.slice(1), ["Thumbs up seen", "Get ready.", "3", "2", "1", "Go"]);
-  w.said.length = 0; w.reps(12); assert.equal(w.s.goal, 12); assert.ok(w.said.includes("5")); assert.ok(w.said.includes("12. Target reached."));
-  w.sign("OPEN_PALM"); assert.equal(w.said.at(-1), "Set done. 12 reps. Rest for 75 seconds."); w.said.length = 0;
+  assert.ok(w.said[0].includes("Turn your side to the camera. Thumbs up")); assert.deepEqual(w.said.slice(1), ["Thumbs up seen", "Get ready.", "three", "two", "one", "Go"]);
+  w.said.length = 0; w.reps(12); assert.equal(w.s.goal, 12); assert.ok(w.said.includes("five")); assert.ok(w.said.includes("twelve. Target reached."));
+  w.sign("OPEN_PALM"); assert.equal(w.said.at(-1), "Set done. twelve reps. Rest for seventy-five seconds."); w.said.length = 0;
   w.s.readySeconds = 3; w.start(); w.reps(4, -40); assert.ok(w.said.filter(x => x === "Don't swing your body").length <= 2); w.s.end(); w.s.home();
 });
 test("a set with no reps says so", () => { const w = session(); w.s.open(3); w.start(); w.sign("OPEN_PALM"); assert.equal(w.s.screen, "ready"); assert.match(w.s.error, /No reps/); assert.equal(w.rows.length, 0); });
@@ -128,7 +137,7 @@ test("weight is saved with each set, and changing it leaves earlier sets alone",
   w.reload(); w.s.open(3); assert.equal(w.s.weight, 12.5, "kept for next time"); w.s.home();
 });
 test("why a set ended and which version counted it are saved", () => {
-  const w = session(); w.s.open(3); w.start(); w.reps(1); w.sign("OPEN_PALM"); w.start(); w.reps(1); w.s.finishSet(); w.start(); w.reps(1); for (let i = 0; i < 130 && w.s.screen === "working"; i++) w.feed(0);
+  const w = session(); w.s.open(3); w.start(); w.reps(1); w.sign("OPEN_PALM"); w.start(); w.reps(1); w.s.finishSet(); w.start(); w.reps(1); for (let i = 0; i < 240 && w.s.screen === "working"; i++) w.feed(0);
   w.s.open(3); w.start(); w.reps(1); w.s.home(); w.s.end(); assert.deepEqual(w.rows.map(r => r.end), ["palm", "button", "idle", "left"]); assert.ok(w.rows.every(r => /^\d{4}-\d\d-\d\d\.\w+$/.test(r.version))); w.s.home();
 });
 test("a set carried on keeps its own weight", () => {

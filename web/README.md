@@ -18,7 +18,7 @@ A workout is saved in the browser after every rep. The home page offers to conti
 People enter the weight themselves, in kilograms, and it is saved with each set. With a dumbbell in each hand, it is the weight of one. A set without a weight has none saved, not 0. Each set also saves why it ended (`palm`, `idle`, `away`, `button` or `left`) and the version of the site that counted it.
 
 ## Exercise library
-**Browse all exercises** lists 72 exercises, with search and body part filters. Any of them can be done on its own or added to My exercises. Rest length can be set, and each rest can be made 15 seconds longer or shorter.
+**Browse all exercises** lists 76 exercises, with search and body part filters. Any of them can be done on its own or added to My exercises. Rest length can be set, and each rest can be made 15 seconds longer or shorter.
 
 The checks have been tested with simulated movement, not by a trainer or with real people. Lying and floor exercises are the hardest for body tracking to see.
 

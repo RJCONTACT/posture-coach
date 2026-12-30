@@ -1,5 +1,24 @@
 # What's new
 
+## Next version
+Not released yet. The counting was checked by replaying one real gym workout, the same one it was adjusted on. It still has to be confirmed in a new one.
+
+### Counting
+- Squats, lunges, split squats, glute bridges, hip thrusts and leg extensions are counted by how far the body moves up and down, not by the angle of one knee. Racks and machines often hide the knee.
+- In the Android app, a phone that leans or lies on its side no longer confuses the count, and moving the phone during a set is not a rep.
+- "That doesn't look like a …" is said less often when the legs can't be seen well.
+- An open palm no longer takes away the last rep of an exercise that isn't done with the arms.
+- A set ends by itself after 20 seconds without moving instead of 10, so catching your breath doesn't end it.
+- Numbers are spoken as words, so 24 is "twenty-four" and not "two four".
+
+### New exercises
+- Lying Leg Curl, Seated Leg Curl, Standing Calf Raise and Seated Calf Raise. There are now 76. They have only been tested with simulated movement.
+
+### Skipping
+- A skipped exercise stays out of that day's workout. Your routine doesn't change.
+- You can skip from the rest screen too.
+- When the workout ends, the summary lists what is still to do. Tap one to go back to it.
+
 ## Website, 30 December 2026
 - OneMore asks which camera to use, front or back, before it turns on for the first time, with a drawing of each. It remembers the choice, and you can change it on the page of any exercise. On a computer it asks before it turns on the webcam.
 - While the picture is showing, a button on it switches between front and back. A set that was running keeps its reps and waits for a thumbs up again.
