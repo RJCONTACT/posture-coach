@@ -4,6 +4,7 @@ import android.Manifest
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
+import android.view.WindowManager
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -26,6 +27,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
 import com.posturecoach.core.*
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 import java.time.LocalDateTime
 import org.junit.Rule
 import org.junit.Test
@@ -163,6 +168,12 @@ class ScreensTest {
         val left = model.restLeft
         model.addRest(15); assertEquals(left + 15, model.restLeft); model.addRest(-15); assertEquals(left, model.restLeft)
         ui.onNodeWithText("+15 s").assertIsDisplayed()
+        // Android holds the app still while another one is open. The rest goes on by the clock all the same.
+        val away = model.restLeft; ShadowSystemClock.advanceBy(Duration.ofSeconds(40)); tick(); assertEquals("time away counts", away - 40.0, model.restLeft.toDouble(), 1.0)
+        // A held rest stays where it is, also while away, and time can still be added to it.
+        ui.runOnUiThread { model.toggleRest() }; val still = model.restLeft; ShadowSystemClock.advanceBy(Duration.ofSeconds(60)); tick(); assertEquals(still, model.restLeft)
+        ui.runOnUiThread { model.addRest(15) }; assertEquals(still + 15, model.restLeft); ui.runOnUiThread { model.toggleRest() }; tick(); assertEquals(still + 15.0, model.restLeft.toDouble(), 1.0)
+        assertTrue("on while resting", staysOn())
 
         // A set that ended by mistake goes on with its reps, and is saved once.
         ui.onNodeWithText("Not finished? Continue that set").performClick(); tick(); skipCamera(model)
@@ -221,6 +232,27 @@ class ScreensTest {
         val at = it.fetchSemanticsNode().boundsInRoot; val view = ui.activity.window.decorView.height
         if (at.height > 0 && at.top > 0 && at.bottom < view * .8f) return@also
         ui.mainClock.autoAdvance = true; it.performScrollTo(); ui.waitForIdle(); ui.mainClock.autoAdvance = false
+    }
+    private fun staysOn() = ui.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0
+    /** The phone locked itself while the weight was being set up, in the gym on 30 December. */
+    @Test fun screenStaysOnBeforeASet() {
+        ui.mainClock.autoAdvance = false
+        val model = ViewModelProvider(ui.activity)[CoachModel::class.java]; tick(1500); assertFalse("home", staysOn())
+        ui.runOnUiThread { model.open(0) }; tick(); assertEquals(Screen.READY, model.screen); assertTrue("before a set", staysOn())
+        ui.mainClock.advanceTimeBy(BETWEEN_MS - 60_000); tick(); assertTrue("nine minutes later", staysOn())
+        ui.runOnUiThread { ui.activity.onUserInteraction() }; tick(); ui.mainClock.advanceTimeBy(BETWEEN_MS - 60_000); tick(); assertTrue("a touch starts the time again", staysOn())
+        ui.mainClock.advanceTimeBy(70_000); tick(); assertFalse("left behind", staysOn())
+        ui.runOnUiThread { model.startSet() }; tick(); assertTrue("during a set", staysOn())
+        ui.runOnUiThread { model.pause() }; tick(); assertTrue("paused", staysOn())
+        ui.runOnUiThread { model.home() }; tick(); assertFalse("home again", staysOn())
+    }
+    /** A rest that ran out while another app was open is over on return. */
+    @Test fun restEndsWhileAway() {
+        ui.mainClock.autoAdvance = false
+        val model = ViewModelProvider(ui.activity)[CoachModel::class.java]; tick(1500)
+        ui.runOnUiThread { model.open(0); model.startSet(); model.live = Live(reps = listOf(RepResult(emptyList()))); model.finishSet() }; tick(); assertEquals(Screen.REST, model.screen)
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(5)); tick(); assertEquals(Screen.WORKING, model.screen); assertEquals("waits for a thumbs up", Phase.WAITING, model.phase); assertEquals(2, model.set)
+        ui.runOnUiThread { model.end(); model.home(); model.clearHistory() }
     }
     private fun press(label: String) { scroll(ui.onNodeWithContentDescription(label)).performClick(); tick() }
 
