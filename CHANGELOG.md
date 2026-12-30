@@ -5,7 +5,7 @@
 - With the back camera you can't see the screen, so you follow the voice. Counting with the back camera has not been confirmed in a real workout yet.
 - The Android app button shows when the app was released, and says New for the first two weeks.
 - When a newer Android app is out, people who have used the website before see a slim strip on Home. It goes away once they tap Download or close it.
-- On iPhone and iPad, a quiet line at the bottom of Home says how to add OneMore to the home screen. It stops showing after three days of visits.
+- On iPhone and iPad, a quiet line at the bottom of Home says how to add OneMore to the home screen. It goes away for good once closed, or after three days of visits.
 
 ## 0.11, 29 December 2026
 The Android app and the website have a new design. Version 0.11 installs over 0.10 and keeps your routines and history.

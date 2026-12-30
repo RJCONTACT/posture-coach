@@ -93,11 +93,11 @@ const nav = () => `<header class="bar"><span class="brand"><img class="logo" src
 let appNews = false;
 const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
 const installed = navigator.standalone || matchMedia("(display-mode: standalone)").matches;   // opened from the home screen
-/** On an iPhone or iPad, how to keep the site like an app. The home screen copy has its own storage, so people with a history are told. Browsers inside other apps can't do it. It shows on three days and then never again. */
+/** On an iPhone or iPad, how to keep the site like an app. The home screen copy has its own storage, so people with a history are told. Browsers inside other apps can't do it. It shows on three days, or until it is closed, and then never again. */
 const today = new Date().toDateString(), hintDays = (setting(HINT_KEY) || "").split("|").filter(Boolean);
-const hinting = apple && !installed && /Safari\//.test(navigator.userAgent) && (hintDays.includes(today) || hintDays.length < 3);
+let hinting = !hintDays.includes("closed") && apple && !installed && /Safari\//.test(navigator.userAgent) && (hintDays.includes(today) || hintDays.length < 3);
 if (hinting && !hintDays.includes(today)) setting(HINT_KEY, [...hintDays, today].join("|"));
-const homeHint = () => hinting ? `<p class="quiet center hint-home">To open OneMore like an app, tap Share, then Add to Home Screen.${s.saved.length || routines.rows.length ? " Your history and routines stay in this browser." : ""}</p>` : "";
+const homeHint = () => hinting ? `<div class="hint-home"><p class="quiet">To open OneMore like an app, tap Share, then Add to Home Screen.${s.saved.length || routines.rows.length ? " Your history and routines stay in this browser." : ""}</p><button type="button" class="shut" data-act="closehint" aria-label="Close this tip">${icon("close", 12)}</button></div>` : "";
 const appSeen = () => { appNews = false; setting(APP_KEY, android.version); };
 const newsNote = () => appNews ? `<div class="saved news"><b class="grow">Android app ${esc(android.version)} is out</b><a class="link" data-act="getapp" href="${android.url}">Download</a><button type="button" class="shut" data-act="closenews" aria-label="Close this notice">${icon("close", 14)}</button></div>` : "";
 /** The Android app's button says when it came out, and that it is new for the first two weeks. */
@@ -484,6 +484,7 @@ const actions = {
   check: b => { const { line } = checks(lesson.text)[+b.dataset.i]; if (b.checked) off.delete(line); else off.add(line); },
   reteach: () => { const o = ownNow(); newFrom = "home"; draft = { id: o.id, name: s.exercise.name, side: s.exercise.sideView, sets: o.sets, reps: o.reps, category: o.category }; formError = ""; s.go("new"); },
   remove: () => { if (!ownNow().text || confirm(`Delete ${s.exercise.name}? Its history stays. This can't be undone.`)) { const o = ownNow(); s.close(); saveOwn(s.own.filter(x => x !== o)); if (o.text) delete s.exercises[o.id]; followRoutine(); useActive(); s.home(); } },
+  closehint: () => { hinting = false; setting(HINT_KEY, "closed"); $(".hint-home").remove(); },
   getapp: () => { appSeen(); $(".news")?.remove(); }, closenews: () => { actions.getapp(); $(".title button").focus({ preventScroll: true }); },
   uselens: b => { lens = setting(LENS_KEY, b.dataset.id); afterLens(); },
   lens: b => { lens = setting(LENS_KEY, b.dataset.id); app.querySelectorAll('[data-act="lens"]').forEach(x => x.setAttribute("aria-pressed", x === b)); set($("#position"), position()); },
