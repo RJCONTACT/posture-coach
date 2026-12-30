@@ -24,7 +24,7 @@ export function drawFigure(canvas, motion, works, { p, sway = 0, wrong = null, m
   const dot = v => { const q = turn(v), near = 1 + q[2] * .12; return { x: w / 2 + (q[0] - (l + r) / 2) * k * near, y: h / 2 - (q[1] - (b + t) / 2) * k * near, z: q[2], s: k * near }; };
   const colour = part => part === wrong ? WRONG : works.includes(part) ? (tint || ACCENT) : tint ? mix(tint, [43, 91, 224], .45) : BODY;
   const limbs = [], limb = (a, c, ra, rb, col) => { const A = dot(a), B = dot(c); limbs.push({ A, B, ra: ra * A.s, rb: rb * B.s, col, z: (A.z + B.z) / 2 }); };
-  const q = motion.pose(p, 0), [head, chest, pelvis] = q, shoulder = [q[3], q[4]], elbow = [q[5], q[6]], hand = [q[7], q[8]], hip = [q[9], q[10]], knee = [q[11], q[12]], foot = [q[13], q[14]];
+  const q = motion.pose(p, 0), [head, chest, pelvis] = q, shoulder = [q[3], q[4]], elbow = [q[5], q[6]], hand = [q[7], q[8]], hip = [q[9], q[10]], knee = [q[11], q[12]], foot = [q[13], q[14]], toe = [q[15], q[16]];
   const back = colour("BACK"), arm = colour("ARMS"), leg = colour("LEGS"), hd = colour("HEAD"), sh = works.includes("SHOULDERS") || wrong === "SHOULDERS" ? colour("SHOULDERS") : arm;
   if (motion.seat != null) limb([-.16, motion.seat - .05, -.04], [.16, motion.seat - .05, -.04], .05, .05, GEAR);
   if (motion.bench) { const [y, z0, z1] = motion.bench; for (const x of [-.1, 0, .1]) limb([x, y - .05, z0], [x, y - .05, z1], .045, .045, GEAR); }
@@ -35,7 +35,7 @@ export function drawFigure(canvas, motion, works, { p, sway = 0, wrong = null, m
   limb(hip[0], hip[1], .1, .1, leg); limb(waist, pelvis, .1, .105, back);
   limb(chest, head, .05, .05, hd); limb(head, add(head, mul(unit(sub(head, chest)), .05)), .095, .1, hd);
   for (const i of [0, 1]) {
-    limb(hip[i], knee[i], .088, .06, leg); limb(knee[i], foot[i], .058, .038, leg); limb(foot[i], add(foot[i], [.02 * (1 - 2 * i), -.025, .15]), .04, .032, leg);
+    limb(hip[i], knee[i], .088, .06, leg); limb(knee[i], foot[i], .058, .038, leg); limb(foot[i], toe[i], .04, .032, leg);
     const ua = sub(elbow[i], shoulder[i]);
     limb(shoulder[i], add(shoulder[i], mul(ua, .35)), .068, .056, sh); limb(add(shoulder[i], mul(ua, .3)), elbow[i], .055, .044, arm);
     limb(elbow[i], hand[i], .045, .032, arm); limb(hand[i], add(hand[i], mul(unit(sub(hand[i], elbow[i])), .05)), .038, .036, arm);

@@ -12,6 +12,7 @@ Sides: each
 
 ## Rep
 knee 150 to 100
+shoulders down 25
 
 ## Watch for
 - back: lean over 40 | Keep your chest up

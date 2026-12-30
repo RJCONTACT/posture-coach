@@ -78,14 +78,17 @@ import {
   initMetadataForObject1cxne3s9w65el as initMetadataForObject,
   coerceIn1xblvmyr0tby6 as coerceIn,
   Long2qws0ah9gnpki as Long,
-  toLongw1zpgk99d84b as toLong,
+  lastOrNull1aq5oz189qoe1 as lastOrNull,
+  get_lastIndex1yw0x4k50k51w as get_lastIndex,
+  plus20p0vtfmu0596 as plus_0,
   toMapcf6xfku344cz as toMap_0,
+  toLongw1zpgk99d84b as toLong,
   noWhenBranchMatchedException2a6r7ubxgky5j as noWhenBranchMatchedException,
   withIndex37cl61h9v5txo as withIndex,
   toList3jhuyej2anx2q as toList,
   emptyMapr06gerzljqtm as emptyMap,
   UnsupportedOperationException_init_$Create$1usmxm8d6ijjz as UnsupportedOperationException_init_$Create$,
-  plus1ogy4liedzq5j as plus_0,
+  plus1ogy4liedzq5j as plus_1,
   average1u332mxgzjdwv as average,
   first58ocm7j58k3q as first,
   last1vo29oleiqj36 as last_0,
@@ -96,15 +99,14 @@ import {
   emptySetcxexqki71qfa as emptySet,
   minus27abgkurcn6u0 as minus_0,
   first3kg261hmihapu as first_0,
-  plus20p0vtfmu0596 as plus_1,
   zipfdxxupzuj2p9 as zip,
   enumEntries20mr21zbe3az4 as enumEntries,
   NoSuchElementException_init_$Create$1admdzgt61c19 as NoSuchElementException_init_$Create$,
   substringAfter1hku067gwr5ve as substringAfter,
+  toDouble1kn912gjoizjp as toDouble,
   IllegalArgumentException_init_$Create$sfel9vrfa7w2 as IllegalArgumentException_init_$Create$,
   drop336950s126lmj as drop_0,
   substringBefore3n7kj60w69hju as substringBefore,
-  toDouble1kn912gjoizjp as toDouble,
   charArrayOf27f4r3dozbrk1 as charArrayOf,
   split3d3yeauc4rm2n as split_0,
   substringAfter35b3qhto7hchb as substringAfter_0,
@@ -114,6 +116,10 @@ import {
   THROW_IAE23kobfj9wdoxr as THROW_IAE,
   NoSuchElementException_init_$Create$3t0s5oqnkdmdn as NoSuchElementException_init_$Create$_0,
   ArrayDeque_init_$Create$3radqcftj9po2 as ArrayDeque_init_$Create$,
+  numberToInt1ygmcfwhs2fkq as numberToInt,
+  coerceAtMost322komnqp70ag as coerceAtMost,
+  coerceIn302bduskdb54x as coerceIn_0,
+  takeLasttm5u17ojwaaq as takeLast,
   compareTo3ankvs086tmwq as compareTo,
   get_indices3txodfl5wuu5j as get_indices,
   windowed1tjhlkmb0pd4m as windowed_0,
@@ -130,9 +136,9 @@ import {
   trimStart5ewg8zf6cs5u as trimStart,
   replaceqbix900hl8kl as replace_0,
   round2mrvepag8eey0 as round,
-  coerceAtMostfyc3emgaderp as coerceAtMost,
+  coerceAtMostfyc3emgaderp as coerceAtMost_0,
+  listOfNotNull2woi2boe01ub4 as listOfNotNull,
   copyToArray2j022khrow2yi as copyToArray,
-  numberToInt1ygmcfwhs2fkq as numberToInt,
   get_indicesc04v40g017hw as get_indices_0,
   toList383f556t1dixk as toList_1,
   numberToLong1a4cndvg6c52s as numberToLong,
@@ -168,6 +174,7 @@ initMetadataForClass(Coach, 'Coach');
 initMetadataForCompanion(Companion_0);
 initMetadataForClass(Part, 'Part', VOID, Enum);
 initMetadataForClass(Metric, 'Metric', VOID, Enum);
+initMetadataForClass(Travel, 'Travel');
 initMetadataForClass(Side, 'Side', VOID, Enum);
 initMetadataForClass(Kind, 'Kind', VOID, Enum);
 initMetadataForClass(Rule, 'Rule');
@@ -185,27 +192,32 @@ initMetadataForCompanion(Companion_3);
 initMetadataForClass(SignReader, 'SignReader', SignReader);
 initMetadataForCompanion(Companion_4);
 initMetadataForClass(Hold, 'Hold');
+initMetadataForClass(End, 'End', VOID, Enum);
+initMetadataForClass(Range, 'Range', Range);
+initMetadataForCompanion(Companion_5);
+initMetadataForClass(Height, 'Height');
 initMetadataForClass(Lesson, 'Lesson');
 initMetadataForClass(Frame, 'Frame');
 initMetadataForClass(Cycle, 'Cycle');
 initMetadataForClass(Track, 'Track');
-initMetadataForCompanion(Companion_5);
+initMetadataForCompanion(Companion_6);
 initMetadataForClass(Learner$learn$Check, 'Check');
 initMetadataForClass(Learner$look$One, 'One');
 initMetadataForClass(Learner, 'Learner');
 initMetadataForClass(Pose, 'Pose');
 initMetadataForClass(Prop, 'Prop', VOID, Enum);
-initMetadataForCompanion(Companion_6);
-initMetadataForClass(Key, 'Key');
 initMetadataForCompanion(Companion_7);
-initMetadataForClass(Motion, 'Motion');
+initMetadataForClass(Key, 'Key');
 initMetadataForCompanion(Companion_8);
+initMetadataForClass(Motion, 'Motion');
+initMetadataForCompanion(Companion_9);
 initMetadataForClass(Muscle, 'Muscle', VOID, Enum);
 initMetadataForClass(sam$kotlin_Comparator$0_1, 'sam$kotlin_Comparator$0', VOID, VOID, [Comparator, FunctionAdapter]);
-initMetadataForCompanion(Companion_9);
+initMetadataForCompanion(Companion_10);
 initMetadataForClass(Muscles, 'Muscles');
 initMetadataForClass(Shape, 'Shape');
 initMetadataForObject(BodyMap, 'BodyMap');
+initMetadataForObject(Spoken, 'Spoken');
 initMetadataForObject(Weight, 'Weight');
 initMetadataForClass(WebExercise, 'WebExercise');
 initMetadataForClass(WebMuscles, 'WebMuscles');
@@ -876,14 +888,14 @@ function read($this, text, routines, exercises) {
             // Inline function 'kotlin.text.lowercase' call
             // Inline function 'kotlin.js.asDynamic' call
             var tmp$ret$14 = name.toLowerCase();
-            if (!tmp_1.w(tmp$ret$14)) {
+            if (!tmp_1.z(tmp$ret$14)) {
               read$begin(now, found, together, name);
             }
           } else {
             // Inline function 'kotlin.text.lowercase' call
             // Inline function 'kotlin.js.asDynamic' call
             var tmp$ret$16 = title(Answer_getInstance(), item_0).toLowerCase();
-            if (routines.w(tmp$ret$16)) {
+            if (routines.z(tmp$ret$16)) {
               read$begin(now, found, together, title(Answer_getInstance(), item_0));
             } else {
               var tmp_2;
@@ -953,7 +965,7 @@ function read($this, text, routines, exercises) {
                   var tmp_8 = Answer_getInstance();
                   // Inline function 'kotlin.text.replace' call
                   var tmp$ret$26 = Answer_getInstance().wh_1.x8(item_0, '');
-                  if (exercises.w(words(tmp_8, tmp$ret$26))) {
+                  if (exercises.z(words(tmp_8, tmp$ret$26))) {
                     tmp_7 = true;
                   } else {
                     var tmp_9;
@@ -1061,14 +1073,14 @@ function similar($this, name, names) {
   // Inline function 'kotlin.collections.mapTo' call
   var destination = ArrayList_init_$Create$_0(names.j());
   // Inline function 'kotlin.collections.iterator' call
-  var tmp0_iterator = names.f1().g();
+  var tmp0_iterator = names.i1().g();
   while (tmp0_iterator.h()) {
     var item = tmp0_iterator.i();
     // Inline function 'com.posturecoach.core.Answer.similar.<anonymous>' call
     // Inline function 'kotlin.collections.component1' call
-    var id = item.y();
+    var id = item.b1();
     // Inline function 'kotlin.collections.component2' call
-    var n = item.z();
+    var n = item.c1();
     var b = similar$parts(n);
     var tmp$ret$3;
     $l$block: {
@@ -1088,7 +1100,7 @@ function similar($this, name, names) {
       while (tmp0_iterator_0.h()) {
         var element = tmp0_iterator_0.i();
         // Inline function 'com.posturecoach.core.Answer.similar.<anonymous>.<anonymous>' call
-        if (b.w(element)) {
+        if (b.z(element)) {
           count = count + 1 | 0;
           checkCountOverflow(count);
         }
@@ -1271,7 +1283,7 @@ function check$entries($names, r) {
     // Inline function 'kotlin.collections.contains' call
     // Inline function 'kotlin.collections.containsKey' call
     var key = element.ze_1;
-    if ((isInterface($names, KtMap) ? $names : THROW_CCE()).a1(key)) {
+    if ((isInterface($names, KtMap) ? $names : THROW_CCE()).d1(key)) {
       destination.e(element);
     }
   }
@@ -1311,7 +1323,7 @@ function check$free($routines, n) {
   // Inline function 'kotlin.text.lowercase' call
   // Inline function 'kotlin.js.asDynamic' call
   var tmp$ret$6 = n.toLowerCase();
-  if (!taken.w(tmp$ret$6))
+  if (!taken.z(tmp$ret$6))
     return n;
   var inductionVariable = 2;
   if (inductionVariable <= 99)
@@ -1324,7 +1336,7 @@ function check$free($routines, n) {
       // Inline function 'kotlin.text.lowercase' call
       // Inline function 'kotlin.js.asDynamic' call
       var tmp$ret$9 = t.toLowerCase();
-      if (!taken.w(tmp$ret$9))
+      if (!taken.z(tmp$ret$9))
         return t;
     }
      while (inductionVariable <= 99);
@@ -1334,12 +1346,12 @@ function check$_anonymous_$undo_syvey1(key, id) {
   return 'undo ' + key + ' ' + id;
 }
 function check$_anonymous_$was_sfhnai($weights, e) {
-  return new Item(e.ze_1, e.af_1, e.bf_1, $weights.c1(e.ze_1));
+  return new Item(e.ze_1, e.af_1, e.bf_1, $weights.f1(e.ze_1));
 }
 function check$_anonymous_$now_sfhtml(differs, lifts, $weights, e) {
   var tmp = differs ? top(Answer_getInstance(), e.bf_1) : e.bf_1;
-  var tmp0_elvis_lhs = lifts.c1(e.ze_1);
-  return new Item(e.ze_1, e.af_1, tmp, tmp0_elvis_lhs == null ? $weights.c1(e.ze_1) : tmp0_elvis_lhs);
+  var tmp0_elvis_lhs = lifts.f1(e.ze_1);
+  return new Item(e.ze_1, e.af_1, tmp, tmp0_elvis_lhs == null ? $weights.f1(e.ze_1) : tmp0_elvis_lhs);
 }
 function Answer$text$lambda($names, $weights) {
   return function (r) {
@@ -1357,7 +1369,7 @@ function Answer$text$lambda($names, $weights) {
       var this_1 = $names;
       // Inline function 'kotlin.collections.containsKey' call
       var key = element.ze_1;
-      if ((isInterface(this_1, KtMap) ? this_1 : THROW_CCE()).a1(key)) {
+      if ((isInterface(this_1, KtMap) ? this_1 : THROW_CCE()).d1(key)) {
         destination.e(element);
       }
     }
@@ -1370,8 +1382,8 @@ function Answer$text$lambda($names, $weights) {
       // Inline function 'com.posturecoach.core.Answer.text.<anonymous>.<anonymous>' call
       var tmp1 = index;
       index = tmp1 + 1 | 0;
-      var tmp_0 = '' + (checkIndexOverflow(tmp1) + 1 | 0) + '. ' + $names.c1(item.ze_1) + ': ' + item.af_1 + ' x ' + item.bf_1;
-      var tmp0_safe_receiver = $weights.c1(item.ze_1);
+      var tmp_0 = '' + (checkIndexOverflow(tmp1) + 1 | 0) + '. ' + $names.f1(item.ze_1) + ': ' + item.af_1 + ' x ' + item.bf_1;
+      var tmp0_safe_receiver = $weights.f1(item.ze_1);
       var tmp_1;
       if (tmp0_safe_receiver == null) {
         tmp_1 = null;
@@ -1424,17 +1436,17 @@ protoOf(Answer).si = function (routines, names, weights) {
   return joinToString(routines, '\n\n', VOID, VOID, VOID, VOID, Answer$text$lambda(names, weights));
 };
 protoOf(Answer).ti = function (unknown, names) {
-  return "The OneMore app doesn't have these exercises: " + joinToString(unknown, '; ') + '.\n\nPlease write the routine again in the same way, in one code block, with only exercises from this list, spelled the same way: ' + joinToString(sorted(names.e1()), '; ');
+  return "The OneMore app doesn't have these exercises: " + joinToString(unknown, '; ') + '.\n\nPlease write the routine again in the same way, in one code block, with only exercises from this list, spelled the same way: ' + joinToString(sorted(names.h1()), '; ');
 };
 protoOf(Answer).ui = function (routines, names, weights) {
-  return 'These are my workout routines from the OneMore app. Help me change them or make new ones.\n\nHow to answer:\n- Put the routines in one code block, so I can copy them back into the app.\n- Include only the routines you changed or added. Write each one in full, with the exercises that stay the same too.\n- Begin each routine with a line like "# Routine name". Keep the name of a routine you change.\n- Put each exercise on its own line, like "1. Exercise name: sets x reps, weight kg". Leave the weight out if I haven\'t given one.\n- Use only names from my exercise list, spelled the same way.\n- Use 1 to 20 sets, a single number of reps from 1 to 100, at most 20 exercises in a routine, and kilograms.\n\nMy routines:\n\n' + this.si(routines, names, weights) + '\n\nMy exercise list: ' + joinToString(sorted(names.e1()), '; ') + '\n\nWhat I want: ';
+  return 'These are my workout routines from the OneMore app. Help me change them or make new ones.\n\nHow to answer:\n- Put the routines in one code block, so I can copy them back into the app.\n- Include only the routines you changed or added. Write each one in full, with the exercises that stay the same too.\n- Begin each routine with a line like "# Routine name". Keep the name of a routine you change.\n- Put each exercise on its own line, like "1. Exercise name: sets x reps, weight kg". Leave the weight out if I haven\'t given one.\n- Use only names from my exercise list, spelled the same way.\n- Use 1 to 20 sets, a single number of reps from 1 to 100, at most 20 exercises in a routine, and kilograms.\n\nMy routines:\n\n' + this.si(routines, names, weights) + '\n\nMy exercise list: ' + joinToString(sorted(names.h1()), '; ') + '\n\nWhat I want: ';
 };
 protoOf(Answer).vi = function (sets, reps) {
   return '' + sets + 'x' + reps;
 };
 protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
   // Inline function 'kotlin.collections.associate' call
-  var this_0 = names.f1();
+  var this_0 = names.i1();
   var capacity = coerceAtLeast(mapCapacity(collectionSizeOrDefault(this_0, 10)), 16);
   // Inline function 'kotlin.collections.associateTo' call
   var destination = LinkedHashMap_init_$Create$(capacity);
@@ -1444,9 +1456,9 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
     // Inline function 'kotlin.collections.plusAssign' call
     // Inline function 'com.posturecoach.core.Answer.check.<anonymous>' call
     // Inline function 'kotlin.collections.component1' call
-    var id = element.y();
+    var id = element.b1();
     // Inline function 'kotlin.collections.component2' call
-    var n = element.z();
+    var n = element.c1();
     var pair = to(words(Answer_getInstance(), n), id);
     destination.k3(pair.sb_1, pair.tb_1);
   }
@@ -1463,7 +1475,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
     var tmp$ret$7 = item.ff_1.toLowerCase();
     destination_0.e(tmp$ret$7);
   }
-  var all = read(this, text, toSet(destination_0), byWords.d1());
+  var all = read(this, text, toSet(destination_0), byWords.g1());
   // Inline function 'kotlin.collections.mutableListOf' call
   var notes = ArrayList_init_$Create$();
   if (text.length > 20000) {
@@ -1582,7 +1594,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
   // Inline function 'kotlin.collections.map' call
   // Inline function 'kotlin.collections.filter' call
   // Inline function 'kotlin.collections.filterTo' call
-  var this_6 = choices.d1();
+  var this_6 = choices.g1();
   var destination_3 = ArrayList_init_$Create$();
   var tmp0_iterator_4 = this_6.g();
   while (tmp0_iterator_4.h()) {
@@ -1615,7 +1627,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
     // Inline function 'kotlin.js.asDynamic' call
     // Inline function 'kotlin.collections.containsKey' call
     var key = 'drop ' + element_6.pi_1.toLowerCase();
-    if (!(isInterface(choices, KtMap) ? choices : THROW_CCE()).a1(key)) {
+    if (!(isInterface(choices, KtMap) ? choices : THROW_CCE()).d1(key)) {
       destination_5.e(element_6);
     }
   }
@@ -1631,10 +1643,10 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
   var _iterator__ex2g4s = destination_6.g();
   $l$loop_0: while (_iterator__ex2g4s.h()) {
     var l = _iterator__ex2g4s.i();
-    var tmp0_elvis_lhs = byWords.c1(words(this, l.gh_1));
+    var tmp0_elvis_lhs = byWords.f1(words(this, l.gh_1));
     var tmp_3;
     if (tmp0_elvis_lhs == null) {
-      var tmp1_safe_receiver = choices.c1('exercise ' + words(this, l.gh_1));
+      var tmp1_safe_receiver = choices.f1('exercise ' + words(this, l.gh_1));
       var tmp_4;
       if (tmp1_safe_receiver == null) {
         tmp_4 = null;
@@ -1645,7 +1657,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
         // Inline function 'com.posturecoach.core.Answer.check.<anonymous>' call
         // Inline function 'kotlin.collections.contains' call
         // Inline function 'kotlin.collections.containsKey' call
-        if ((isInterface(names, KtMap) ? names : THROW_CCE()).a1(tmp1_safe_receiver)) {
+        if ((isInterface(names, KtMap) ? names : THROW_CCE()).d1(tmp1_safe_receiver)) {
           tmp_5 = tmp1_safe_receiver;
         } else {
           tmp_5 = null;
@@ -1664,11 +1676,11 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
       tmp_6 = tmp2_elvis_lhs;
     }
     var id_0 = tmp_6;
-    if (choices.c1('line ' + l.fh_1) === '' || undone.w(id_0))
+    if (choices.f1('line ' + l.fh_1) === '' || undone.z(id_0))
       continue $l$loop_0;
     if (this.bi_1.s8(l.kh_1)) {
       // Inline function 'kotlin.collections.set' call
-      var value = '' + names.c1(id_0) + ': the weight was not saved. It has to be one number in kg.';
+      var value = '' + names.f1(id_0) + ': the weight was not saved. It has to be one number in kg.';
       said.k3(id_0, value);
     } else {
       var tmp3_safe_receiver = this.ai_1.t8(l.kh_1);
@@ -1680,10 +1692,10 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
         var kg = Weight_instance.xi(tmp3_safe_receiver.w9().o(1));
         if (kg == null) {
           // Inline function 'kotlin.collections.set' call
-          var value_0 = '' + names.c1(id_0) + ': the weight was not saved. It has to be between 0 and 500 kg.';
+          var value_0 = '' + names.f1(id_0) + ': the weight was not saved. It has to be between 0 and 500 kg.';
           said.k3(id_0, value_0);
         } else {
-          var tmp0_safe_receiver = lifts.c1(id_0);
+          var tmp0_safe_receiver = lifts.f1(id_0);
           var tmp_7;
           if (tmp0_safe_receiver == null) {
             tmp_7 = null;
@@ -1695,7 +1707,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
           }
           if (tmp_7 === true) {
             // Inline function 'kotlin.collections.set' call
-            var value_1 = '' + names.c1(id_0) + ' has two weights. The last one is used, ' + Weight_instance.oi(kg) + '.';
+            var value_1 = '' + names.f1(id_0) + ' has two weights. The last one is used, ' + Weight_instance.oi(kg) + '.';
             said.k3(id_0, value_1);
           }
           // Inline function 'kotlin.collections.set' call
@@ -1721,7 +1733,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
       // Inline function 'kotlin.collections.contains' call
       // Inline function 'kotlin.collections.containsKey' call
       var key_1 = 'drop ' + key_0;
-      if ((isInterface(choices, KtMap) ? choices : THROW_CCE()).a1(key_1)) {
+      if ((isInterface(choices, KtMap) ? choices : THROW_CCE()).d1(key_1)) {
         tmp$ret$56 = null;
         break $l$block_24;
       }
@@ -1758,10 +1770,10 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
         var l_0 = _iterator__ex2g4s_0.i();
         var line = 'line ' + l_0.fh_1;
         var name_0 = 'exercise ' + words(Answer_getInstance(), l_0.gh_1);
-        var has = byWords.c1(words(Answer_getInstance(), l_0.gh_1));
+        var has = byWords.f1(words(Answer_getInstance(), l_0.gh_1));
         var tmp_10;
         if (has == null) {
-          var tmp3_safe_receiver_0 = choices.c1(name_0);
+          var tmp3_safe_receiver_0 = choices.f1(name_0);
           var tmp_11;
           if (tmp3_safe_receiver_0 == null) {
             tmp_11 = null;
@@ -1776,7 +1788,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
             } else {
               // Inline function 'kotlin.collections.contains' call
               // Inline function 'kotlin.collections.containsKey' call
-              tmp_13 = (isInterface(names, KtMap) ? names : THROW_CCE()).a1(tmp3_safe_receiver_0);
+              tmp_13 = (isInterface(names, KtMap) ? names : THROW_CCE()).d1(tmp3_safe_receiver_0);
             }
             if (tmp_13) {
               tmp_12 = tmp3_safe_receiver_0;
@@ -1790,7 +1802,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
           tmp_10 = has;
         }
         var id_1 = tmp_10;
-        if (choices.c1(line) === '' || id_1 === '') {
+        if (choices.f1(line) === '' || id_1 === '') {
           touched = true;
           continue $l$loop_5;
         }
@@ -1799,7 +1811,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
           // Inline function 'kotlin.collections.contains' call
           // Inline function 'kotlin.collections.containsKey' call
           var key_2 = 'out ' + key_0 + ' ' + id_1;
-          tmp_14 = (isInterface(choices, KtMap) ? choices : THROW_CCE()).a1(key_2);
+          tmp_14 = (isInterface(choices, KtMap) ? choices : THROW_CCE()).d1(key_2);
         } else {
           tmp_14 = false;
         }
@@ -1838,7 +1850,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
             var element_10 = tmp0_iterator_10.i();
             // Inline function 'kotlin.collections.mapNotNullTo.<anonymous>' call
             // Inline function 'com.posturecoach.core.Answer.check.<anonymous>.<anonymous>' call
-            var tmp0_safe_receiver_2 = byWords.c1(words(Answer_getInstance(), element_10.gh_1));
+            var tmp0_safe_receiver_2 = byWords.f1(words(Answer_getInstance(), element_10.gh_1));
             if (tmp0_safe_receiver_2 == null)
               null;
             else {
@@ -1862,7 +1874,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
             while (tmp0_iterator_11.h()) {
               var element_11 = tmp0_iterator_11.i();
               // Inline function 'com.posturecoach.core.Answer.check.<anonymous>.<anonymous>' call
-              if (!used.w(element_11)) {
+              if (!used.z(element_11)) {
                 destination_10.e(element_11);
               }
             }
@@ -1899,11 +1911,11 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
         }
         if (tmp$ret$79) {
           // Inline function 'kotlin.collections.plusAssign' call
-          var element_14 = '' + names.c1(id_1) + ' was there twice. The first one is used.';
+          var element_14 = '' + names.f1(id_1) + ' was there twice. The first one is used.';
           more_0.e(element_14);
           continue $l$loop_5;
         }
-        var chosen = amountOf(Answer_getInstance(), choices.c1(line));
+        var chosen = amountOf(Answer_getInstance(), choices.f1(line));
         var written = has == null ? l_0.gh_1 : '';
         if (!(l_0.lh_1 == null) && chosen == null) {
           var tmp$ret$82;
@@ -2060,7 +2072,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
                 while (tmp0_iterator_16.h()) {
                   var element_19 = tmp0_iterator_16.i();
                   // Inline function 'com.posturecoach.core.Answer.check.<anonymous>.<anonymous>.<anonymous>.<anonymous>' call
-                  if (!used_0.w(element_19)) {
+                  if (!used_0.z(element_19)) {
                     tmp$ret$95 = element_19;
                     break $l$block_6;
                   }
@@ -2203,7 +2215,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
           // Inline function 'kotlin.collections.contains' call
           // Inline function 'kotlin.collections.containsKey' call
           var key_4 = check$_anonymous_$undo_syvey1(key_0, e_0.ze_1);
-          if (!(isInterface(choices, KtMap) ? choices : THROW_CCE()).a1(key_4)) {
+          if (!(isInterface(choices, KtMap) ? choices : THROW_CCE()).d1(key_4)) {
             tmp_38 = element_22;
           } else {
             touched = true;
@@ -2234,7 +2246,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
         // Inline function 'kotlin.collections.contains' call
         // Inline function 'kotlin.collections.containsKey' call
         var key_5 = check$_anonymous_$undo_syvey1(key_0, item_4.ze_1);
-        if ((isInterface(choices, KtMap) ? choices : THROW_CCE()).a1(key_5)) {
+        if ((isInterface(choices, KtMap) ? choices : THROW_CCE()).d1(key_5)) {
           var tmp$ret$118;
           $l$block_13: {
             // Inline function 'kotlin.collections.none' call
@@ -2352,7 +2364,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
       while (tmp0_iterator_28.h()) {
         var element_27 = tmp0_iterator_28.i();
         // Inline function 'com.posturecoach.core.Answer.check.<anonymous>.<anonymous>' call
-        if (!stays.w(element_27.ze_1)) {
+        if (!stays.z(element_27.ze_1)) {
           destination_15.e(element_27);
         }
       }
@@ -2528,7 +2540,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
       while (tmp0_iterator_37.h()) {
         var element_32 = tmp0_iterator_37.i();
         // Inline function 'com.posturecoach.core.Answer.check.<anonymous>.<anonymous>' call
-        if (both.w(element_32)) {
+        if (both.z(element_32)) {
           destination_21.e(element_32);
         }
       }
@@ -2586,7 +2598,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
       while (tmp0_iterator_39.h()) {
         var element_36 = tmp0_iterator_39.i();
         // Inline function 'com.posturecoach.core.Answer.check.<anonymous>.<anonymous>' call
-        var tmp0_safe_receiver_11 = said.c1(element_36.ze_1);
+        var tmp0_safe_receiver_11 = said.f1(element_36.ze_1);
         if (tmp0_safe_receiver_11 == null)
           null;
         else {
@@ -2697,7 +2709,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
         var element_37 = tmp0_iterator_43.i();
         // Inline function 'kotlin.collections.mapNotNullTo.<anonymous>' call
         // Inline function 'com.posturecoach.core.Answer.check.<anonymous>.<anonymous>' call
-        var tmp0_safe_receiver_12 = lifts.c1(element_37.ze_1);
+        var tmp0_safe_receiver_12 = lifts.f1(element_37.ze_1);
         var tmp_70;
         if (tmp0_safe_receiver_12 == null) {
           tmp_70 = null;
@@ -2706,7 +2718,7 @@ protoOf(Answer).wi = function (text, routines, names, weights, choices, asked) {
           // Inline function 'kotlin.contracts.contract' call
           var tmp_71;
           // Inline function 'com.posturecoach.core.Answer.check.<anonymous>.<anonymous>.<anonymous>' call
-          if (!(tmp0_safe_receiver_12 === weights.c1(element_37.ze_1))) {
+          if (!(tmp0_safe_receiver_12 === weights.f1(element_37.ze_1))) {
             tmp_71 = tmp0_safe_receiver_12;
           } else {
             tmp_71 = null;
@@ -2860,6 +2872,15 @@ protoOf(V).fj = function () {
 protoOf(V).gj = function () {
   return this.fj() < 1.0E-9 ? new V(0.0, 0.0, 0.0) : this.dj(1 / this.fj());
 };
+protoOf(V).hj = function (x, y, z) {
+  return new V(x, y, z);
+};
+protoOf(V).ij = function (x, y, z, $super) {
+  x = x === VOID ? this.yi_1 : x;
+  y = y === VOID ? this.zi_1 : y;
+  z = z === VOID ? this.aj_1 : z;
+  return $super === VOID ? this.hj(x, y, z) : $super.hj.call(this, x, y, z);
+};
 protoOf(V).toString = function () {
   return 'V(x=' + this.yi_1 + ', y=' + this.zi_1 + ', z=' + this.aj_1 + ')';
 };
@@ -2896,21 +2917,21 @@ function angle(a, b) {
   return degrees(tmp$ret$0);
 }
 function Body(flat, world, visibility) {
-  this.hj_1 = flat;
-  this.ij_1 = world;
-  this.jj_1 = visibility;
+  this.jj_1 = flat;
+  this.kj_1 = world;
+  this.lj_1 = visibility;
 }
 function RepResult(faults) {
-  this.kj_1 = faults;
+  this.mj_1 = faults;
 }
-protoOf(RepResult).lj = function () {
-  return this.kj_1.q();
+protoOf(RepResult).nj = function () {
+  return this.mj_1.q();
 };
 protoOf(RepResult).toString = function () {
-  return 'RepResult(faults=' + toString(this.kj_1) + ')';
+  return 'RepResult(faults=' + toString(this.mj_1) + ')';
 };
 protoOf(RepResult).hashCode = function () {
-  return hashCode(this.kj_1);
+  return hashCode(this.mj_1);
 };
 protoOf(RepResult).equals = function (other) {
   if (this === other)
@@ -2918,7 +2939,7 @@ protoOf(RepResult).equals = function (other) {
   if (!(other instanceof RepResult))
     return false;
   var tmp0_other_with_cast = other instanceof RepResult ? other : THROW_CCE();
-  if (!equals(this.kj_1, tmp0_other_with_cast.kj_1))
+  if (!equals(this.mj_1, tmp0_other_with_cast.mj_1))
     return false;
   return true;
 };
@@ -2929,23 +2950,23 @@ function Live(seen, missing, reps, fault, setDone, facing) {
   fault = fault === VOID ? null : fault;
   setDone = setDone === VOID ? false : setDone;
   facing = facing === VOID ? false : facing;
-  this.mj_1 = seen;
-  this.nj_1 = missing;
-  this.oj_1 = reps;
-  this.pj_1 = fault;
-  this.qj_1 = setDone;
-  this.rj_1 = facing;
+  this.oj_1 = seen;
+  this.pj_1 = missing;
+  this.qj_1 = reps;
+  this.rj_1 = fault;
+  this.sj_1 = setDone;
+  this.tj_1 = facing;
 }
 protoOf(Live).toString = function () {
-  return 'Live(seen=' + this.mj_1 + ', missing=' + this.nj_1 + ', reps=' + toString(this.oj_1) + ', fault=' + toString_0(this.pj_1) + ', setDone=' + this.qj_1 + ', facing=' + this.rj_1 + ')';
+  return 'Live(seen=' + this.oj_1 + ', missing=' + this.pj_1 + ', reps=' + toString(this.qj_1) + ', fault=' + toString_0(this.rj_1) + ', setDone=' + this.sj_1 + ', facing=' + this.tj_1 + ')';
 };
 protoOf(Live).hashCode = function () {
-  var result = getBooleanHashCode(this.mj_1);
-  result = imul(result, 31) + (this.nj_1 == null ? 0 : getStringHashCode(this.nj_1)) | 0;
-  result = imul(result, 31) + hashCode(this.oj_1) | 0;
-  result = imul(result, 31) + (this.pj_1 == null ? 0 : this.pj_1.hashCode()) | 0;
-  result = imul(result, 31) + getBooleanHashCode(this.qj_1) | 0;
-  result = imul(result, 31) + getBooleanHashCode(this.rj_1) | 0;
+  var result = getBooleanHashCode(this.oj_1);
+  result = imul(result, 31) + (this.pj_1 == null ? 0 : getStringHashCode(this.pj_1)) | 0;
+  result = imul(result, 31) + hashCode(this.qj_1) | 0;
+  result = imul(result, 31) + (this.rj_1 == null ? 0 : this.rj_1.hashCode()) | 0;
+  result = imul(result, 31) + getBooleanHashCode(this.sj_1) | 0;
+  result = imul(result, 31) + getBooleanHashCode(this.tj_1) | 0;
   return result;
 };
 protoOf(Live).equals = function (other) {
@@ -2954,17 +2975,17 @@ protoOf(Live).equals = function (other) {
   if (!(other instanceof Live))
     return false;
   var tmp0_other_with_cast = other instanceof Live ? other : THROW_CCE();
-  if (!(this.mj_1 === tmp0_other_with_cast.mj_1))
+  if (!(this.oj_1 === tmp0_other_with_cast.oj_1))
     return false;
-  if (!(this.nj_1 == tmp0_other_with_cast.nj_1))
+  if (!(this.pj_1 == tmp0_other_with_cast.pj_1))
     return false;
-  if (!equals(this.oj_1, tmp0_other_with_cast.oj_1))
+  if (!equals(this.qj_1, tmp0_other_with_cast.qj_1))
     return false;
-  if (!equals(this.pj_1, tmp0_other_with_cast.pj_1))
+  if (!equals(this.rj_1, tmp0_other_with_cast.rj_1))
     return false;
-  if (!(this.qj_1 === tmp0_other_with_cast.qj_1))
+  if (!(this.sj_1 === tmp0_other_with_cast.sj_1))
     return false;
-  if (!(this.rj_1 === tmp0_other_with_cast.rj_1))
+  if (!(this.tj_1 === tmp0_other_with_cast.tj_1))
     return false;
   return true;
 };
@@ -2983,34 +3004,197 @@ function State_initEntries() {
 function State(name, ordinal) {
   Enum.call(this, name, ordinal);
 }
-function step($this, t) {
-  var p = (getValue($this.ck_1, $this.sj_1.dl_1) - $this.sj_1.el_1) / ($this.sj_1.fl_1 - $this.sj_1.el_1);
-  // Inline function 'kotlin.math.abs' call
-  var x = p - $this.nk_1;
-  if (Math.abs(x) > 0.25) {
-    $this.nk_1 = p;
-    $this.lk_1 = new Long(0, 0);
+function startOver($this) {
+  $this.wj_1 = State_WAIT_getInstance();
+  $this.xj_1 = new Long(-1, -1);
+  $this.ek_1.p2();
+  $this.ck_1 = null;
+  $this.gk_1.p2();
+  $this.hk_1.p2();
+  if (!($this.zk_1 == null)) {
+    $this.zk_1.am();
+    $this.ak_1 = 1.0;
+    $this.al_1 = false;
   }
-  var rest = $this.ok_1 ? 0.35 : 0.2;
-  var start = $this.ok_1 ? 0.5 : 0.35;
-  switch ($this.uj_1.h1_1) {
+}
+function climb($this, t, h, body) {
+  var tmp;
+  if ($this.qk_1) {
+    tmp = null;
+  } else {
+    var tmp0_safe_receiver = $this.ek_1.f1($this.uj_1.hm_1);
+    var tmp_0;
+    if (tmp0_safe_receiver == null) {
+      tmp_0 = null;
+    } else {
+      // Inline function 'kotlin.let' call
+      // Inline function 'kotlin.contracts.contract' call
+      // Inline function 'com.posturecoach.core.Coach.climb.<anonymous>' call
+      tmp_0 = (tmp0_safe_receiver - $this.uj_1.im_1) / ($this.uj_1.jm_1 - $this.uj_1.im_1);
+    }
+    tmp = tmp_0;
+  }
+  var p = tmp;
+  var was = h.gl_1;
+  var again = was && !(p == null) && $this.el_1 > $this.dl_1 * 0.7 && $this.zj_1 >= 0.85 && $this.ak_1 < 0.55 && p > $this.ak_1 + 0.25;
+  var done = h.um(t, body, again);
+  if (h.kl_1)
+    $this.nk_1 = new Long(0, 0);
+  if (!(p == null)) {
+    var tmp_1 = $this;
+    // Inline function 'kotlin.math.min' call
+    var a = $this.ak_1;
+    tmp_1.ak_1 = Math.min(a, p);
+  }
+  if (!h.gl_1 && !was) {
+    if (h.il_1) {
+      remember($this);
+    }
+    $this.wj_1 = State_REST_getInstance();
+    return Unit_instance;
+  }
+  if (!was) {
+    var last = lastOrNull($this.ik_1);
+    var tmp_2;
+    if (!(p == null) && $this.al_1 && $this.ak_1 > 0.2 && !(last == null)) {
+      var tmp$ret$3;
+      $l$block_0: {
+        // Inline function 'kotlin.collections.none' call
+        var this_0 = last.mj_1;
+        var tmp_3;
+        if (isInterface(this_0, Collection)) {
+          tmp_3 = this_0.q();
+        } else {
+          tmp_3 = false;
+        }
+        if (tmp_3) {
+          tmp$ret$3 = true;
+          break $l$block_0;
+        }
+        var tmp0_iterator = this_0.g();
+        while (tmp0_iterator.h()) {
+          var element = tmp0_iterator.i();
+          // Inline function 'com.posturecoach.core.Coach.climb.<anonymous>' call
+          if (element.xm_1.equals(Kind_OTHER_getInstance())) {
+            tmp$ret$3 = false;
+            break $l$block_0;
+          }
+        }
+        tmp$ret$3 = true;
+      }
+      tmp_2 = tmp$ret$3;
+    } else {
+      tmp_2 = false;
+    }
+    if (tmp_2) {
+      var tmp$ret$6;
+      $l$block_1: {
+        // Inline function 'kotlin.collections.firstOrNull' call
+        var tmp0_iterator_0 = $this.uj_1.km_1.g();
+        while (tmp0_iterator_0.h()) {
+          var element_0 = tmp0_iterator_0.i();
+          // Inline function 'com.posturecoach.core.Coach.climb.<anonymous>' call
+          if (element_0.xm_1.equals(Kind_SHORT_RETURN_getInstance())) {
+            tmp$ret$6 = element_0;
+            break $l$block_1;
+          }
+        }
+        tmp$ret$6 = null;
+      }
+      var tmp1_safe_receiver = tmp$ret$6;
+      if (tmp1_safe_receiver == null)
+        null;
+      else {
+        // Inline function 'kotlin.let' call
+        // Inline function 'kotlin.contracts.contract' call
+        $this.ik_1.j2(get_lastIndex($this.ik_1), new RepResult(plus_0(last.mj_1, tmp1_safe_receiver)));
+        show($this, tmp1_safe_receiver, t);
+      }
+    }
+    var tmp_4 = $this;
+    var tmp_5;
+    if ($this.cl_1) {
+      tmp_5 = $this.ak_1;
+    } else {
+      var tmp2_safe_receiver = $this.fk_1.f1($this.uj_1.hm_1);
+      var tmp_6;
+      if (tmp2_safe_receiver == null) {
+        tmp_6 = null;
+      } else {
+        // Inline function 'kotlin.let' call
+        // Inline function 'kotlin.contracts.contract' call
+        // Inline function 'com.posturecoach.core.Coach.climb.<anonymous>' call
+        tmp_6 = (tmp2_safe_receiver - $this.uj_1.im_1) / ($this.uj_1.jm_1 - $this.uj_1.im_1);
+      }
+      var tmp3_elvis_lhs = tmp_6;
+      tmp_5 = tmp3_elvis_lhs == null ? 0.0 : tmp3_elvis_lhs;
+    }
+    tmp_4.bl_1 = tmp_5;
+    $this.cl_1 = false;
+    $this.wj_1 = State_MOVING_getInstance();
+    $this.yj_1 = h.hl_1;
+    $this.zj_1 = -1.0;
+    $this.dl_1 = 0;
+    $this.el_1 = 0;
+    $this.wk_1 = toMap_0($this.ek_1);
+    $this.hk_1.p2();
+    $this.gk_1.p2();
+    if ($this.fk_1.q()) {
+      remember($this);
+    }
+  }
+  $this.dl_1 = $this.dl_1 + 1 | 0;
+  if (!(p == null)) {
+    $this.el_1 = $this.el_1 + 1 | 0;
+    if (p >= $this.zj_1) {
+      $this.zj_1 = p;
+      $this.ak_1 = p;
+    }
+  }
+  if (h.jl_1)
+    $this.wk_1 = toMap_0($this.ek_1);
+  if (!$this.qk_1) {
+    check($this, t, p == null ? 1.0 : p);
+  }
+  if (h.gl_1 && done == null)
+    return Unit_instance;
+  $this.wj_1 = State_REST_getInstance();
+  $this.cl_1 = again;
+  var clear = $this.el_1 > $this.dl_1 * 0.7;
+  $this.al_1 = (clear && $this.zj_1 >= 0.85 && !(done == null));
+  if (equals(done, End_REP_getInstance()) || (equals(done, End_SMALL_getInstance()) && clear && $this.zj_1 >= 0.5)) {
+    finish($this, t, null, clear);
+  }
+  remember($this);
+}
+function step($this, t) {
+  var p = (getValue($this.ek_1, $this.uj_1.hm_1) - $this.uj_1.im_1) / ($this.uj_1.jm_1 - $this.uj_1.im_1);
+  // Inline function 'kotlin.math.abs' call
+  var x = p - $this.pk_1;
+  if (Math.abs(x) > 0.25) {
+    $this.pk_1 = p;
+    $this.nk_1 = new Long(0, 0);
+  }
+  var rest = $this.qk_1 ? 0.35 : 0.2;
+  var start = $this.qk_1 ? 0.5 : 0.35;
+  switch ($this.wj_1.k1_1) {
     case 0:
       if (p < rest) {
-        if ($this.vj_1.p1(new Long(0, 0)) < 0)
-          $this.vj_1 = t;
-        if (t.r1($this.vj_1).p1(toLong($this.ok_1 ? 150 : 400)) >= 0) {
-          $this.uj_1 = State_REST_getInstance();
-          $this.zj_1 = 1.0;
+        if ($this.xj_1.v(new Long(0, 0)) < 0)
+          $this.xj_1 = t;
+        if (t.r1($this.xj_1).v(toLong($this.qk_1 ? 150 : 400)) >= 0) {
+          $this.wj_1 = State_REST_getInstance();
+          $this.bk_1 = 1.0;
         }
       } else
-        $this.vj_1 = new Long(-1, -1);
+        $this.xj_1 = new Long(-1, -1);
       break;
     case 1:
-      if (p <= $this.zj_1 + 0.03) {
+      if (p <= $this.bk_1 + 0.03) {
         var tmp = $this;
         // Inline function 'kotlin.math.min' call
-        var a = $this.zj_1;
-        tmp.zj_1 = Math.min(a, p);
+        var a = $this.bk_1;
+        tmp.bk_1 = Math.min(a, p);
         remember($this);
       }
 
@@ -3020,24 +3204,24 @@ function step($this, t) {
 
       break;
     case 2:
-      if (p >= $this.xj_1) {
-        $this.xj_1 = p;
-        $this.yj_1 = p;
-        $this.uk_1 = toMap_0($this.ck_1);
+      if (p >= $this.zj_1) {
+        $this.zj_1 = p;
+        $this.ak_1 = p;
+        $this.wk_1 = toMap_0($this.ek_1);
       }
 
       var tmp_0 = $this;
       // Inline function 'kotlin.math.min' call
 
-      var a_0 = $this.yj_1;
-      tmp_0.yj_1 = Math.min(a_0, p);
+      var a_0 = $this.ak_1;
+      tmp_0.ak_1 = Math.min(a_0, p);
       check($this, t, p);
       if (p < rest) {
-        finish($this, t, null);
-        $this.uj_1 = State_REST_getInstance();
-        $this.zj_1 = 1.0;
-      } else if ($this.xj_1 >= 0.85 && $this.yj_1 < 0.55 && p > $this.yj_1 + 0.25) {
-        finish($this, t, Kind_SHORT_RETURN_getInstance());
+        finish$default($this, t, null);
+        $this.wj_1 = State_REST_getInstance();
+        $this.bk_1 = 1.0;
+      } else if ($this.zj_1 >= 0.85 && $this.ak_1 < 0.55 && p > $this.ak_1 + 0.25) {
+        finish$default($this, t, Kind_SHORT_RETURN_getInstance());
         begin($this, t, p);
       }
 
@@ -3048,89 +3232,110 @@ function step($this, t) {
   }
 }
 function begin($this, t, p) {
-  $this.uj_1 = State_MOVING_getInstance();
-  $this.wj_1 = t;
-  $this.xj_1 = p;
-  $this.yj_1 = p;
-  $this.uk_1 = toMap_0($this.ck_1);
-  $this.fk_1.p2();
-  $this.ek_1.p2();
-  $this.lk_1 = new Long(0, 0);
-  if ($this.dk_1.q()) {
+  $this.wj_1 = State_MOVING_getInstance();
+  $this.yj_1 = t;
+  $this.zj_1 = p;
+  $this.ak_1 = p;
+  $this.wk_1 = toMap_0($this.ek_1);
+  $this.hk_1.p2();
+  $this.gk_1.p2();
+  $this.nk_1 = new Long(0, 0);
+  if ($this.fk_1.q()) {
     remember($this);
   }
 }
 function remember($this) {
-  $this.dk_1 = toMap_0($this.ck_1);
-  $this.bk_1 = $this.ak_1;
+  $this.fk_1 = toMap_0($this.ek_1);
+  $this.dk_1 = $this.ck_1;
 }
 function check($this, t, p) {
-  var _iterator__ex2g4s = $this.sj_1.gl_1.g();
-  $l$loop_0: while (_iterator__ex2g4s.h()) {
+  var _iterator__ex2g4s = $this.uj_1.km_1.g();
+  $l$loop_1: while (_iterator__ex2g4s.h()) {
     var r = _iterator__ex2g4s.i();
-    var tmp0_elvis_lhs = r.sl_1;
+    var tmp0_elvis_lhs = r.ym_1;
     var tmp;
     if (tmp0_elvis_lhs == null) {
-      continue $l$loop_0;
+      continue $l$loop_1;
     } else {
       tmp = tmp0_elvis_lhs;
     }
     var m = tmp;
-    var from = $this.bk_1;
-    var now = $this.ak_1;
+    var from = $this.dk_1;
+    var now = $this.ck_1;
     var tmp_0;
-    if (r.tl_1 && m.equals(Metric_LEAN_getInstance()) && !(from == null) && !(now == null)) {
-      tmp_0 = angle(from, now);
-    } else if (r.tl_1) {
-      // Inline function 'kotlin.math.abs' call
-      var x = getValue($this.ck_1, m) - getValue($this.dk_1, m);
-      tmp_0 = Math.abs(x);
+    // Inline function 'kotlin.collections.contains' call
+    // Inline function 'kotlin.collections.containsKey' call
+    var this_0 = $this.ek_1;
+    if (!(isInterface(this_0, KtMap) ? this_0 : THROW_CCE()).d1(m)) {
+      tmp_0 = true;
     } else {
-      tmp_0 = getValue($this.ck_1, m);
+      var tmp_1;
+      if (r.zm_1) {
+        // Inline function 'kotlin.collections.contains' call
+        // Inline function 'kotlin.collections.containsKey' call
+        var this_1 = $this.fk_1;
+        tmp_1 = !(isInterface(this_1, KtMap) ? this_1 : THROW_CCE()).d1(m);
+      } else {
+        tmp_1 = false;
+      }
+      tmp_0 = tmp_1;
     }
-    var v = tmp_0;
-    var wrong = (r.ul_1 ? v > r.vl_1 : v < r.vl_1) && (!r.wl_1 || p >= 0.8);
+    if (tmp_0)
+      continue $l$loop_1;
+    var tmp_2;
+    if (r.zm_1 && m.equals(Metric_LEAN_getInstance()) && !(from == null) && !(now == null)) {
+      tmp_2 = angle(from, now);
+    } else if (r.zm_1) {
+      // Inline function 'kotlin.math.abs' call
+      var x = getValue($this.ek_1, m) - getValue($this.fk_1, m);
+      tmp_2 = Math.abs(x);
+    } else {
+      tmp_2 = getValue($this.ek_1, m);
+    }
+    var v = tmp_2;
+    var wrong = (r.an_1 ? v > r.bn_1 : v < r.bn_1) && (!r.cn_1 || p >= 0.8);
     if (!wrong) {
-      $this.ek_1.l3(r);
-      continue $l$loop_0;
+      $this.gk_1.l3(r);
+      continue $l$loop_1;
     }
     // Inline function 'kotlin.collections.getOrPut' call
-    var this_0 = $this.ek_1;
-    var value = this_0.c1(r);
-    var tmp_1;
+    var this_2 = $this.gk_1;
+    var value = this_2.f1(r);
+    var tmp_3;
     if (value == null) {
       // Inline function 'com.posturecoach.core.Coach.check.<anonymous>' call
       var answer = t;
-      this_0.k3(r, answer);
-      tmp_1 = answer;
+      this_2.k3(r, answer);
+      tmp_3 = answer;
     } else {
-      tmp_1 = value;
+      tmp_3 = value;
     }
-    var tmp$ret$2 = tmp_1;
-    if (t.r1(tmp$ret$2).p1(new Long(250, 0)) >= 0) {
+    var tmp$ret$6 = tmp_3;
+    if (t.r1(tmp$ret$6).v(new Long(250, 0)) >= 0) {
       // Inline function 'kotlin.collections.plusAssign' call
-      $this.fk_1.e(r);
+      $this.hk_1.e(r);
       show($this, r, t);
     }
   }
 }
-function finish($this, t, short) {
-  $this.lk_1 = new Long(0, 0);
-  if (t.r1($this.wj_1).p1(new Long(600, 0)) < 0)
+function finish($this, t, short, clear) {
+  $this.nk_1 = new Long(0, 0);
+  if (t.r1($this.yj_1).v(new Long(600, 0)) < 0)
     return Unit_instance;
   var tmp;
-  if (!$this.ok_1) {
+  var tmp_0;
+  if (!$this.qk_1) {
     var tmp$ret$0;
     $l$block_2: {
       // Inline function 'kotlin.collections.any' call
-      var this_0 = withIndex($this.tk_1);
-      var tmp_0;
+      var this_0 = withIndex($this.vk_1);
+      var tmp_1;
       if (isInterface(this_0, Collection)) {
-        tmp_0 = this_0.q();
+        tmp_1 = this_0.q();
       } else {
-        tmp_0 = false;
+        tmp_1 = false;
       }
-      if (tmp_0) {
+      if (tmp_1) {
         tmp$ret$0 = false;
         break $l$block_2;
       }
@@ -3140,89 +3345,100 @@ function finish($this, t, short) {
         // Inline function 'com.posturecoach.core.Coach.finish.<anonymous>' call
         var i = element.jb();
         var look = element.kb();
-        var tmp_1;
-        if (i === 0 || $this.xj_1 >= 0.85) {
+        var tmp_2;
+        if (i === 0 || $this.zj_1 >= 0.85) {
           var tmp$ret$1;
           $l$block_1: {
             // Inline function 'kotlin.collections.any' call
-            var this_1 = i === 0 ? $this.dk_1 : $this.uk_1;
+            var this_1 = i === 0 ? $this.fk_1 : $this.wk_1;
             if (this_1.q()) {
               tmp$ret$1 = false;
               break $l$block_1;
             }
             // Inline function 'kotlin.collections.iterator' call
-            var tmp0_iterator_0 = this_1.f1().g();
+            var tmp0_iterator_0 = this_1.i1().g();
             while (tmp0_iterator_0.h()) {
               var element_0 = tmp0_iterator_0.i();
               // Inline function 'com.posturecoach.core.Coach.finish.<anonymous>.<anonymous>' call
               // Inline function 'kotlin.collections.component1' call
-              var m = element_0.y();
+              var m = element_0.b1();
               // Inline function 'kotlin.collections.component2' call
-              var v = element_0.z();
-              var tmp0_safe_receiver = look.c1(m);
-              var tmp_2;
-              if (tmp0_safe_receiver == null) {
-                tmp_2 = null;
+              var v = element_0.c1();
+              var tmp_3;
+              if (i === 0 || $this.zk_1 == null || m.equals(Metric_LEAN_getInstance())) {
+                var tmp0_safe_receiver = look.f1(m);
+                var tmp_4;
+                if (tmp0_safe_receiver == null) {
+                  tmp_4 = null;
+                } else {
+                  // Inline function 'kotlin.let' call
+                  // Inline function 'kotlin.contracts.contract' call
+                  // Inline function 'com.posturecoach.core.Coach.finish.<anonymous>.<anonymous>.<anonymous>' call
+                  // Inline function 'kotlin.math.abs' call
+                  var x = tmp0_safe_receiver - v;
+                  tmp_4 = Math.abs(x) > 55.0;
+                }
+                tmp_3 = tmp_4 === true;
               } else {
-                // Inline function 'kotlin.let' call
-                // Inline function 'kotlin.contracts.contract' call
-                // Inline function 'com.posturecoach.core.Coach.finish.<anonymous>.<anonymous>.<anonymous>' call
-                // Inline function 'kotlin.math.abs' call
-                var x = tmp0_safe_receiver - v;
-                tmp_2 = Math.abs(x) > 55.0;
+                tmp_3 = false;
               }
-              if (tmp_2 === true) {
+              if (tmp_3) {
                 tmp$ret$1 = true;
                 break $l$block_1;
               }
             }
             tmp$ret$1 = false;
           }
-          tmp_1 = tmp$ret$1;
+          tmp_2 = tmp$ret$1;
         } else {
-          tmp_1 = false;
+          tmp_2 = false;
         }
-        if (tmp_1) {
+        if (tmp_2) {
           tmp$ret$0 = true;
           break $l$block_2;
         }
       }
       tmp$ret$0 = false;
     }
-    tmp = tmp$ret$0;
+    tmp_0 = tmp$ret$0;
   } else {
-    tmp = false;
+    tmp_0 = false;
+  }
+  if (tmp_0) {
+    tmp = true;
+  } else {
+    tmp = (!($this.zk_1 == null) && clear && $this.bl_1 > 0.58);
   }
   var strange = tmp;
   if (strange) {
-    $this.fk_1.p2();
+    $this.hk_1.p2();
     // Inline function 'kotlin.collections.plusAssign' call
-    var this_2 = $this.fk_1;
-    var element_1 = $this.vk_1;
+    var this_2 = $this.hk_1;
+    var element_1 = $this.xk_1;
     this_2.e(element_1);
-    show($this, $this.vk_1, t);
+    show($this, $this.xk_1, t);
     // Inline function 'kotlin.collections.plusAssign' call
-    var this_3 = $this.gk_1;
-    var element_2 = new RepResult(listOf_0($this.vk_1));
+    var this_3 = $this.ik_1;
+    var element_2 = new RepResult(listOf_0($this.xk_1));
     this_3.e(element_2);
     return Unit_instance;
   }
-  var tmp_3;
-  if ($this.ok_1) {
-    tmp_3 = null;
+  var tmp_5;
+  if (!clear) {
+    tmp_5 = null;
   } else {
-    tmp_3 = short == null ? $this.xj_1 < 0.85 ? Kind_SHORT_PULL_getInstance() : null : short;
+    tmp_5 = short == null ? $this.zj_1 < 0.85 ? Kind_SHORT_PULL_getInstance() : null : short;
   }
-  var kind = tmp_3;
+  var kind = tmp_5;
   if (!(kind == null)) {
     var tmp$ret$11;
     $l$block_3: {
       // Inline function 'kotlin.collections.firstOrNull' call
-      var tmp0_iterator_1 = $this.sj_1.gl_1.g();
+      var tmp0_iterator_1 = $this.uj_1.km_1.g();
       while (tmp0_iterator_1.h()) {
         var element_3 = tmp0_iterator_1.i();
         // Inline function 'com.posturecoach.core.Coach.finish.<anonymous>' call
-        if (element_3.rl_1.equals(kind)) {
+        if (element_3.xm_1.equals(kind)) {
           tmp$ret$11 = element_3;
           break $l$block_3;
         }
@@ -3237,17 +3453,21 @@ function finish($this, t, short) {
       // Inline function 'kotlin.let' call
       // Inline function 'kotlin.contracts.contract' call
       // Inline function 'kotlin.collections.plusAssign' call
-      $this.fk_1.e(tmp2_safe_receiver);
+      $this.hk_1.e(tmp2_safe_receiver);
       show($this, tmp2_safe_receiver, t);
     }
   }
   // Inline function 'kotlin.collections.plusAssign' call
-  var this_4 = $this.gk_1;
-  var element_4 = new RepResult(toList($this.fk_1));
+  var this_4 = $this.ik_1;
+  var element_4 = new RepResult(toList($this.hk_1));
   this_4.e(element_4);
 }
+function finish$default($this, t, short, clear, $super) {
+  clear = clear === VOID ? !$this.qk_1 : clear;
+  return finish($this, t, short, clear);
+}
 function turned($this, b) {
-  var p = b.hj_1;
+  var p = b.jj_1;
   var body = p.o(11).bj(p.o(12)).cj(p.o(23)).cj(p.o(24)).dj(0.5).fj();
   var tmp;
   if (body < 1.0E-6) {
@@ -3271,7 +3491,7 @@ function turned($this, b) {
       while (tmp0_iterator.h()) {
         var element = tmp0_iterator.i();
         // Inline function 'com.posturecoach.core.Coach.turned.<anonymous>' call
-        if (b.jj_1.o(element) < 0.5) {
+        if (b.lj_1.o(element) < 0.5) {
           tmp$ret$0 = true;
           break $l$block_0;
         }
@@ -3285,53 +3505,55 @@ function turned($this, b) {
   // Inline function 'kotlin.math.abs' call
   var x = p.o(11).yi_1 - p.o(12).yi_1;
   var seen = Math.abs(x) / body;
-  $this.pk_1 = $this.pk_1 < 0 ? seen : $this.pk_1 + 0.1 * (seen - $this.pk_1);
-  var now = $this.ok_1 ? $this.pk_1 > 0.35 : $this.pk_1 > 0.5;
-  if (!(now === $this.ok_1)) {
-    $this.ok_1 = now;
-    $this.ck_1.p2();
-    $this.ak_1 = null;
-    $this.bk_1 = null;
-    $this.dk_1 = emptyMap();
+  $this.rk_1 = $this.rk_1 < 0 ? seen : $this.rk_1 + 0.1 * (seen - $this.rk_1);
+  var now = $this.qk_1 ? $this.rk_1 > 0.35 : $this.rk_1 > 0.5;
+  if (!(now === $this.qk_1)) {
+    $this.qk_1 = now;
     $this.ek_1.p2();
-    if ($this.uj_1.equals(State_MOVING_getInstance())) {
-      $this.fk_1.p2();
+    $this.ck_1 = null;
+    $this.dk_1 = null;
+    $this.fk_1 = emptyMap();
+    $this.gk_1.p2();
+    if ($this.wj_1.equals(State_MOVING_getInstance())) {
+      $this.hk_1.p2();
     }
-    $this.uj_1 = State_WAIT_getInstance();
-    $this.vj_1 = new Long(-1, -1);
+    if ($this.zk_1 == null) {
+      $this.wj_1 = State_WAIT_getInstance();
+      $this.xj_1 = new Long(-1, -1);
+    }
   }
 }
 function show($this, r, t) {
-  $this.hk_1 = r;
+  $this.jk_1 = r;
   var tmp = $this;
   // Inline function 'kotlin.math.max' call
-  var a = $this.ik_1;
+  var a = $this.kk_1;
   // Inline function 'kotlin.Long.plus' call
   var b = t.q1(toLong(1800));
-  tmp.ik_1 = a.p1(b) >= 0 ? a : b;
+  tmp.kk_1 = a.v(b) >= 0 ? a : b;
 }
 function measure($this, b) {
-  if ($this.sj_1.xl()) {
+  if ($this.uj_1.dn()) {
     turned($this, b);
   }
-  var pts = $this.sj_1.xl() && !$this.ok_1 ? b.hj_1 : b.ij_1;
+  var pts = $this.uj_1.dn() && !$this.qk_1 ? b.jj_1 : b.kj_1;
   var tmp;
-  if (!($this.tj_1 == null)) {
-    tmp = listOf_0($this.tj_1.h1_1);
-  } else if ($this.sj_1.xl()) {
+  if (!($this.vj_1 == null)) {
+    tmp = listOf_0($this.vj_1.k1_1);
+  } else if ($this.uj_1.dn()) {
     var diff = measure$score(b, 0) - measure$score(b, 1);
     if (diff > 0.4)
-      $this.qk_1 = true;
+      $this.sk_1 = true;
     else if (diff < -0.4)
-      $this.qk_1 = false;
-    tmp = listOf_0($this.qk_1 ? 0 : 1);
+      $this.sk_1 = false;
+    tmp = listOf_0($this.sk_1 ? 0 : 1);
   } else {
     tmp = listOf([0, 1]);
   }
   var sides = tmp;
   // Inline function 'kotlin.collections.flatMap' call
   // Inline function 'kotlin.collections.flatMapTo' call
-  var this_0 = $this.wk_1;
+  var this_0 = $this.yk_1;
   var destination = ArrayList_init_$Create$();
   var tmp0_iterator = this_0.g();
   while (tmp0_iterator.h()) {
@@ -3341,199 +3563,307 @@ function measure($this, b) {
     addAll(destination, list);
   }
   var need = toSet(destination);
+  if (!($this.zk_1 == null)) {
+    var tmp0_safe_receiver = $this.zk_1.en(b);
+    if (tmp0_safe_receiver == null)
+      null;
+    else {
+      // Inline function 'kotlin.let' call
+      // Inline function 'kotlin.contracts.contract' call
+      return to(null, getValue(Companion_getInstance().pn_1, tmp0_safe_receiver));
+    }
+    // Inline function 'kotlin.collections.filter' call
+    // Inline function 'kotlin.collections.filterTo' call
+    var this_1 = $this.yk_1;
+    var destination_0 = ArrayList_init_$Create$();
+    var tmp0_iterator_0 = this_1.g();
+    while (tmp0_iterator_0.h()) {
+      var element_0 = tmp0_iterator_0.i();
+      // Inline function 'com.posturecoach.core.Coach.measure.<anonymous>' call
+      var tmp$ret$4;
+      $l$block_2: {
+        // Inline function 'kotlin.collections.all' call
+        var this_2 = points(element_0);
+        var tmp_0;
+        if (isInterface(this_2, Collection)) {
+          tmp_0 = this_2.q();
+        } else {
+          tmp_0 = false;
+        }
+        if (tmp_0) {
+          tmp$ret$4 = true;
+          break $l$block_2;
+        }
+        var tmp0_iterator_1 = this_2.g();
+        while (tmp0_iterator_1.h()) {
+          var element_1 = tmp0_iterator_1.i();
+          // Inline function 'com.posturecoach.core.Coach.measure.<anonymous>.<anonymous>' call
+          var tmp$ret$5;
+          $l$block_1: {
+            // Inline function 'kotlin.collections.all' call
+            var tmp_1;
+            if (isInterface(sides, Collection)) {
+              tmp_1 = sides.q();
+            } else {
+              tmp_1 = false;
+            }
+            if (tmp_1) {
+              tmp$ret$5 = true;
+              break $l$block_1;
+            }
+            var tmp0_iterator_2 = sides.g();
+            while (tmp0_iterator_2.h()) {
+              var element_2 = tmp0_iterator_2.i();
+              // Inline function 'com.posturecoach.core.Coach.measure.<anonymous>.<anonymous>.<anonymous>' call
+              if (!(b.lj_1.o(element_1 + element_2 | 0) >= 0.5)) {
+                tmp$ret$5 = false;
+                break $l$block_1;
+              }
+            }
+            tmp$ret$5 = true;
+          }
+          if (!tmp$ret$5) {
+            tmp$ret$4 = false;
+            break $l$block_2;
+          }
+        }
+        tmp$ret$4 = true;
+      }
+      if (tmp$ret$4) {
+        destination_0.e(element_0);
+      }
+    }
+    var whole = toSet(destination_0);
+    var tmp_2;
+    if (!$this.tk_1 && !$this.qk_1) {
+      var tmp$ret$11;
+      $l$block_4: {
+        // Inline function 'kotlin.collections.all' call
+        var tmp_3;
+        if (isInterface(sides, Collection)) {
+          tmp_3 = sides.q();
+        } else {
+          tmp_3 = false;
+        }
+        if (tmp_3) {
+          tmp$ret$11 = true;
+          break $l$block_4;
+        }
+        var tmp0_iterator_3 = sides.g();
+        while (tmp0_iterator_3.h()) {
+          var element_3 = tmp0_iterator_3.i();
+          // Inline function 'com.posturecoach.core.Coach.measure.<anonymous>' call
+          if (!(value(Metric_LEAN_getInstance(), pts, element_3) > 100)) {
+            tmp$ret$11 = false;
+            break $l$block_4;
+          }
+        }
+        tmp$ret$11 = true;
+      }
+      tmp_2 = tmp$ret$11;
+    } else {
+      tmp_2 = false;
+    }
+    var fallen = tmp_2;
+    return to(fallen ? emptyMap() : angles($this, whole, sides, pts, b), null);
+  }
   // Inline function 'kotlin.collections.filter' call
   // Inline function 'kotlin.collections.filterTo' call
-  var destination_0 = ArrayList_init_$Create$();
-  var tmp0_iterator_0 = need.g();
-  while (tmp0_iterator_0.h()) {
-    var element_0 = tmp0_iterator_0.i();
+  var destination_1 = ArrayList_init_$Create$();
+  var tmp0_iterator_4 = need.g();
+  while (tmp0_iterator_4.h()) {
+    var element_4 = tmp0_iterator_4.i();
     // Inline function 'com.posturecoach.core.Coach.measure.<anonymous>' call
-    var tmp$ret$3;
-    $l$block_0: {
+    var tmp$ret$13;
+    $l$block_6: {
       // Inline function 'kotlin.collections.any' call
-      var tmp_0;
+      var tmp_4;
       if (isInterface(sides, Collection)) {
-        tmp_0 = sides.q();
+        tmp_4 = sides.q();
       } else {
-        tmp_0 = false;
+        tmp_4 = false;
       }
-      if (tmp_0) {
-        tmp$ret$3 = false;
-        break $l$block_0;
+      if (tmp_4) {
+        tmp$ret$13 = false;
+        break $l$block_6;
       }
-      var tmp0_iterator_1 = sides.g();
-      while (tmp0_iterator_1.h()) {
-        var element_1 = tmp0_iterator_1.i();
+      var tmp0_iterator_5 = sides.g();
+      while (tmp0_iterator_5.h()) {
+        var element_5 = tmp0_iterator_5.i();
         // Inline function 'com.posturecoach.core.Coach.measure.<anonymous>.<anonymous>' call
-        if (b.jj_1.o(element_0 + element_1 | 0) < 0.5) {
-          tmp$ret$3 = true;
-          break $l$block_0;
+        if (b.lj_1.o(element_4 + element_5 | 0) < 0.5) {
+          tmp$ret$13 = true;
+          break $l$block_6;
         }
       }
-      tmp$ret$3 = false;
+      tmp$ret$13 = false;
     }
-    if (tmp$ret$3) {
-      destination_0.e(element_0);
+    if (tmp$ret$13) {
+      destination_1.e(element_4);
     }
   }
-  var hidden = destination_0;
+  var hidden = destination_1;
   // Inline function 'kotlin.collections.isNotEmpty' call
   if (!hidden.q()) {
     // Inline function 'kotlin.collections.map' call
     // Inline function 'kotlin.collections.mapTo' call
-    var destination_1 = ArrayList_init_$Create$_0(collectionSizeOrDefault(hidden, 10));
-    var tmp0_iterator_2 = hidden.g();
-    while (tmp0_iterator_2.h()) {
-      var item = tmp0_iterator_2.i();
+    var destination_2 = ArrayList_init_$Create$_0(collectionSizeOrDefault(hidden, 10));
+    var tmp0_iterator_6 = hidden.g();
+    while (tmp0_iterator_6.h()) {
+      var item = tmp0_iterator_6.i();
       // Inline function 'com.posturecoach.core.Coach.measure.<anonymous>' call
-      var tmp$ret$9 = getValue(Companion_getInstance().hm_1, item);
-      destination_1.e(tmp$ret$9);
+      var tmp$ret$19 = getValue(Companion_getInstance().pn_1, item);
+      destination_2.e(tmp$ret$19);
     }
-    return to(null, joinToString(distinct(destination_1), ' and '));
+    return to(null, joinToString(distinct(destination_2), ' and '));
   }
+  return to(angles($this, $this.yk_1, sides, pts, b), null);
+}
+function angles($this, which, sides, pts, b) {
   // Inline function 'kotlin.collections.reduce' call
   // Inline function 'kotlin.collections.map' call
   // Inline function 'kotlin.collections.mapTo' call
-  var destination_2 = ArrayList_init_$Create$_0(collectionSizeOrDefault(sides, 10));
-  var tmp0_iterator_3 = sides.g();
-  while (tmp0_iterator_3.h()) {
-    var item_0 = tmp0_iterator_3.i();
-    // Inline function 'com.posturecoach.core.Coach.measure.<anonymous>' call
-    var tmp$ret$12 = pts.o(11 + item_0 | 0).cj(pts.o(23 + item_0 | 0)).gj();
-    destination_2.e(tmp$ret$12);
+  var destination = ArrayList_init_$Create$_0(collectionSizeOrDefault(sides, 10));
+  var tmp0_iterator = sides.g();
+  while (tmp0_iterator.h()) {
+    var item = tmp0_iterator.i();
+    // Inline function 'com.posturecoach.core.Coach.angles.<anonymous>' call
+    var tmp$ret$0 = pts.o(11 + item | 0).cj(pts.o(23 + item | 0)).gj();
+    destination.e(tmp$ret$0);
   }
-  var iterator = destination_2.g();
+  var iterator = destination.g();
   if (!iterator.h())
     throw UnsupportedOperationException_init_$Create$("Empty collection can't be reduced.");
   var accumulator = iterator.i();
   while (iterator.h()) {
-    // Inline function 'com.posturecoach.core.Coach.measure.<anonymous>' call
+    // Inline function 'com.posturecoach.core.Coach.angles.<anonymous>' call
     var a = accumulator;
     var b_0 = iterator.i();
     accumulator = a.bj(b_0);
   }
   var lean = accumulator.gj();
-  if ($this.wk_1.w(Metric_LEAN_getInstance())) {
-    var tmp_1 = $this;
-    var tmp0_safe_receiver = $this.ak_1;
-    var tmp_2;
+  if (which.z(Metric_LEAN_getInstance())) {
+    var tmp = $this;
+    var tmp0_safe_receiver = $this.ck_1;
+    var tmp_0;
     if (tmp0_safe_receiver == null) {
-      tmp_2 = null;
+      tmp_0 = null;
     } else {
       // Inline function 'kotlin.let' call
       // Inline function 'kotlin.contracts.contract' call
-      // Inline function 'com.posturecoach.core.Coach.measure.<anonymous>' call
-      tmp_2 = tmp0_safe_receiver.bj(lean.cj(tmp0_safe_receiver).dj(0.6));
+      // Inline function 'com.posturecoach.core.Coach.angles.<anonymous>' call
+      tmp_0 = tmp0_safe_receiver.bj(lean.cj(tmp0_safe_receiver).dj(0.6));
     }
-    var tmp1_elvis_lhs = tmp_2;
-    tmp_1.ak_1 = tmp1_elvis_lhs == null ? lean : tmp1_elvis_lhs;
+    var tmp1_elvis_lhs = tmp_0;
+    tmp.ck_1 = tmp1_elvis_lhs == null ? lean : tmp1_elvis_lhs;
   }
   // Inline function 'kotlin.collections.filter' call
   // Inline function 'kotlin.collections.filterTo' call
-  var this_1 = $this.sk_1;
-  var destination_3 = ArrayList_init_$Create$();
-  var tmp0_iterator_4 = this_1.g();
-  while (tmp0_iterator_4.h()) {
-    var element_2 = tmp0_iterator_4.i();
-    // Inline function 'com.posturecoach.core.Coach.measure.<anonymous>' call
-    var tmp$ret$19;
-    $l$block_4: {
+  var this_0 = $this.uk_1;
+  var destination_0 = ArrayList_init_$Create$();
+  var tmp0_iterator_0 = this_0.g();
+  while (tmp0_iterator_0.h()) {
+    var element = tmp0_iterator_0.i();
+    // Inline function 'com.posturecoach.core.Coach.angles.<anonymous>' call
+    var tmp$ret$7;
+    $l$block_2: {
       // Inline function 'kotlin.collections.all' call
-      var this_2 = points(element_2);
-      var tmp_3;
-      if (isInterface(this_2, Collection)) {
-        tmp_3 = this_2.q();
+      var this_1 = points(element);
+      var tmp_1;
+      if (isInterface(this_1, Collection)) {
+        tmp_1 = this_1.q();
       } else {
-        tmp_3 = false;
+        tmp_1 = false;
       }
-      if (tmp_3) {
-        tmp$ret$19 = true;
-        break $l$block_4;
+      if (tmp_1) {
+        tmp$ret$7 = true;
+        break $l$block_2;
       }
-      var tmp0_iterator_5 = this_2.g();
-      while (tmp0_iterator_5.h()) {
-        var element_3 = tmp0_iterator_5.i();
-        // Inline function 'com.posturecoach.core.Coach.measure.<anonymous>.<anonymous>' call
-        var tmp$ret$20;
-        $l$block_3: {
+      var tmp0_iterator_1 = this_1.g();
+      while (tmp0_iterator_1.h()) {
+        var element_0 = tmp0_iterator_1.i();
+        // Inline function 'com.posturecoach.core.Coach.angles.<anonymous>.<anonymous>' call
+        var tmp$ret$8;
+        $l$block_1: {
           // Inline function 'kotlin.collections.all' call
-          var tmp_4;
+          var tmp_2;
           if (isInterface(sides, Collection)) {
-            tmp_4 = sides.q();
+            tmp_2 = sides.q();
           } else {
-            tmp_4 = false;
+            tmp_2 = false;
           }
-          if (tmp_4) {
-            tmp$ret$20 = true;
-            break $l$block_3;
+          if (tmp_2) {
+            tmp$ret$8 = true;
+            break $l$block_1;
           }
-          var tmp0_iterator_6 = sides.g();
-          while (tmp0_iterator_6.h()) {
-            var element_4 = tmp0_iterator_6.i();
-            // Inline function 'com.posturecoach.core.Coach.measure.<anonymous>.<anonymous>.<anonymous>' call
-            if (!(b.jj_1.o(element_3 + element_4 | 0) >= 0.5)) {
-              tmp$ret$20 = false;
-              break $l$block_3;
+          var tmp0_iterator_2 = sides.g();
+          while (tmp0_iterator_2.h()) {
+            var element_1 = tmp0_iterator_2.i();
+            // Inline function 'com.posturecoach.core.Coach.angles.<anonymous>.<anonymous>.<anonymous>' call
+            if (!(b.lj_1.o(element_0 + element_1 | 0) >= 0.5)) {
+              tmp$ret$8 = false;
+              break $l$block_1;
             }
           }
-          tmp$ret$20 = true;
+          tmp$ret$8 = true;
         }
-        if (!tmp$ret$20) {
-          tmp$ret$19 = false;
-          break $l$block_4;
+        if (!tmp$ret$8) {
+          tmp$ret$7 = false;
+          break $l$block_2;
         }
       }
-      tmp$ret$19 = true;
+      tmp$ret$7 = true;
     }
-    if (tmp$ret$19) {
-      destination_3.e(element_2);
+    if (tmp$ret$7) {
+      destination_0.e(element);
     }
   }
-  var clear = destination_3;
+  var clear = destination_0;
   // Inline function 'kotlin.collections.associateWith' call
-  var this_3 = plus_0($this.wk_1, clear);
-  var result = LinkedHashMap_init_$Create$(coerceAtLeast(mapCapacity(collectionSizeOrDefault(this_3, 10)), 16));
+  var this_2 = plus_1(which, clear);
+  var result = LinkedHashMap_init_$Create$(coerceAtLeast(mapCapacity(collectionSizeOrDefault(this_2, 10)), 16));
   // Inline function 'kotlin.collections.associateWithTo' call
-  var tmp0_iterator_7 = this_3.g();
-  while (tmp0_iterator_7.h()) {
-    var element_5 = tmp0_iterator_7.i();
-    // Inline function 'com.posturecoach.core.Coach.measure.<anonymous>' call
+  var tmp0_iterator_3 = this_2.g();
+  while (tmp0_iterator_3.h()) {
+    var element_2 = tmp0_iterator_3.i();
+    // Inline function 'com.posturecoach.core.Coach.angles.<anonymous>' call
     // Inline function 'kotlin.collections.map' call
     // Inline function 'kotlin.collections.mapTo' call
-    var destination_4 = ArrayList_init_$Create$_0(collectionSizeOrDefault(sides, 10));
-    var tmp0_iterator_8 = sides.g();
-    while (tmp0_iterator_8.h()) {
-      var item_1 = tmp0_iterator_8.i();
-      // Inline function 'com.posturecoach.core.Coach.measure.<anonymous>.<anonymous>' call
-      var tmp$ret$26 = value(element_5.equals(Metric_ARM_GAP_getInstance()) ? Metric_RAISE_getInstance() : element_5, pts, item_1);
-      destination_4.e(tmp$ret$26);
+    var destination_1 = ArrayList_init_$Create$_0(collectionSizeOrDefault(sides, 10));
+    var tmp0_iterator_4 = sides.g();
+    while (tmp0_iterator_4.h()) {
+      var item_0 = tmp0_iterator_4.i();
+      // Inline function 'com.posturecoach.core.Coach.angles.<anonymous>.<anonymous>' call
+      var tmp$ret$14 = value(element_2.equals(Metric_ARM_GAP_getInstance()) ? Metric_RAISE_getInstance() : element_2, pts, item_0);
+      destination_1.e(tmp$ret$14);
     }
-    var each = destination_4;
-    var tmp_5;
-    if (element_5.equals(Metric_ARM_GAP_getInstance())) {
+    var each = destination_1;
+    var tmp_3;
+    if (element_2.equals(Metric_ARM_GAP_getInstance())) {
       // Inline function 'kotlin.math.abs' call
       var x = first(each) - last_0(each);
-      tmp_5 = Math.abs(x);
+      tmp_3 = Math.abs(x);
     } else {
-      tmp_5 = average(each);
+      tmp_3 = average(each);
     }
-    var tmp$ret$30 = tmp_5;
-    result.k3(element_5, tmp$ret$30);
+    var tmp$ret$18 = tmp_3;
+    result.k3(element_2, tmp$ret$18);
   }
-  return to(result, null);
+  return result;
 }
 function Companion() {
   Companion_instance = this;
-  this.yl_1 = 0.2;
-  this.zl_1 = 0.35;
-  this.am_1 = 0.85;
-  this.bm_1 = 55.0;
-  this.cm_1 = 0.35;
-  this.dm_1 = 0.5;
-  this.em_1 = 0.25;
-  this.fm_1 = new Long(10000, 0);
-  this.gm_1 = new Long(30000, 0);
-  this.hm_1 = mapOf([to(11, 'shoulders'), to(13, 'elbows'), to(15, 'hands'), to(23, 'hips'), to(25, 'knees'), to(27, 'feet')]);
+  this.fn_1 = 0.2;
+  this.gn_1 = 0.35;
+  this.hn_1 = 0.85;
+  this.in_1 = 55.0;
+  this.jn_1 = 0.2;
+  this.kn_1 = 0.35;
+  this.ln_1 = 0.5;
+  this.mn_1 = 0.25;
+  this.nn_1 = new Long(20000, 0);
+  this.on_1 = new Long(30000, 0);
+  this.pn_1 = mapOf([to(11, 'shoulders'), to(13, 'elbows'), to(15, 'hands'), to(23, 'hips'), to(25, 'knees'), to(27, 'feet')]);
 }
 var Companion_instance;
 function Companion_getInstance() {
@@ -3549,7 +3879,7 @@ function measure$score($b, o) {
     var element = tmp0_iterator.i();
     var tmp = sum;
     // Inline function 'com.posturecoach.core.Coach.measure.score.<anonymous>' call
-    sum = tmp + $b.jj_1.o(element + o | 0);
+    sum = tmp + $b.lj_1.o(element + o | 0);
   }
   return sum;
 }
@@ -3568,54 +3898,54 @@ function State_MOVING_getInstance() {
 function Coach(ex, side) {
   Companion_getInstance();
   side = side === VOID ? null : side;
-  this.sj_1 = ex;
-  this.tj_1 = side;
-  this.uj_1 = State_WAIT_getInstance();
-  this.vj_1 = new Long(-1, -1);
-  this.wj_1 = new Long(0, 0);
-  this.xj_1 = 0.0;
-  this.yj_1 = 1.0;
-  this.zj_1 = 1.0;
-  this.ak_1 = null;
-  this.bk_1 = null;
+  this.uj_1 = ex;
+  this.vj_1 = side;
+  this.wj_1 = State_WAIT_getInstance();
+  this.xj_1 = new Long(-1, -1);
+  this.yj_1 = new Long(0, 0);
+  this.zj_1 = 0.0;
+  this.ak_1 = 1.0;
+  this.bk_1 = 1.0;
+  this.ck_1 = null;
+  this.dk_1 = null;
   var tmp = this;
   // Inline function 'kotlin.collections.mutableMapOf' call
-  tmp.ck_1 = LinkedHashMap_init_$Create$_0();
+  tmp.ek_1 = LinkedHashMap_init_$Create$_0();
   var tmp_0 = this;
   // Inline function 'kotlin.collections.mapOf' call
-  tmp_0.dk_1 = emptyMap();
+  tmp_0.fk_1 = emptyMap();
   var tmp_1 = this;
   // Inline function 'kotlin.collections.mutableMapOf' call
-  tmp_1.ek_1 = LinkedHashMap_init_$Create$_0();
+  tmp_1.gk_1 = LinkedHashMap_init_$Create$_0();
   var tmp_2 = this;
   // Inline function 'kotlin.collections.linkedSetOf' call
-  tmp_2.fk_1 = LinkedHashSet_init_$Create$();
+  tmp_2.hk_1 = LinkedHashSet_init_$Create$();
   var tmp_3 = this;
   // Inline function 'kotlin.collections.mutableListOf' call
-  tmp_3.gk_1 = ArrayList_init_$Create$();
-  this.hk_1 = null;
-  this.ik_1 = new Long(0, 0);
-  this.jk_1 = new Long(-1, -1);
-  this.kk_1 = new Long(-1, -1);
-  this.lk_1 = new Long(0, 0);
-  this.mk_1 = new Long(0, 0);
-  this.nk_1 = 0.0;
-  this.ok_1 = false;
-  this.pk_1 = -1.0;
-  this.qk_1 = true;
-  this.rk_1 = getValue(angles(Companion_getInstance_7().lm(this.sj_1).ym(0.0), setOf(Metric_LEAN_getInstance()), this.sj_1.xl()), Metric_LEAN_getInstance()) > 70;
+  tmp_3.ik_1 = ArrayList_init_$Create$();
+  this.jk_1 = null;
+  this.kk_1 = new Long(0, 0);
+  this.lk_1 = new Long(-1, -1);
+  this.mk_1 = new Long(-1, -1);
+  this.nk_1 = new Long(0, 0);
+  this.ok_1 = new Long(0, 0);
+  this.pk_1 = 0.0;
+  this.qk_1 = false;
+  this.rk_1 = -1.0;
+  this.sk_1 = true;
+  this.tk_1 = getValue(angles_0(Companion_getInstance_8().tn(this.uj_1).io(0.0), setOf(Metric_LEAN_getInstance()), this.uj_1.dn()), Metric_LEAN_getInstance()) > 70;
   var tmp_4 = this;
-  var tmp0_subject = this.sj_1.ll_1;
-  tmp_4.sk_1 = minus_0(tmp0_subject === '' ? emptySet() : tmp0_subject === 'legs' || tmp0_subject === 'core' ? setOf_0([Metric_LEAN_getInstance(), Metric_HIP_getInstance(), Metric_KNEE_getInstance()]) : this.rk_1 ? setOf(Metric_LEAN_getInstance()) : setOf_0([Metric_LEAN_getInstance(), Metric_ELBOW_getInstance(), Metric_RAISE_getInstance()]), this.sj_1.dl_1);
+  var tmp0_subject = this.uj_1.pm_1;
+  tmp_4.uk_1 = minus_0(tmp0_subject === '' ? emptySet() : tmp0_subject === 'legs' || tmp0_subject === 'core' ? setOf_0([Metric_LEAN_getInstance(), Metric_HIP_getInstance(), Metric_KNEE_getInstance()]) : this.tk_1 ? setOf(Metric_LEAN_getInstance()) : setOf_0([Metric_LEAN_getInstance(), Metric_ELBOW_getInstance(), Metric_RAISE_getInstance()]), this.uj_1.hm_1);
   var tmp_5 = this;
   var tmp_6;
-  if (this.sk_1.q()) {
+  if (this.uk_1.q()) {
     tmp_6 = emptyList();
   } else {
     // Inline function 'kotlin.let' call
     // Inline function 'kotlin.contracts.contract' call
     // Inline function 'com.posturecoach.core.Coach.looks.<anonymous>' call
-    var m = Companion_getInstance_7().lm(this.sj_1);
+    var m = Companion_getInstance_8().tn(this.uj_1);
     // Inline function 'kotlin.collections.map' call
     var this_0 = listOf([0.0, 1.0]);
     // Inline function 'kotlin.collections.mapTo' call
@@ -3624,20 +3954,20 @@ function Coach(ex, side) {
     while (tmp0_iterator.h()) {
       var item = tmp0_iterator.i();
       // Inline function 'com.posturecoach.core.Coach.looks.<anonymous>.<anonymous>' call
-      var tmp$ret$5 = angles(m.ym(item), this.sk_1, this.sj_1.xl());
+      var tmp$ret$5 = angles_0(m.io(item), this.uk_1, this.uj_1.dn());
       destination.e(tmp$ret$5);
     }
     tmp_6 = destination;
   }
-  tmp_5.tk_1 = tmp_6;
+  tmp_5.vk_1 = tmp_6;
   var tmp_7 = this;
   // Inline function 'kotlin.collections.mapOf' call
-  tmp_7.uk_1 = emptyMap();
-  this.vk_1 = new Rule(Part_HEAD_getInstance(), "That doesn't look like " + (contains('AEIOU', first_0(this.sj_1.yk_1)) ? 'an' : 'a') + ' ' + this.sj_1.yk_1, Kind_OTHER_getInstance());
+  tmp_7.wk_1 = emptyMap();
+  this.xk_1 = new Rule(Part_HEAD_getInstance(), "That doesn't look like " + (contains('AEIOU', first_0(this.uj_1.cm_1)) ? 'an' : 'a') + ' ' + this.uj_1.cm_1, Kind_OTHER_getInstance());
   var tmp_8 = this;
   // Inline function 'kotlin.collections.mapNotNull' call
   // Inline function 'kotlin.collections.mapNotNullTo' call
-  var this_1 = this.sj_1.gl_1;
+  var this_1 = this.uj_1.km_1;
   var destination_0 = ArrayList_init_$Create$();
   // Inline function 'kotlin.collections.forEach' call
   var tmp0_iterator_0 = this_1.g();
@@ -3645,7 +3975,7 @@ function Coach(ex, side) {
     var element = tmp0_iterator_0.i();
     // Inline function 'kotlin.collections.mapNotNullTo.<anonymous>' call
     // Inline function 'com.posturecoach.core.Coach.metrics.<anonymous>' call
-    var tmp0_safe_receiver = element.sl_1;
+    var tmp0_safe_receiver = element.ym_1;
     if (tmp0_safe_receiver == null)
       null;
     else {
@@ -3654,51 +3984,63 @@ function Coach(ex, side) {
       destination_0.e(tmp0_safe_receiver);
     }
   }
-  tmp_8.wk_1 = toSet(plus_1(destination_0, this.sj_1.dl_1));
+  tmp_8.yk_1 = minus_0(toSet(plus_0(destination_0, this.uj_1.hm_1)), Metric_HEIGHT_getInstance());
+  var tmp_9 = this;
+  var tmp0_safe_receiver_0 = this.uj_1.tm_1;
+  var tmp_10;
+  if (tmp0_safe_receiver_0 == null) {
+    tmp_10 = null;
+  } else {
+    // Inline function 'kotlin.let' call
+    // Inline function 'kotlin.contracts.contract' call
+    // Inline function 'com.posturecoach.core.Coach.height.<anonymous>' call
+    tmp_10 = new Height(tmp0_safe_receiver_0);
+  }
+  tmp_9.zk_1 = tmp_10;
+  this.al_1 = false;
+  this.bl_1 = 0.0;
+  this.cl_1 = false;
+  this.dl_1 = 0;
+  this.el_1 = 0;
 }
-protoOf(Coach).zm = function (t, body) {
+protoOf(Coach).jo = function (t, body) {
   var tmp;
-  if (this.jk_1.p1(new Long(0, 0)) >= 0) {
+  if (this.lk_1.v(new Long(0, 0)) >= 0) {
     // Inline function 'kotlin.math.min' call
-    var a = t.r1(this.jk_1);
+    var a = t.r1(this.lk_1);
     var b = new Long(500, 0);
-    tmp = a.p1(b) <= 0 ? a : b;
+    tmp = a.v(b) <= 0 ? a : b;
   } else {
     tmp = new Long(0, 0);
   }
   var passed = tmp;
-  this.jk_1 = t;
+  this.lk_1 = t;
   var _destruct__k2r9zo = body == null ? to(null, null) : measure(this, body);
   var values = _destruct__k2r9zo.jb();
   var missing = _destruct__k2r9zo.kb();
   if (values == null) {
-    this.mk_1 = this.mk_1.q1(passed);
-    if (t.r1(this.kk_1).p1(new Long(1500, 0)) > 0) {
-      this.uj_1 = State_WAIT_getInstance();
-      this.vj_1 = new Long(-1, -1);
-      this.ck_1.p2();
-      this.ak_1 = null;
-      this.ek_1.p2();
-      this.fk_1.p2();
+    this.ok_1 = this.ok_1.q1(passed);
+    if (t.r1(this.mk_1).v(new Long(1500, 0)) > 0) {
+      startOver(this);
     }
   } else {
-    this.kk_1 = t;
-    this.mk_1 = new Long(0, 0);
-    this.lk_1 = this.lk_1.q1(passed);
-    this.ck_1.d1().o2(values.d1());
+    this.mk_1 = t;
+    this.ok_1 = new Long(0, 0);
+    this.nk_1 = this.nk_1.q1(passed);
+    this.ek_1.g1().o2(values.g1());
     // Inline function 'kotlin.collections.forEach' call
     // Inline function 'kotlin.collections.iterator' call
-    var tmp0_iterator = values.f1().g();
+    var tmp0_iterator = values.i1().g();
     while (tmp0_iterator.h()) {
       var element = tmp0_iterator.i();
       // Inline function 'com.posturecoach.core.Coach.frame.<anonymous>' call
       // Inline function 'kotlin.collections.component1' call
-      var m = element.y();
+      var m = element.b1();
       // Inline function 'kotlin.collections.component2' call
-      var v = element.z();
+      var v = element.c1();
       // Inline function 'kotlin.collections.set' call
-      var this_0 = this.ck_1;
-      var tmp0_safe_receiver = this.ck_1.c1(m);
+      var this_0 = this.ek_1;
+      var tmp0_safe_receiver = this.ek_1.f1(m);
       var tmp_0;
       if (tmp0_safe_receiver == null) {
         tmp_0 = null;
@@ -3712,29 +4054,33 @@ protoOf(Coach).zm = function (t, body) {
       var value = tmp1_elvis_lhs == null ? v : tmp1_elvis_lhs;
       this_0.k3(m, value);
     }
-    step(this, t);
+    if (this.zk_1 == null) {
+      step(this, t);
+    } else {
+      climb(this, t, this.zk_1, ensureNotNull(body));
+    }
   }
-  if (t.p1(this.ik_1) > 0)
-    this.hk_1 = null;
+  if (t.v(this.kk_1) > 0)
+    this.jk_1 = null;
   var tmp_1 = !(values == null);
-  var tmp_2 = toList(this.gk_1);
-  var tmp_3 = this.hk_1;
+  var tmp_2 = toList(this.ik_1);
+  var tmp_3 = this.jk_1;
   var tmp_4;
   var tmp_5;
   // Inline function 'kotlin.collections.isNotEmpty' call
-  if (!this.gk_1.q()) {
-    tmp_5 = !this.uj_1.equals(State_MOVING_getInstance());
+  if (!this.ik_1.q()) {
+    tmp_5 = !this.wj_1.equals(State_MOVING_getInstance());
   } else {
     tmp_5 = false;
   }
   if (tmp_5) {
-    tmp_4 = this.lk_1.p1(new Long(10000, 0)) > 0 || this.mk_1.p1(new Long(30000, 0)) > 0;
+    tmp_4 = this.nk_1.v(new Long(20000, 0)) > 0 || this.ok_1.v(new Long(30000, 0)) > 0;
   } else {
     tmp_4 = false;
   }
-  return new Live(tmp_1, missing, tmp_2, tmp_3, tmp_4, this.ok_1);
+  return new Live(tmp_1, missing, tmp_2, tmp_3, tmp_4, this.qk_1);
 };
-function angles(_this__u8e3s4, which, sideView) {
+function angles_0(_this__u8e3s4, which, sideView) {
   // Inline function 'kotlin.collections.MutableList' call
   var list = ArrayList_init_$Create$_0(33);
   // Inline function 'kotlin.repeat' call
@@ -3752,7 +4098,7 @@ function angles(_this__u8e3s4, which, sideView) {
      while (inductionVariable < 33);
   var pts = list;
   // Inline function 'kotlin.collections.forEach' call
-  var tmp0_iterator = zip(listOf([_this__u8e3s4.dn_1, _this__u8e3s4.en_1, _this__u8e3s4.fn_1, _this__u8e3s4.gn_1, _this__u8e3s4.hn_1, _this__u8e3s4.in_1]), listOf([11, 13, 15, 23, 25, 27])).g();
+  var tmp0_iterator = zip(listOf([_this__u8e3s4.no_1, _this__u8e3s4.oo_1, _this__u8e3s4.po_1, _this__u8e3s4.qo_1, _this__u8e3s4.ro_1, _this__u8e3s4.so_1]), listOf([11, 13, 15, 23, 25, 27])).g();
   while (tmp0_iterator.h()) {
     var element = tmp0_iterator.i();
     // Inline function 'com.posturecoach.core.angles.<anonymous>' call
@@ -3787,7 +4133,7 @@ function angles(_this__u8e3s4, which, sideView) {
 }
 function points(m) {
   var tmp;
-  switch (m.h1_1) {
+  switch (m.k1_1) {
     case 0:
       tmp = listOf([11, 13, 15]);
       break;
@@ -3807,6 +4153,9 @@ function points(m) {
     case 5:
       tmp = listOf([23, 25, 27]);
       break;
+    case 7:
+      tmp = emptyList();
+      break;
     default:
       noWhenBranchMatchedException();
       break;
@@ -3815,7 +4164,7 @@ function points(m) {
 }
 function value(m, p, s) {
   var tmp;
-  switch (m.h1_1) {
+  switch (m.k1_1) {
     case 0:
       tmp = value$joint(p, s, 11, 13, 15);
       break;
@@ -3834,6 +4183,9 @@ function value(m, p, s) {
       break;
     case 5:
       tmp = value$joint(p, s, 23, 25, 27);
+      break;
+    case 7:
+      tmp = 0.0;
       break;
     default:
       noWhenBranchMatchedException();
@@ -3854,7 +4206,7 @@ var Part_ARMS_instance;
 var Part_LEGS_instance;
 function Companion_0() {
 }
-protoOf(Companion_0).jn = function (s) {
+protoOf(Companion_0).uo = function (s) {
   // Inline function 'kotlin.text.lowercase' call
   // Inline function 'kotlin.text.trim' call
   // Inline function 'kotlin.js.asDynamic' call
@@ -3873,7 +4225,7 @@ protoOf(Companion_0).jn = function (s) {
         while (tmp0_iterator.h()) {
           var element = tmp0_iterator.i();
           // Inline function 'com.posturecoach.core.Companion.of.<anonymous>' call
-          if (equals_0(element.g1_1, n, true)) {
+          if (equals_0(element.j1_1, n, true)) {
             tmp$ret$4 = element;
             break $l$block;
           }
@@ -3920,8 +4272,9 @@ var Metric_LEAN_instance;
 var Metric_HIP_instance;
 var Metric_KNEE_instance;
 var Metric_ARM_GAP_instance;
+var Metric_HEIGHT_instance;
 function values_0() {
-  return [Metric_ELBOW_getInstance(), Metric_UPPER_ARM_getInstance(), Metric_RAISE_getInstance(), Metric_LEAN_getInstance(), Metric_HIP_getInstance(), Metric_KNEE_getInstance(), Metric_ARM_GAP_getInstance()];
+  return [Metric_ELBOW_getInstance(), Metric_UPPER_ARM_getInstance(), Metric_RAISE_getInstance(), Metric_LEAN_getInstance(), Metric_HIP_getInstance(), Metric_KNEE_getInstance(), Metric_ARM_GAP_getInstance(), Metric_HEIGHT_getInstance()];
 }
 function get_entries_0() {
   if ($ENTRIES_0 == null)
@@ -3940,12 +4293,41 @@ function Metric_initEntries() {
   Metric_HIP_instance = new Metric('HIP', 4, 'hip');
   Metric_KNEE_instance = new Metric('KNEE', 5, 'knee');
   Metric_ARM_GAP_instance = new Metric('ARM_GAP', 6, 'arm gap');
+  Metric_HEIGHT_instance = new Metric('HEIGHT', 7, 'height');
 }
 var $ENTRIES_0;
 function Metric(name, ordinal, label) {
   Enum.call(this, name, ordinal);
-  this.mn_1 = label;
+  this.xo_1 = label;
 }
+function Travel(part, down, least) {
+  this.yo_1 = part;
+  this.zo_1 = down;
+  this.ap_1 = least;
+}
+protoOf(Travel).toString = function () {
+  return 'Travel(part=' + this.yo_1 + ', down=' + this.zo_1 + ', least=' + this.ap_1 + ')';
+};
+protoOf(Travel).hashCode = function () {
+  var result = getStringHashCode(this.yo_1);
+  result = imul(result, 31) + getBooleanHashCode(this.zo_1) | 0;
+  result = imul(result, 31) + getNumberHashCode(this.ap_1) | 0;
+  return result;
+};
+protoOf(Travel).equals = function (other) {
+  if (this === other)
+    return true;
+  if (!(other instanceof Travel))
+    return false;
+  var tmp0_other_with_cast = other instanceof Travel ? other : THROW_CCE();
+  if (!(this.yo_1 === tmp0_other_with_cast.yo_1))
+    return false;
+  if (!(this.zo_1 === tmp0_other_with_cast.zo_1))
+    return false;
+  if (!equals(this.ap_1, tmp0_other_with_cast.ap_1))
+    return false;
+  return true;
+};
 var Side_LEFT_instance;
 var Side_RIGHT_instance;
 function values_1() {
@@ -3967,7 +4349,7 @@ function Side_initEntries() {
 var $ENTRIES_1;
 function Side(name, ordinal, label) {
   Enum.call(this, name, ordinal);
-  this.pn_1 = label;
+  this.dp_1 = label;
 }
 var Kind_CHECK_instance;
 var Kind_SHORT_PULL_instance;
@@ -3993,27 +4375,27 @@ function Rule(part, cue, kind, metric, moves, over, limit, atEnd) {
   over = over === VOID ? true : over;
   limit = limit === VOID ? 0.0 : limit;
   atEnd = atEnd === VOID ? false : atEnd;
-  this.pl_1 = part;
-  this.ql_1 = cue;
-  this.rl_1 = kind;
-  this.sl_1 = metric;
-  this.tl_1 = moves;
-  this.ul_1 = over;
-  this.vl_1 = limit;
-  this.wl_1 = atEnd;
+  this.vm_1 = part;
+  this.wm_1 = cue;
+  this.xm_1 = kind;
+  this.ym_1 = metric;
+  this.zm_1 = moves;
+  this.an_1 = over;
+  this.bn_1 = limit;
+  this.cn_1 = atEnd;
 }
 protoOf(Rule).toString = function () {
-  return 'Rule(part=' + this.pl_1.toString() + ', cue=' + this.ql_1 + ', kind=' + this.rl_1.toString() + ', metric=' + toString_0(this.sl_1) + ', moves=' + this.tl_1 + ', over=' + this.ul_1 + ', limit=' + this.vl_1 + ', atEnd=' + this.wl_1 + ')';
+  return 'Rule(part=' + this.vm_1.toString() + ', cue=' + this.wm_1 + ', kind=' + this.xm_1.toString() + ', metric=' + toString_0(this.ym_1) + ', moves=' + this.zm_1 + ', over=' + this.an_1 + ', limit=' + this.bn_1 + ', atEnd=' + this.cn_1 + ')';
 };
 protoOf(Rule).hashCode = function () {
-  var result = this.pl_1.hashCode();
-  result = imul(result, 31) + getStringHashCode(this.ql_1) | 0;
-  result = imul(result, 31) + this.rl_1.hashCode() | 0;
-  result = imul(result, 31) + (this.sl_1 == null ? 0 : this.sl_1.hashCode()) | 0;
-  result = imul(result, 31) + getBooleanHashCode(this.tl_1) | 0;
-  result = imul(result, 31) + getBooleanHashCode(this.ul_1) | 0;
-  result = imul(result, 31) + getNumberHashCode(this.vl_1) | 0;
-  result = imul(result, 31) + getBooleanHashCode(this.wl_1) | 0;
+  var result = this.vm_1.hashCode();
+  result = imul(result, 31) + getStringHashCode(this.wm_1) | 0;
+  result = imul(result, 31) + this.xm_1.hashCode() | 0;
+  result = imul(result, 31) + (this.ym_1 == null ? 0 : this.ym_1.hashCode()) | 0;
+  result = imul(result, 31) + getBooleanHashCode(this.zm_1) | 0;
+  result = imul(result, 31) + getBooleanHashCode(this.an_1) | 0;
+  result = imul(result, 31) + getNumberHashCode(this.bn_1) | 0;
+  result = imul(result, 31) + getBooleanHashCode(this.cn_1) | 0;
   return result;
 };
 protoOf(Rule).equals = function (other) {
@@ -4022,21 +4404,21 @@ protoOf(Rule).equals = function (other) {
   if (!(other instanceof Rule))
     return false;
   var tmp0_other_with_cast = other instanceof Rule ? other : THROW_CCE();
-  if (!this.pl_1.equals(tmp0_other_with_cast.pl_1))
+  if (!this.vm_1.equals(tmp0_other_with_cast.vm_1))
     return false;
-  if (!(this.ql_1 === tmp0_other_with_cast.ql_1))
+  if (!(this.wm_1 === tmp0_other_with_cast.wm_1))
     return false;
-  if (!this.rl_1.equals(tmp0_other_with_cast.rl_1))
+  if (!this.xm_1.equals(tmp0_other_with_cast.xm_1))
     return false;
-  if (!equals(this.sl_1, tmp0_other_with_cast.sl_1))
+  if (!equals(this.ym_1, tmp0_other_with_cast.ym_1))
     return false;
-  if (!(this.tl_1 === tmp0_other_with_cast.tl_1))
+  if (!(this.zm_1 === tmp0_other_with_cast.zm_1))
     return false;
-  if (!(this.ul_1 === tmp0_other_with_cast.ul_1))
+  if (!(this.an_1 === tmp0_other_with_cast.an_1))
     return false;
-  if (!equals(this.vl_1, tmp0_other_with_cast.vl_1))
+  if (!equals(this.bn_1, tmp0_other_with_cast.bn_1))
     return false;
-  if (!(this.wl_1 === tmp0_other_with_cast.wl_1))
+  if (!(this.cn_1 === tmp0_other_with_cast.cn_1))
     return false;
   return true;
 };
@@ -4048,7 +4430,7 @@ function metric($this, s) {
     while (tmp0_iterator.h()) {
       var element = tmp0_iterator.i();
       // Inline function 'com.posturecoach.core.Companion.metric.<anonymous>' call
-      if (element.mn_1 === s) {
+      if (element.xo_1 === s) {
         tmp$ret$1 = element;
         break $l$block;
       }
@@ -4058,16 +4440,16 @@ function metric($this, s) {
   return tmp$ret$1;
 }
 function sam$kotlin_Comparator$0_0(function_0) {
-  this.qn_1 = function_0;
+  this.ep_1 = function_0;
 }
 protoOf(sam$kotlin_Comparator$0_0).mi = function (a, b) {
-  return this.qn_1(a, b);
+  return this.ep_1(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_0).compare = function (a, b) {
   return this.mi(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_0).x1 = function () {
-  return this.qn_1;
+  return this.ep_1;
 };
 protoOf(sam$kotlin_Comparator$0_0).equals = function (other) {
   var tmp;
@@ -4118,28 +4500,29 @@ function parse$field(lines, k) {
 function Exercise$Companion$metricNames$lambda(a, b) {
   // Inline function 'kotlin.comparisons.compareValuesBy' call
   // Inline function 'com.posturecoach.core.Companion.metricNames.<anonymous>' call
-  var tmp = b.mn_1.length;
+  var tmp = b.xo_1.length;
   // Inline function 'com.posturecoach.core.Companion.metricNames.<anonymous>' call
-  var tmp$ret$1 = a.mn_1.length;
+  var tmp$ret$1 = a.xo_1.length;
   return compareValues(tmp, tmp$ret$1);
 }
 function Exercise$Companion$metricNames$lambda_0(it) {
-  return it.mn_1;
+  return it.xo_1;
 }
 function Companion_1() {
   Companion_instance_1 = this;
   var tmp = this;
   // Inline function 'kotlin.collections.sortedByDescending' call
-  var this_0 = get_entries_0();
+  var this_0 = minus(get_entries_0(), Metric_HEIGHT_getInstance());
   // Inline function 'kotlin.comparisons.compareByDescending' call
   var tmp_0 = Exercise$Companion$metricNames$lambda;
   var tmp$ret$0 = new sam$kotlin_Comparator$0_0(tmp_0);
   var tmp_1 = sortedWith(this_0, tmp$ret$0);
-  tmp.rn_1 = joinToString(tmp_1, '|', VOID, VOID, VOID, VOID, Exercise$Companion$metricNames$lambda_0);
-  this.sn_1 = Regex_init_$Create$_0('(' + this.rn_1 + ') (\\d+) to (\\d+)');
-  this.tn_1 = Regex_init_$Create$_0('(' + this.rn_1 + ')( moves)? (over|under) (\\d+)( at the end)?');
+  tmp.fp_1 = joinToString(tmp_1, '|', VOID, VOID, VOID, VOID, Exercise$Companion$metricNames$lambda_0);
+  this.gp_1 = Regex_init_$Create$_0('(' + this.fp_1 + ') (\\d+) to (\\d+)');
+  this.hp_1 = Regex_init_$Create$_0('(' + this.fp_1 + ')( moves)? (over|under) (\\d+)( at the end)?');
+  this.ip_1 = Regex_init_$Create$_0('(shoulders|hips|knees|feet) (up|down) (\\d+)');
 }
-protoOf(Companion_1).un = function (id, text) {
+protoOf(Companion_1).jp = function (id, text) {
   // Inline function 'kotlin.collections.map' call
   var this_0 = lines(text);
   // Inline function 'kotlin.collections.mapTo' call
@@ -4153,251 +4536,286 @@ protoOf(Companion_1).un = function (id, text) {
     destination.e(tmp$ret$1);
   }
   var lines_0 = destination;
-  var tmp$ret$7;
-  $l$block_0: {
-    // Inline function 'kotlin.requireNotNull' call
-    var tmp$ret$5;
-    $l$block: {
-      // Inline function 'kotlin.collections.firstNotNullOfOrNull' call
-      var tmp0_iterator_0 = lines_0.g();
-      while (tmp0_iterator_0.h()) {
-        var element = tmp0_iterator_0.i();
-        // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
-        var result = Companion_getInstance_1().sn_1.w8(element);
-        if (!(result == null)) {
-          tmp$ret$5 = result;
-          break $l$block;
-        }
-      }
-      tmp$ret$5 = null;
-    }
-    var value = tmp$ret$5;
-    // Inline function 'kotlin.contracts.contract' call
-    if (value == null) {
+  var tmp$ret$5;
+  $l$block: {
+    // Inline function 'kotlin.collections.firstNotNullOfOrNull' call
+    var tmp0_iterator_0 = lines_0.g();
+    while (tmp0_iterator_0.h()) {
+      var element = tmp0_iterator_0.i();
       // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
-      var message = id + ".md: no line like 'elbow 150 to 80' under Rep";
-      throw IllegalArgumentException_init_$Create$(toString(message));
-    } else {
-      tmp$ret$7 = value;
-      break $l$block_0;
+      var result = Companion_getInstance_1().ip_1.w8(element);
+      if (!(result == null)) {
+        tmp$ret$5 = result;
+        break $l$block;
+      }
     }
+    tmp$ret$5 = null;
   }
-  var r = tmp$ret$7;
+  var tmp0_safe_receiver = tmp$ret$5;
+  var tmp1_safe_receiver = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.w9();
+  var tmp;
+  if (tmp1_safe_receiver == null) {
+    tmp = null;
+  } else {
+    // Inline function 'kotlin.let' call
+    // Inline function 'kotlin.contracts.contract' call
+    // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
+    tmp = new Travel(tmp1_safe_receiver.o(1), tmp1_safe_receiver.o(2) === 'down', toDouble(tmp1_safe_receiver.o(3)) / 100);
+  }
+  var travel = tmp;
+  var tmp$ret$9;
+  $l$block_0: {
+    // Inline function 'kotlin.collections.firstNotNullOfOrNull' call
+    var tmp0_iterator_1 = lines_0.g();
+    while (tmp0_iterator_1.h()) {
+      var element_0 = tmp0_iterator_1.i();
+      // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
+      var result_0 = Companion_getInstance_1().gp_1.w8(element_0);
+      if (!(result_0 == null)) {
+        tmp$ret$9 = result_0;
+        break $l$block_0;
+      }
+    }
+    tmp$ret$9 = null;
+  }
+  var tmp2_safe_receiver = tmp$ret$9;
+  var r = tmp2_safe_receiver == null ? null : tmp2_safe_receiver.w9();
+  // Inline function 'kotlin.require' call
+  // Inline function 'kotlin.contracts.contract' call
+  if (!(!(r == null) || !(travel == null))) {
+    // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
+    var message = id + ".md: no line like 'elbow 150 to 80' under Rep";
+    throw IllegalArgumentException_init_$Create$(toString(message));
+  }
   // Inline function 'kotlin.collections.map' call
   // Inline function 'kotlin.collections.filter' call
   // Inline function 'kotlin.collections.filterTo' call
   var destination_0 = ArrayList_init_$Create$();
-  var tmp0_iterator_1 = lines_0.g();
-  while (tmp0_iterator_1.h()) {
-    var element_0 = tmp0_iterator_1.i();
+  var tmp0_iterator_2 = lines_0.g();
+  while (tmp0_iterator_2.h()) {
+    var element_1 = tmp0_iterator_2.i();
     // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
-    if (startsWith(element_0, '- ') && contains(element_0, _Char___init__impl__6a9atx(124))) {
-      destination_0.e(element_0);
+    if (startsWith(element_1, '- ') && contains(element_1, _Char___init__impl__6a9atx(124))) {
+      destination_0.e(element_1);
     }
   }
   // Inline function 'kotlin.collections.mapTo' call
   var destination_1 = ArrayList_init_$Create$_0(collectionSizeOrDefault(destination_0, 10));
-  var tmp0_iterator_2 = destination_0.g();
-  while (tmp0_iterator_2.h()) {
-    var item_0 = tmp0_iterator_2.i();
+  var tmp0_iterator_3 = destination_0.g();
+  while (tmp0_iterator_3.h()) {
+    var item_0 = tmp0_iterator_3.i();
     // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
-    var tmp$ret$12;
+    var tmp$ret$15;
     $l$block_1: {
       // Inline function 'kotlin.requireNotNull' call
-      var value_0 = Companion_instance_0.jn(substringBefore(drop_0(item_0, 2), _Char___init__impl__6a9atx(58)));
+      var value = Companion_instance_0.uo(substringBefore(drop_0(item_0, 2), _Char___init__impl__6a9atx(58)));
       // Inline function 'kotlin.contracts.contract' call
-      if (value_0 == null) {
+      if (value == null) {
         // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>.<anonymous>' call
         var message_0 = id + ".md: unknown body part in '" + item_0 + "'";
         throw IllegalArgumentException_init_$Create$(toString(message_0));
       } else {
-        tmp$ret$12 = value_0;
+        tmp$ret$15 = value;
         break $l$block_1;
       }
     }
-    var part = tmp$ret$12;
+    var part = tmp$ret$15;
     // Inline function 'kotlin.text.trim' call
     var this_1 = substringBefore(substringAfter(item_0, _Char___init__impl__6a9atx(58)), _Char___init__impl__6a9atx(124));
     var what = toString(trim(isCharSequence(this_1) ? this_1 : THROW_CCE()));
     // Inline function 'kotlin.text.trim' call
     var this_2 = substringAfter(item_0, _Char___init__impl__6a9atx(124));
     var cue = toString(trim(isCharSequence(this_2) ? this_2 : THROW_CCE()));
-    var tmp;
+    var tmp_0;
     switch (what) {
       case 'short pull':
-        tmp = new Rule(part, cue, Kind_SHORT_PULL_getInstance());
+        tmp_0 = new Rule(part, cue, Kind_SHORT_PULL_getInstance());
         break;
       case 'short return':
-        tmp = new Rule(part, cue, Kind_SHORT_RETURN_getInstance());
+        tmp_0 = new Rule(part, cue, Kind_SHORT_RETURN_getInstance());
         break;
       default:
-        var tmp$ret$16;
+        var tmp$ret$19;
         $l$block_2: {
           // Inline function 'kotlin.requireNotNull' call
-          var value_1 = Companion_getInstance_1().tn_1.w8(what);
+          var value_0 = Companion_getInstance_1().hp_1.w8(what);
           // Inline function 'kotlin.contracts.contract' call
-          if (value_1 == null) {
+          if (value_0 == null) {
             // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>.<anonymous>' call
             var message_1 = id + ".md: can't read the check '" + what + "'";
             throw IllegalArgumentException_init_$Create$(toString(message_1));
           } else {
-            tmp$ret$16 = value_1;
+            tmp$ret$19 = value_0;
             break $l$block_2;
           }
         }
 
-        var m = tmp$ret$16.w9();
-        var tmp_0 = Kind_CHECK_getInstance();
-        var tmp_1 = metric(Companion_getInstance_1(), m.o(1));
+        var m = tmp$ret$19.w9();
+        var tmp_1 = Kind_CHECK_getInstance();
+        var tmp_2 = metric(Companion_getInstance_1(), m.o(1));
         // Inline function 'kotlin.text.isNotEmpty' call
 
         var this_3 = m.o(2);
-        var tmp_2 = charSequenceLength(this_3) > 0;
-        var tmp_3 = m.o(3) === 'over';
-        var tmp_4 = toDouble(m.o(4));
+        var tmp_3 = charSequenceLength(this_3) > 0;
+        var tmp_4 = m.o(3) === 'over';
+        var tmp_5 = toDouble(m.o(4));
         // Inline function 'kotlin.text.isNotEmpty' call
 
         var this_4 = m.o(5);
-        var tmp$ret$18 = charSequenceLength(this_4) > 0;
-        tmp = new Rule(part, cue, tmp_0, tmp_1, tmp_2, tmp_3, tmp_4, tmp$ret$18);
+        var tmp$ret$21 = charSequenceLength(this_4) > 0;
+        tmp_0 = new Rule(part, cue, tmp_1, tmp_2, tmp_3, tmp_4, tmp_5, tmp$ret$21);
         break;
     }
-    var tmp$ret$19 = tmp;
-    destination_1.e(tmp$ret$19);
+    var tmp$ret$22 = tmp_0;
+    destination_1.e(tmp$ret$22);
   }
   var rules = destination_1;
-  var tmp$ret$23;
+  var tmp$ret$26;
   $l$block_3: {
     // Inline function 'kotlin.collections.first' call
-    var tmp0_iterator_3 = lines_0.g();
-    while (tmp0_iterator_3.h()) {
-      var element_1 = tmp0_iterator_3.i();
+    var tmp0_iterator_4 = lines_0.g();
+    while (tmp0_iterator_4.h()) {
+      var element_2 = tmp0_iterator_4.i();
       // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
-      if (startsWith(element_1, '# ')) {
-        tmp$ret$23 = element_1;
+      if (startsWith(element_2, '# ')) {
+        tmp$ret$26 = element_2;
         break $l$block_3;
       }
     }
     throw NoSuchElementException_init_$Create$('Collection contains no element matching the predicate.');
   }
-  var tmp_5 = drop_0(tmp$ret$23, 2);
+  var tmp_6 = drop_0(tmp$ret$26, 2);
   // Inline function 'kotlin.collections.mapNotNull' call
   // Inline function 'kotlin.collections.mapNotNullTo' call
   var this_5 = split_0(parse$field(lines_0, 'Works'), charArrayOf([_Char___init__impl__6a9atx(44)]));
   var destination_2 = ArrayList_init_$Create$();
   // Inline function 'kotlin.collections.forEach' call
-  var tmp0_iterator_4 = this_5.g();
-  while (tmp0_iterator_4.h()) {
-    var element_2 = tmp0_iterator_4.i();
+  var tmp0_iterator_5 = this_5.g();
+  while (tmp0_iterator_5.h()) {
+    var element_3 = tmp0_iterator_5.i();
     // Inline function 'kotlin.collections.mapNotNullTo.<anonymous>' call
     // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
-    var tmp0_safe_receiver = Companion_instance_0.jn(element_2);
-    if (tmp0_safe_receiver == null)
+    var tmp0_safe_receiver_0 = Companion_instance_0.uo(element_3);
+    if (tmp0_safe_receiver_0 == null)
       null;
     else {
       // Inline function 'kotlin.let' call
       // Inline function 'kotlin.contracts.contract' call
-      destination_2.e(tmp0_safe_receiver);
+      destination_2.e(tmp0_safe_receiver_0);
     }
   }
-  var tmp_6 = toSet(destination_2);
+  var tmp_7 = toSet(destination_2);
   // Inline function 'kotlin.text.ifEmpty' call
   var this_6 = parse$field(lines_0, 'Camera');
   // Inline function 'kotlin.contracts.contract' call
-  var tmp_7;
+  var tmp_8;
   // Inline function 'kotlin.text.isEmpty' call
   if (charSequenceLength(this_6) === 0) {
     // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
-    tmp_7 = 'side';
+    tmp_8 = 'side';
   } else {
-    tmp_7 = this_6;
+    tmp_8 = this_6;
   }
-  var tmp_8 = tmp_7;
-  var tmp_9 = parse$field(lines_0, 'Animation');
+  var tmp_9 = tmp_8;
+  var tmp_10 = parse$field(lines_0, 'Animation');
   // Inline function 'kotlin.collections.map' call
   // Inline function 'kotlin.collections.filter' call
   // Inline function 'kotlin.collections.filterTo' call
   var destination_3 = ArrayList_init_$Create$();
-  var tmp0_iterator_5 = lines_0.g();
-  while (tmp0_iterator_5.h()) {
-    var element_3 = tmp0_iterator_5.i();
+  var tmp0_iterator_6 = lines_0.g();
+  while (tmp0_iterator_6.h()) {
+    var element_4 = tmp0_iterator_6.i();
     // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
     // Inline function 'kotlin.text.matches' call
-    if (Regex_init_$Create$_0('\\d+\\. .*').r8(element_3)) {
-      destination_3.e(element_3);
+    if (Regex_init_$Create$_0('\\d+\\. .*').r8(element_4)) {
+      destination_3.e(element_4);
     }
   }
   // Inline function 'kotlin.collections.mapTo' call
   var destination_4 = ArrayList_init_$Create$_0(collectionSizeOrDefault(destination_3, 10));
-  var tmp0_iterator_6 = destination_3.g();
-  while (tmp0_iterator_6.h()) {
-    var item_1 = tmp0_iterator_6.i();
+  var tmp0_iterator_7 = destination_3.g();
+  while (tmp0_iterator_7.h()) {
+    var item_1 = tmp0_iterator_7.i();
     // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
-    var tmp$ret$35 = substringAfter_0(item_1, '. ');
-    destination_4.e(tmp$ret$35);
+    var tmp$ret$38 = substringAfter_0(item_1, '. ');
+    destination_4.e(tmp$ret$38);
   }
-  var tmp_10 = destination_4;
-  var tmp_11 = metric(this, r.w9().o(1));
-  var tmp_12 = toDouble(r.w9().o(2));
-  var tmp_13 = toDouble(r.w9().o(3));
-  var tmp_14 = equals_0(parse$field(lines_0, 'Sides'), 'each', true);
-  var tmp0_safe_receiver_0 = Companion_instance_6.xi(parse$field(lines_0, 'Start pose'));
-  var tmp_15;
-  if (tmp0_safe_receiver_0 == null) {
-    tmp_15 = null;
+  var tmp_11 = destination_4;
+  var tmp_12;
+  if (r == null) {
+    tmp_12 = null;
   } else {
     // Inline function 'kotlin.let' call
     // Inline function 'kotlin.contracts.contract' call
     // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
-    var tmp0_safe_receiver_1 = Companion_instance_6.xi(parse$field(lines_0, 'End pose'));
-    var tmp_16;
+    tmp_12 = metric(Companion_getInstance_1(), r.o(1));
+  }
+  var tmp4_elvis_lhs = tmp_12;
+  var tmp_13 = tmp4_elvis_lhs == null ? Metric_HEIGHT_getInstance() : tmp4_elvis_lhs;
+  var tmp6_safe_receiver = r == null ? null : r.o(2);
+  var tmp7_elvis_lhs = tmp6_safe_receiver == null ? null : toDouble(tmp6_safe_receiver);
+  var tmp_14 = tmp7_elvis_lhs == null ? 0.0 : tmp7_elvis_lhs;
+  var tmp9_safe_receiver = r == null ? null : r.o(3);
+  var tmp10_elvis_lhs = tmp9_safe_receiver == null ? null : toDouble(tmp9_safe_receiver);
+  var tmp_15 = tmp10_elvis_lhs == null ? 1.0 : tmp10_elvis_lhs;
+  var tmp_16 = equals_0(parse$field(lines_0, 'Sides'), 'each', true);
+  var tmp11_safe_receiver = Companion_instance_7.xi(parse$field(lines_0, 'Start pose'));
+  var tmp_17;
+  if (tmp11_safe_receiver == null) {
+    tmp_17 = null;
+  } else {
+    // Inline function 'kotlin.let' call
+    // Inline function 'kotlin.contracts.contract' call
+    // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
+    var tmp0_safe_receiver_1 = Companion_instance_7.xi(parse$field(lines_0, 'End pose'));
+    var tmp_18;
     if (tmp0_safe_receiver_1 == null) {
-      tmp_16 = null;
+      tmp_18 = null;
     } else {
       // Inline function 'kotlin.let' call
       // Inline function 'kotlin.contracts.contract' call
       // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>.<anonymous>' call
-      tmp_16 = to(tmp0_safe_receiver_0, tmp0_safe_receiver_1);
+      tmp_18 = to(tmp11_safe_receiver, tmp0_safe_receiver_1);
     }
-    tmp_15 = tmp_16;
+    tmp_17 = tmp_18;
   }
-  var tmp_17 = tmp_15;
-  var tmp$ret$43;
+  var tmp_19 = tmp_17;
+  var tmp$ret$48;
   $l$block_4: {
     // Inline function 'kotlin.collections.firstOrNull' call
-    var tmp0_iterator_7 = get_entries_2().g();
-    while (tmp0_iterator_7.h()) {
-      var element_4 = tmp0_iterator_7.i();
+    var tmp0_iterator_8 = get_entries_2().g();
+    while (tmp0_iterator_8.h()) {
+      var element_5 = tmp0_iterator_8.i();
       // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
-      if (equals_0(element_4.g1_1, parse$field(lines_0, 'Holding'), true)) {
-        tmp$ret$43 = element_4;
+      if (equals_0(element_5.j1_1, parse$field(lines_0, 'Holding'), true)) {
+        tmp$ret$48 = element_5;
         break $l$block_4;
       }
     }
-    tmp$ret$43 = null;
+    tmp$ret$48 = null;
   }
-  var tmp1_elvis_lhs = tmp$ret$43;
-  var tmp_18 = tmp1_elvis_lhs == null ? Prop_NONE_getInstance() : tmp1_elvis_lhs;
+  var tmp12_elvis_lhs = tmp$ret$48;
+  var tmp_20 = tmp12_elvis_lhs == null ? Prop_NONE_getInstance() : tmp12_elvis_lhs;
   // Inline function 'kotlin.collections.filterValues' call
   // Inline function 'kotlin.collections.associateWith' call
-  var this_7 = listOf(['Cable', 'Seat', 'Bench', 'Arc', 'Foot arc', 'Other foot', 'Turn']);
-  var result_0 = LinkedHashMap_init_$Create$(coerceAtLeast(mapCapacity(collectionSizeOrDefault(this_7, 10)), 16));
+  var this_7 = listOf(['Cable', 'Seat', 'Bench', 'Arc', 'Foot arc', 'Other foot', 'Toes', 'Knees', 'Turn']);
+  var result_1 = LinkedHashMap_init_$Create$(coerceAtLeast(mapCapacity(collectionSizeOrDefault(this_7, 10)), 16));
   // Inline function 'kotlin.collections.associateWithTo' call
-  var tmp0_iterator_8 = this_7.g();
-  while (tmp0_iterator_8.h()) {
-    var element_5 = tmp0_iterator_8.i();
+  var tmp0_iterator_9 = this_7.g();
+  while (tmp0_iterator_9.h()) {
+    var element_6 = tmp0_iterator_9.i();
     // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
     // Inline function 'kotlin.collections.mapNotNull' call
     // Inline function 'kotlin.collections.mapNotNullTo' call
-    var this_8 = split_0(parse$field(lines_0, element_5), charArrayOf([_Char___init__impl__6a9atx(32)]));
+    var this_8 = split_0(parse$field(lines_0, element_6), charArrayOf([_Char___init__impl__6a9atx(32)]));
     var destination_5 = ArrayList_init_$Create$();
     // Inline function 'kotlin.collections.forEach' call
-    var tmp0_iterator_9 = this_8.g();
-    while (tmp0_iterator_9.h()) {
-      var element_6 = tmp0_iterator_9.i();
+    var tmp0_iterator_10 = this_8.g();
+    while (tmp0_iterator_10.h()) {
+      var element_7 = tmp0_iterator_10.i();
       // Inline function 'kotlin.collections.mapNotNullTo.<anonymous>' call
       // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>.<anonymous>' call
-      var tmp0_safe_receiver_2 = toDoubleOrNull(element_6);
+      var tmp0_safe_receiver_2 = toDoubleOrNull(element_7);
       if (tmp0_safe_receiver_2 == null)
         null;
       else {
@@ -4406,38 +4824,38 @@ protoOf(Companion_1).un = function (id, text) {
         destination_5.e(tmp0_safe_receiver_2);
       }
     }
-    result_0.k3(element_5, destination_5);
+    result_1.k3(element_6, destination_5);
   }
-  var result_1 = LinkedHashMap_init_$Create$_0();
+  var result_2 = LinkedHashMap_init_$Create$_0();
   // Inline function 'kotlin.collections.iterator' call
-  var tmp0_iterator_10 = result_0.f1().g();
-  while (tmp0_iterator_10.h()) {
-    var entry = tmp0_iterator_10.i();
+  var tmp0_iterator_11 = result_1.i1().g();
+  while (tmp0_iterator_11.h()) {
+    var entry = tmp0_iterator_11.i();
     // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
     // Inline function 'kotlin.collections.isNotEmpty' call
-    if (!entry.z().q()) {
-      result_1.k3(entry.y(), entry.z());
+    if (!entry.c1().q()) {
+      result_2.k3(entry.b1(), entry.c1());
     }
   }
-  var tmp_19 = result_1;
+  var tmp_21 = result_2;
   // Inline function 'kotlin.text.lowercase' call
   // Inline function 'kotlin.js.asDynamic' call
-  var tmp_20 = parse$field(lines_0, 'Group').toLowerCase();
-  var tmp_21 = parse$field(lines_0, 'Equipment');
+  var tmp_22 = parse$field(lines_0, 'Group').toLowerCase();
+  var tmp_23 = parse$field(lines_0, 'Equipment');
   // Inline function 'kotlin.text.lowercase' call
   // Inline function 'kotlin.js.asDynamic' call
-  var tmp_22 = parse$field(lines_0, 'Similar').toLowerCase();
+  var tmp_24 = parse$field(lines_0, 'Similar').toLowerCase();
   // Inline function 'kotlin.collections.mapNotNull' call
   // Inline function 'kotlin.collections.mapNotNullTo' call
   var this_9 = split_0(parse$field(lines_0, 'Works'), charArrayOf([_Char___init__impl__6a9atx(44)]));
   var destination_6 = ArrayList_init_$Create$();
   // Inline function 'kotlin.collections.forEach' call
-  var tmp0_iterator_11 = this_9.g();
-  while (tmp0_iterator_11.h()) {
-    var element_7 = tmp0_iterator_11.i();
+  var tmp0_iterator_12 = this_9.g();
+  while (tmp0_iterator_12.h()) {
+    var element_8 = tmp0_iterator_12.i();
     // Inline function 'kotlin.collections.mapNotNullTo.<anonymous>' call
     // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
-    var tmp0_safe_receiver_3 = Companion_instance_8.jn(element_7);
+    var tmp0_safe_receiver_3 = Companion_instance_9.uo(element_8);
     if (tmp0_safe_receiver_3 == null)
       null;
     else {
@@ -4446,7 +4864,7 @@ protoOf(Companion_1).un = function (id, text) {
       destination_6.e(tmp0_safe_receiver_3);
     }
   }
-  return new Exercise(id, tmp_5, tmp_6, tmp_8, tmp_9, tmp_10, tmp_11, tmp_12, tmp_13, rules, tmp_14, tmp_17, tmp_18, tmp_19, tmp_20, tmp_21, tmp_22, toSet(destination_6));
+  return new Exercise(id, tmp_6, tmp_7, tmp_9, tmp_10, tmp_11, tmp_13, tmp_14, tmp_15, rules, tmp_16, tmp_19, tmp_20, tmp_21, tmp_22, tmp_23, tmp_24, toSet(destination_6), travel);
 };
 var Companion_instance_1;
 function Companion_getInstance_1() {
@@ -4454,7 +4872,7 @@ function Companion_getInstance_1() {
     new Companion_1();
   return Companion_instance_1;
 }
-function Exercise(id, name, works, camera, animation, steps, repMetric, repFrom, repTo, rules, eachSide, poses, prop, extras, group, equipment, similar, muscles) {
+function Exercise(id, name, works, camera, animation, steps, repMetric, repFrom, repTo, rules, eachSide, poses, prop, extras, group, equipment, similar, muscles, travel) {
   Companion_getInstance_1();
   eachSide = eachSide === VOID ? false : eachSide;
   poses = poses === VOID ? null : poses;
@@ -4464,50 +4882,56 @@ function Exercise(id, name, works, camera, animation, steps, repMetric, repFrom,
   equipment = equipment === VOID ? '' : equipment;
   similar = similar === VOID ? '' : similar;
   muscles = muscles === VOID ? emptySet() : muscles;
-  this.xk_1 = id;
-  this.yk_1 = name;
-  this.zk_1 = works;
-  this.al_1 = camera;
-  this.bl_1 = animation;
-  this.cl_1 = steps;
-  this.dl_1 = repMetric;
-  this.el_1 = repFrom;
-  this.fl_1 = repTo;
-  this.gl_1 = rules;
-  this.hl_1 = eachSide;
-  this.il_1 = poses;
-  this.jl_1 = prop;
-  this.kl_1 = extras;
-  this.ll_1 = group;
-  this.ml_1 = equipment;
-  this.nl_1 = similar;
-  this.ol_1 = muscles;
+  travel = travel === VOID ? null : travel;
+  this.bm_1 = id;
+  this.cm_1 = name;
+  this.dm_1 = works;
+  this.em_1 = camera;
+  this.fm_1 = animation;
+  this.gm_1 = steps;
+  this.hm_1 = repMetric;
+  this.im_1 = repFrom;
+  this.jm_1 = repTo;
+  this.km_1 = rules;
+  this.lm_1 = eachSide;
+  this.mm_1 = poses;
+  this.nm_1 = prop;
+  this.om_1 = extras;
+  this.pm_1 = group;
+  this.qm_1 = equipment;
+  this.rm_1 = similar;
+  this.sm_1 = muscles;
+  this.tm_1 = travel;
 }
-protoOf(Exercise).xl = function () {
-  return startsWith(this.al_1, 'side', true);
+protoOf(Exercise).dn = function () {
+  return startsWith(this.em_1, 'side', true);
+};
+protoOf(Exercise).kp = function () {
+  return this.tm_1 == null && listOf([Metric_ELBOW_getInstance(), Metric_UPPER_ARM_getInstance(), Metric_RAISE_getInstance()]).z(this.hm_1);
 };
 protoOf(Exercise).toString = function () {
-  return 'Exercise(id=' + this.xk_1 + ', name=' + this.yk_1 + ', works=' + toString(this.zk_1) + ', camera=' + this.al_1 + ', animation=' + this.bl_1 + ', steps=' + toString(this.cl_1) + ', repMetric=' + this.dl_1.toString() + ', repFrom=' + this.el_1 + ', repTo=' + this.fl_1 + ', rules=' + toString(this.gl_1) + ', eachSide=' + this.hl_1 + ', poses=' + toString_0(this.il_1) + ', prop=' + this.jl_1.toString() + ', extras=' + toString(this.kl_1) + ', group=' + this.ll_1 + ', equipment=' + this.ml_1 + ', similar=' + this.nl_1 + ', muscles=' + toString(this.ol_1) + ')';
+  return 'Exercise(id=' + this.bm_1 + ', name=' + this.cm_1 + ', works=' + toString(this.dm_1) + ', camera=' + this.em_1 + ', animation=' + this.fm_1 + ', steps=' + toString(this.gm_1) + ', repMetric=' + this.hm_1.toString() + ', repFrom=' + this.im_1 + ', repTo=' + this.jm_1 + ', rules=' + toString(this.km_1) + ', eachSide=' + this.lm_1 + ', poses=' + toString_0(this.mm_1) + ', prop=' + this.nm_1.toString() + ', extras=' + toString(this.om_1) + ', group=' + this.pm_1 + ', equipment=' + this.qm_1 + ', similar=' + this.rm_1 + ', muscles=' + toString(this.sm_1) + ', travel=' + toString_0(this.tm_1) + ')';
 };
 protoOf(Exercise).hashCode = function () {
-  var result = getStringHashCode(this.xk_1);
-  result = imul(result, 31) + getStringHashCode(this.yk_1) | 0;
-  result = imul(result, 31) + hashCode(this.zk_1) | 0;
-  result = imul(result, 31) + getStringHashCode(this.al_1) | 0;
-  result = imul(result, 31) + getStringHashCode(this.bl_1) | 0;
-  result = imul(result, 31) + hashCode(this.cl_1) | 0;
-  result = imul(result, 31) + this.dl_1.hashCode() | 0;
-  result = imul(result, 31) + getNumberHashCode(this.el_1) | 0;
-  result = imul(result, 31) + getNumberHashCode(this.fl_1) | 0;
-  result = imul(result, 31) + hashCode(this.gl_1) | 0;
-  result = imul(result, 31) + getBooleanHashCode(this.hl_1) | 0;
-  result = imul(result, 31) + (this.il_1 == null ? 0 : this.il_1.hashCode()) | 0;
-  result = imul(result, 31) + this.jl_1.hashCode() | 0;
-  result = imul(result, 31) + hashCode(this.kl_1) | 0;
-  result = imul(result, 31) + getStringHashCode(this.ll_1) | 0;
-  result = imul(result, 31) + getStringHashCode(this.ml_1) | 0;
-  result = imul(result, 31) + getStringHashCode(this.nl_1) | 0;
-  result = imul(result, 31) + hashCode(this.ol_1) | 0;
+  var result = getStringHashCode(this.bm_1);
+  result = imul(result, 31) + getStringHashCode(this.cm_1) | 0;
+  result = imul(result, 31) + hashCode(this.dm_1) | 0;
+  result = imul(result, 31) + getStringHashCode(this.em_1) | 0;
+  result = imul(result, 31) + getStringHashCode(this.fm_1) | 0;
+  result = imul(result, 31) + hashCode(this.gm_1) | 0;
+  result = imul(result, 31) + this.hm_1.hashCode() | 0;
+  result = imul(result, 31) + getNumberHashCode(this.im_1) | 0;
+  result = imul(result, 31) + getNumberHashCode(this.jm_1) | 0;
+  result = imul(result, 31) + hashCode(this.km_1) | 0;
+  result = imul(result, 31) + getBooleanHashCode(this.lm_1) | 0;
+  result = imul(result, 31) + (this.mm_1 == null ? 0 : this.mm_1.hashCode()) | 0;
+  result = imul(result, 31) + this.nm_1.hashCode() | 0;
+  result = imul(result, 31) + hashCode(this.om_1) | 0;
+  result = imul(result, 31) + getStringHashCode(this.pm_1) | 0;
+  result = imul(result, 31) + getStringHashCode(this.qm_1) | 0;
+  result = imul(result, 31) + getStringHashCode(this.rm_1) | 0;
+  result = imul(result, 31) + hashCode(this.sm_1) | 0;
+  result = imul(result, 31) + (this.tm_1 == null ? 0 : this.tm_1.hashCode()) | 0;
   return result;
 };
 protoOf(Exercise).equals = function (other) {
@@ -4516,58 +4940,60 @@ protoOf(Exercise).equals = function (other) {
   if (!(other instanceof Exercise))
     return false;
   var tmp0_other_with_cast = other instanceof Exercise ? other : THROW_CCE();
-  if (!(this.xk_1 === tmp0_other_with_cast.xk_1))
+  if (!(this.bm_1 === tmp0_other_with_cast.bm_1))
     return false;
-  if (!(this.yk_1 === tmp0_other_with_cast.yk_1))
+  if (!(this.cm_1 === tmp0_other_with_cast.cm_1))
     return false;
-  if (!equals(this.zk_1, tmp0_other_with_cast.zk_1))
+  if (!equals(this.dm_1, tmp0_other_with_cast.dm_1))
     return false;
-  if (!(this.al_1 === tmp0_other_with_cast.al_1))
+  if (!(this.em_1 === tmp0_other_with_cast.em_1))
     return false;
-  if (!(this.bl_1 === tmp0_other_with_cast.bl_1))
+  if (!(this.fm_1 === tmp0_other_with_cast.fm_1))
     return false;
-  if (!equals(this.cl_1, tmp0_other_with_cast.cl_1))
+  if (!equals(this.gm_1, tmp0_other_with_cast.gm_1))
     return false;
-  if (!this.dl_1.equals(tmp0_other_with_cast.dl_1))
+  if (!this.hm_1.equals(tmp0_other_with_cast.hm_1))
     return false;
-  if (!equals(this.el_1, tmp0_other_with_cast.el_1))
+  if (!equals(this.im_1, tmp0_other_with_cast.im_1))
     return false;
-  if (!equals(this.fl_1, tmp0_other_with_cast.fl_1))
+  if (!equals(this.jm_1, tmp0_other_with_cast.jm_1))
     return false;
-  if (!equals(this.gl_1, tmp0_other_with_cast.gl_1))
+  if (!equals(this.km_1, tmp0_other_with_cast.km_1))
     return false;
-  if (!(this.hl_1 === tmp0_other_with_cast.hl_1))
+  if (!(this.lm_1 === tmp0_other_with_cast.lm_1))
     return false;
-  if (!equals(this.il_1, tmp0_other_with_cast.il_1))
+  if (!equals(this.mm_1, tmp0_other_with_cast.mm_1))
     return false;
-  if (!this.jl_1.equals(tmp0_other_with_cast.jl_1))
+  if (!this.nm_1.equals(tmp0_other_with_cast.nm_1))
     return false;
-  if (!equals(this.kl_1, tmp0_other_with_cast.kl_1))
+  if (!equals(this.om_1, tmp0_other_with_cast.om_1))
     return false;
-  if (!(this.ll_1 === tmp0_other_with_cast.ll_1))
+  if (!(this.pm_1 === tmp0_other_with_cast.pm_1))
     return false;
-  if (!(this.ml_1 === tmp0_other_with_cast.ml_1))
+  if (!(this.qm_1 === tmp0_other_with_cast.qm_1))
     return false;
-  if (!(this.nl_1 === tmp0_other_with_cast.nl_1))
+  if (!(this.rm_1 === tmp0_other_with_cast.rm_1))
     return false;
-  if (!equals(this.ol_1, tmp0_other_with_cast.ol_1))
+  if (!equals(this.sm_1, tmp0_other_with_cast.sm_1))
+    return false;
+  if (!equals(this.tm_1, tmp0_other_with_cast.tm_1))
     return false;
   return true;
 };
 function PlanItem(options, sets, reps, weight) {
-  this.vn_1 = options;
-  this.wn_1 = sets;
-  this.xn_1 = reps;
-  this.yn_1 = weight;
+  this.lp_1 = options;
+  this.mp_1 = sets;
+  this.np_1 = reps;
+  this.op_1 = weight;
 }
 protoOf(PlanItem).toString = function () {
-  return 'PlanItem(options=' + toString(this.vn_1) + ', sets=' + this.wn_1 + ', reps=' + this.xn_1 + ', weight=' + this.yn_1 + ')';
+  return 'PlanItem(options=' + toString(this.lp_1) + ', sets=' + this.mp_1 + ', reps=' + this.np_1 + ', weight=' + this.op_1 + ')';
 };
 protoOf(PlanItem).hashCode = function () {
-  var result = hashCode(this.vn_1);
-  result = imul(result, 31) + this.wn_1 | 0;
-  result = imul(result, 31) + getStringHashCode(this.xn_1) | 0;
-  result = imul(result, 31) + getStringHashCode(this.yn_1) | 0;
+  var result = hashCode(this.lp_1);
+  result = imul(result, 31) + this.mp_1 | 0;
+  result = imul(result, 31) + getStringHashCode(this.np_1) | 0;
+  result = imul(result, 31) + getStringHashCode(this.op_1) | 0;
   return result;
 };
 protoOf(PlanItem).equals = function (other) {
@@ -4576,13 +5002,13 @@ protoOf(PlanItem).equals = function (other) {
   if (!(other instanceof PlanItem))
     return false;
   var tmp0_other_with_cast = other instanceof PlanItem ? other : THROW_CCE();
-  if (!equals(this.vn_1, tmp0_other_with_cast.vn_1))
+  if (!equals(this.lp_1, tmp0_other_with_cast.lp_1))
     return false;
-  if (!(this.wn_1 === tmp0_other_with_cast.wn_1))
+  if (!(this.mp_1 === tmp0_other_with_cast.mp_1))
     return false;
-  if (!(this.xn_1 === tmp0_other_with_cast.xn_1))
+  if (!(this.np_1 === tmp0_other_with_cast.np_1))
     return false;
-  if (!(this.yn_1 === tmp0_other_with_cast.yn_1))
+  if (!(this.op_1 === tmp0_other_with_cast.op_1))
     return false;
   return true;
 };
@@ -4591,8 +5017,8 @@ function Plan$Companion$parse$lambda(it) {
 }
 function Companion_2() {
   Companion_instance_2 = this;
-  this.zn_1 = Regex_init_$Create$_0('\\d+\\. \\[(.+?)\\]\\(.*/(.+?)\\.md\\): (\\d+) x ([\\d-]+)(?:, (.*))?');
-  this.ao_1 = Regex_init_$Create$_0('\\(.*?/([^/]+?)\\.md\\)');
+  this.pp_1 = Regex_init_$Create$_0('\\d+\\. \\[(.+?)\\]\\(.*/(.+?)\\.md\\): (\\d+) x ([\\d-]+)(?:, (.*))?');
+  this.qp_1 = Regex_init_$Create$_0('\\(.*?/([^/]+?)\\.md\\)');
 }
 protoOf(Companion_2).xi = function (text) {
   // Inline function 'kotlin.collections.map' call
@@ -4629,7 +5055,7 @@ protoOf(Companion_2).xi = function (text) {
     // Inline function 'kotlin.collections.plusAssign' call
     // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
     var tmp = substringBefore(removePrefix(element_0, '- Instead of '), _Char___init__impl__6a9atx(58));
-    var tmp_0 = Companion_getInstance_2().ao_1.v8(element_0);
+    var tmp_0 = Companion_getInstance_2().qp_1.v8(element_0);
     var pair = to(tmp, toList_0(map(tmp_0, Plan$Companion$parse$lambda)));
     destination_1.k3(pair.sb_1, pair.tb_1);
   }
@@ -4659,7 +5085,7 @@ protoOf(Companion_2).xi = function (text) {
     var element_2 = tmp0_iterator_3.i();
     // Inline function 'kotlin.collections.mapNotNullTo.<anonymous>' call
     // Inline function 'com.posturecoach.core.Companion.parse.<anonymous>' call
-    var tmp0_safe_receiver = Companion_getInstance_2().zn_1.w8(element_2);
+    var tmp0_safe_receiver = Companion_getInstance_2().pp_1.w8(element_2);
     if (tmp0_safe_receiver == null)
       null;
     else {
@@ -4687,7 +5113,7 @@ protoOf(Companion_2).xi = function (text) {
     var weight = _destruct__k2r9zo.xe_1.w9().o(5);
     var tmp_2 = listOf_0(id);
     // Inline function 'kotlin.collections.orEmpty' call
-    var tmp0_elvis_lhs = swaps.c1(name);
+    var tmp0_elvis_lhs = swaps.f1(name);
     var tmp$ret$21 = tmp0_elvis_lhs == null ? emptyList() : tmp0_elvis_lhs;
     var tmp$ret$22 = new PlanItem(plus(tmp_2, tmp$ret$21), toInt(sets), reps, weight);
     destination_3.e(tmp$ret$22);
@@ -4702,15 +5128,15 @@ function Companion_getInstance_2() {
 }
 function Plan(name, items) {
   Companion_getInstance_2();
-  this.bo_1 = name;
-  this.co_1 = items;
+  this.rp_1 = name;
+  this.sp_1 = items;
 }
 protoOf(Plan).toString = function () {
-  return 'Plan(name=' + this.bo_1 + ', items=' + toString(this.co_1) + ')';
+  return 'Plan(name=' + this.rp_1 + ', items=' + toString(this.sp_1) + ')';
 };
 protoOf(Plan).hashCode = function () {
-  var result = getStringHashCode(this.bo_1);
-  result = imul(result, 31) + hashCode(this.co_1) | 0;
+  var result = getStringHashCode(this.rp_1);
+  result = imul(result, 31) + hashCode(this.sp_1) | 0;
   return result;
 };
 protoOf(Plan).equals = function (other) {
@@ -4719,9 +5145,9 @@ protoOf(Plan).equals = function (other) {
   if (!(other instanceof Plan))
     return false;
   var tmp0_other_with_cast = other instanceof Plan ? other : THROW_CCE();
-  if (!(this.bo_1 === tmp0_other_with_cast.bo_1))
+  if (!(this.rp_1 === tmp0_other_with_cast.rp_1))
     return false;
-  if (!equals(this.co_1, tmp0_other_with_cast.co_1))
+  if (!equals(this.sp_1, tmp0_other_with_cast.sp_1))
     return false;
   return true;
 };
@@ -4772,6 +5198,10 @@ function Metric_KNEE_getInstance() {
 function Metric_ARM_GAP_getInstance() {
   Metric_initEntries();
   return Metric_ARM_GAP_instance;
+}
+function Metric_HEIGHT_getInstance() {
+  Metric_initEntries();
+  return Metric_HEIGHT_instance;
 }
 function Side_LEFT_getInstance() {
   Side_initEntries();
@@ -4824,19 +5254,19 @@ function Sign(name, ordinal) {
 }
 function Area(x, y, size, hand) {
   hand = hand === VOID ? Side_LEFT_getInstance() : hand;
-  this.do_1 = x;
-  this.eo_1 = y;
-  this.fo_1 = size;
-  this.go_1 = hand;
+  this.tp_1 = x;
+  this.up_1 = y;
+  this.vp_1 = size;
+  this.wp_1 = hand;
 }
 protoOf(Area).toString = function () {
-  return 'Area(x=' + this.do_1 + ', y=' + this.eo_1 + ', size=' + this.fo_1 + ', hand=' + this.go_1.toString() + ')';
+  return 'Area(x=' + this.tp_1 + ', y=' + this.up_1 + ', size=' + this.vp_1 + ', hand=' + this.wp_1.toString() + ')';
 };
 protoOf(Area).hashCode = function () {
-  var result = getNumberHashCode(this.do_1);
-  result = imul(result, 31) + getNumberHashCode(this.eo_1) | 0;
-  result = imul(result, 31) + getNumberHashCode(this.fo_1) | 0;
-  result = imul(result, 31) + this.go_1.hashCode() | 0;
+  var result = getNumberHashCode(this.tp_1);
+  result = imul(result, 31) + getNumberHashCode(this.up_1) | 0;
+  result = imul(result, 31) + getNumberHashCode(this.vp_1) | 0;
+  result = imul(result, 31) + this.wp_1.hashCode() | 0;
   return result;
 };
 protoOf(Area).equals = function (other) {
@@ -4845,18 +5275,18 @@ protoOf(Area).equals = function (other) {
   if (!(other instanceof Area))
     return false;
   var tmp0_other_with_cast = other instanceof Area ? other : THROW_CCE();
-  if (!equals(this.do_1, tmp0_other_with_cast.do_1))
+  if (!equals(this.tp_1, tmp0_other_with_cast.tp_1))
     return false;
-  if (!equals(this.eo_1, tmp0_other_with_cast.eo_1))
+  if (!equals(this.up_1, tmp0_other_with_cast.up_1))
     return false;
-  if (!equals(this.fo_1, tmp0_other_with_cast.fo_1))
+  if (!equals(this.vp_1, tmp0_other_with_cast.vp_1))
     return false;
-  if (!this.go_1.equals(tmp0_other_with_cast.go_1))
+  if (!this.wp_1.equals(tmp0_other_with_cast.wp_1))
     return false;
   return true;
 };
 function handAreas(b) {
-  var p = b.hj_1;
+  var p = b.jj_1;
   var half = halfMetre(b);
   var hips = (p.o(23).zi_1 + p.o(24).zi_1) / 2;
   // Inline function 'kotlin.collections.map' call
@@ -4868,7 +5298,7 @@ function handAreas(b) {
   while (tmp0_iterator.h()) {
     var element = tmp0_iterator.i();
     // Inline function 'com.posturecoach.core.handAreas.<anonymous>' call
-    if (b.jj_1.o(15 + element.h1_1 | 0) >= 0.5 && p.o(15 + element.h1_1 | 0).zi_1 < hips + half * 0.1) {
+    if (b.lj_1.o(15 + element.k1_1 | 0) >= 0.5 && p.o(15 + element.k1_1 | 0).zi_1 < hips + half * 0.1) {
       destination.e(element);
     }
   }
@@ -4886,10 +5316,10 @@ function handAreas(b) {
   return destination_0;
 }
 function handAt(b, s) {
-  return b.hj_1.o(15 + s.h1_1 | 0).bj(b.hj_1.o(17 + s.h1_1 | 0)).bj(b.hj_1.o(19 + s.h1_1 | 0)).dj(1.0 / 3);
+  return b.jj_1.o(15 + s.k1_1 | 0).bj(b.jj_1.o(17 + s.k1_1 | 0)).bj(b.jj_1.o(19 + s.k1_1 | 0)).dj(1.0 / 3);
 }
 function halfMetre(b) {
-  var p = b.hj_1;
+  var p = b.jj_1;
   // Inline function 'kotlin.math.max' call
   // Inline function 'kotlin.math.max' call
   var a = p.o(11).bj(p.o(12)).cj(p.o(23)).cj(p.o(24)).dj(0.5).fj();
@@ -4916,15 +5346,15 @@ function halfMetre(b) {
 function Guess(thumb, palm) {
   thumb = thumb === VOID ? 0.0 : thumb;
   palm = palm === VOID ? 0.0 : palm;
-  this.ho_1 = thumb;
-  this.io_1 = palm;
+  this.xp_1 = thumb;
+  this.yp_1 = palm;
 }
 protoOf(Guess).toString = function () {
-  return 'Guess(thumb=' + this.ho_1 + ', palm=' + this.io_1 + ')';
+  return 'Guess(thumb=' + this.xp_1 + ', palm=' + this.yp_1 + ')';
 };
 protoOf(Guess).hashCode = function () {
-  var result = getNumberHashCode(this.ho_1);
-  result = imul(result, 31) + getNumberHashCode(this.io_1) | 0;
+  var result = getNumberHashCode(this.xp_1);
+  result = imul(result, 31) + getNumberHashCode(this.yp_1) | 0;
   return result;
 };
 protoOf(Guess).equals = function (other) {
@@ -4933,28 +5363,28 @@ protoOf(Guess).equals = function (other) {
   if (!(other instanceof Guess))
     return false;
   var tmp0_other_with_cast = other instanceof Guess ? other : THROW_CCE();
-  if (!equals(this.ho_1, tmp0_other_with_cast.ho_1))
+  if (!equals(this.xp_1, tmp0_other_with_cast.xp_1))
     return false;
-  if (!equals(this.io_1, tmp0_other_with_cast.io_1))
+  if (!equals(this.yp_1, tmp0_other_with_cast.yp_1))
     return false;
   return true;
 };
 function Hand() {
-  this.jo_1 = 0.0;
-  this.ko_1 = 0.0;
-  this.lo_1 = new Long(-1, -1);
-  this.mo_1 = new Guess();
-  this.no_1 = new Long(-1, -1);
-  this.oo_1 = ArrayDeque_init_$Create$();
+  this.zp_1 = 0.0;
+  this.aq_1 = 0.0;
+  this.bq_1 = new Long(-1, -1);
+  this.cq_1 = new Guess();
+  this.dq_1 = new Long(-1, -1);
+  this.eq_1 = ArrayDeque_init_$Create$();
 }
 function Companion_3() {
   Companion_instance_3 = this;
-  this.po_1 = 0.3;
-  this.qo_1 = 0.4;
-  this.ro_1 = new Long(500, 0);
-  this.so_1 = new Long(450, 0);
-  this.to_1 = 0.22;
-  this.uo_1 = new Long(700, 0);
+  this.fq_1 = 0.3;
+  this.gq_1 = 0.4;
+  this.hq_1 = new Long(500, 0);
+  this.iq_1 = new Long(450, 0);
+  this.jq_1 = 0.22;
+  this.kq_1 = new Long(700, 0);
 }
 var Companion_instance_3;
 function Companion_getInstance_3() {
@@ -4976,14 +5406,14 @@ function SignReader() {
     var tmp$ret$0 = new Hand();
     destination.e(tmp$ret$0);
   }
-  tmp.vo_1 = destination;
+  tmp.lq_1 = destination;
 }
-protoOf(SignReader).wo = function (t, b, shapes, fingers) {
+protoOf(SignReader).mq = function (t, b, shapes, fingers) {
   if (b == null)
     return null;
-  var chest = b.hj_1.o(11).bj(b.hj_1.o(12)).dj(0.5);
+  var chest = b.jj_1.o(11).bj(b.jj_1.o(12)).dj(0.5);
   var half = halfMetre(b);
-  var hips = (b.hj_1.o(23).zi_1 + b.hj_1.o(24).zi_1) / 2;
+  var hips = (b.jj_1.o(23).zi_1 + b.jj_1.o(24).zi_1) / 2;
   if (fingers == null)
     null;
   else {
@@ -4993,48 +5423,48 @@ protoOf(SignReader).wo = function (t, b, shapes, fingers) {
     var g = fingers.kb();
     // Inline function 'kotlin.let' call
     // Inline function 'kotlin.contracts.contract' call
-    var it = this.vo_1.o(s.h1_1);
-    it.mo_1 = g;
-    it.no_1 = t;
+    var it = this.lq_1.o(s.k1_1);
+    it.cq_1 = g;
+    it.dq_1 = t;
   }
   var best = null;
   var most = 0.0;
   var _iterator__ex2g4s = get_entries_1().g();
   $l$loop_0: while (_iterator__ex2g4s.h()) {
     var s_0 = _iterator__ex2g4s.i();
-    var h = this.vo_1.o(s_0.h1_1);
-    var known = h.no_1.p1(new Long(0, 0)) >= 0 && t.r1(h.no_1).p1(new Long(450, 0)) < 0;
-    var shape = shapes.c1(s_0);
+    var h = this.lq_1.o(s_0.k1_1);
+    var known = h.dq_1.v(new Long(0, 0)) >= 0 && t.r1(h.dq_1).v(new Long(450, 0)) < 0;
+    var shape = shapes.f1(s_0);
     if (shape == null && !known) {
-      if (t.r1(h.lo_1).p1(new Long(500, 0)) > 0) {
-        h.jo_1 = 0.0;
-        h.ko_1 = 0.0;
-        h.oo_1.p2();
+      if (t.r1(h.bq_1).v(new Long(500, 0)) > 0) {
+        h.zp_1 = 0.0;
+        h.aq_1 = 0.0;
+        h.eq_1.p2();
       }
       continue $l$loop_0;
     }
-    if (h.lo_1.p1(new Long(0, 0)) >= 0 && t.r1(h.lo_1).p1(new Long(500, 0)) > 0) {
-      h.jo_1 = 0.0;
-      h.ko_1 = 0.0;
-      h.oo_1.p2();
+    if (h.bq_1.v(new Long(0, 0)) >= 0 && t.r1(h.bq_1).v(new Long(500, 0)) > 0) {
+      h.zp_1 = 0.0;
+      h.aq_1 = 0.0;
+      h.eq_1.p2();
     }
-    var joints = known ? h.mo_1 : new Guess();
+    var joints = known ? h.cq_1 : new Guess();
     // Inline function 'kotlin.math.max' call
-    var tmp2_elvis_lhs = shape == null ? null : shape.ho_1;
+    var tmp2_elvis_lhs = shape == null ? null : shape.xp_1;
     var a = tmp2_elvis_lhs == null ? 0.0 : tmp2_elvis_lhs;
-    var b_0 = joints.ho_1;
+    var b_0 = joints.xp_1;
     var tmp = Math.max(a, b_0);
     // Inline function 'kotlin.math.max' call
-    var tmp4_elvis_lhs = shape == null ? null : shape.io_1;
+    var tmp4_elvis_lhs = shape == null ? null : shape.yp_1;
     var a_0 = tmp4_elvis_lhs == null ? 0.0 : tmp4_elvis_lhs;
-    var b_1 = joints.io_1;
+    var b_1 = joints.yp_1;
     var tmp$ret$3 = Math.max(a_0, b_1);
     var g_0 = new Guess(tmp, tmp$ret$3);
-    h.lo_1 = t;
-    h.jo_1 = h.jo_1 + (g_0.ho_1 - h.jo_1) * 0.3;
-    h.ko_1 = h.ko_1 + (g_0.io_1 - h.ko_1) * 0.3;
+    h.bq_1 = t;
+    h.zp_1 = h.zp_1 + (g_0.xp_1 - h.zp_1) * 0.3;
+    h.aq_1 = h.aq_1 + (g_0.yp_1 - h.aq_1) * 0.3;
     var seen = handAt(b, s_0).cj(chest).dj(1 / half);
-    var tmp5_safe_receiver = h.oo_1.ua();
+    var tmp5_safe_receiver = h.eq_1.ua();
     var tmp6_safe_receiver = tmp5_safe_receiver == null ? null : tmp5_safe_receiver.tb_1;
     var tmp_0;
     if (tmp6_safe_receiver == null) {
@@ -5047,14 +5477,14 @@ protoOf(SignReader).wo = function (t, b, shapes, fingers) {
     }
     var tmp7_elvis_lhs = tmp_0;
     var at = tmp7_elvis_lhs == null ? seen : tmp7_elvis_lhs;
-    h.oo_1.wa(to(t, at));
-    while (t.r1(h.oo_1.ta().sb_1).p1(new Long(700, 0)) > 0) {
-      h.oo_1.xa();
+    h.eq_1.wa(to(t, at));
+    while (t.r1(h.eq_1.ta().sb_1).v(new Long(700, 0)) > 0) {
+      h.eq_1.xa();
     }
     var tmp$ret$6;
     $l$block_0: {
       // Inline function 'kotlin.collections.any' call
-      var this_0 = h.oo_1;
+      var this_0 = h.eq_1;
       var tmp_1;
       if (isInterface(this_0, Collection)) {
         tmp_1 = this_0.q();
@@ -5078,20 +5508,20 @@ protoOf(SignReader).wo = function (t, b, shapes, fingers) {
     }
     if (tmp$ret$6)
       continue $l$loop_0;
-    if (h.jo_1 >= 0.4 && h.jo_1 > h.ko_1 && h.jo_1 > most) {
+    if (h.zp_1 >= 0.4 && h.zp_1 > h.aq_1 && h.zp_1 > most) {
       best = Sign_THUMB_UP_getInstance();
-      most = h.jo_1;
+      most = h.zp_1;
     }
-    if (h.ko_1 >= 0.4 && h.ko_1 > h.jo_1 && h.ko_1 > most && handAt(b, s_0).zi_1 < hips - half * 0.1) {
+    if (h.aq_1 >= 0.4 && h.aq_1 > h.zp_1 && h.aq_1 > most && handAt(b, s_0).zi_1 < hips - half * 0.1) {
       best = Sign_OPEN_PALM_getInstance();
-      most = h.ko_1;
+      most = h.aq_1;
     }
   }
   return best;
 };
 function Companion_4() {
   Companion_instance_4 = this;
-  this.xo_1 = new Long(700, 0);
+  this.nq_1 = new Long(700, 0);
 }
 var Companion_instance_4;
 function Companion_getInstance_4() {
@@ -5102,27 +5532,27 @@ function Companion_getInstance_4() {
 function Hold(sign, holdMs) {
   Companion_getInstance_4();
   holdMs = holdMs === VOID ? new Long(1300, 0) : holdMs;
-  this.yo_1 = sign;
-  this.zo_1 = holdMs;
-  this.ap_1 = new Long(0, 0);
-  this.bp_1 = 0;
-  this.cp_1 = new Long(-1, -1);
+  this.oq_1 = sign;
+  this.pq_1 = holdMs;
+  this.qq_1 = new Long(0, 0);
+  this.rq_1 = 0;
+  this.sq_1 = new Long(-1, -1);
 }
-protoOf(Hold).dp = function () {
-  return this.bp_1 >= 2;
+protoOf(Hold).tq = function () {
+  return this.rq_1 >= 2;
 };
-protoOf(Hold).ep = function (t, seen) {
-  if (this.cp_1.p1(new Long(0, 0)) >= 0 && (t.r1(this.ap_1).p1(new Long(700, 0)) > 0 || (!(seen == null) && !equals(seen, this.yo_1)))) {
-    this.cp_1 = new Long(-1, -1);
-    this.bp_1 = 0;
+protoOf(Hold).uq = function (t, seen) {
+  if (this.sq_1.v(new Long(0, 0)) >= 0 && (t.r1(this.qq_1).v(new Long(700, 0)) > 0 || (!(seen == null) && !equals(seen, this.oq_1)))) {
+    this.sq_1 = new Long(-1, -1);
+    this.rq_1 = 0;
   }
-  if (!equals(seen, this.yo_1))
+  if (!equals(seen, this.oq_1))
     return false;
-  if (this.cp_1.p1(new Long(0, 0)) < 0)
-    this.cp_1 = t;
-  this.ap_1 = t;
-  this.bp_1 = this.bp_1 + 1 | 0;
-  return this.bp_1 >= 4 && t.r1(this.cp_1).p1(this.zo_1) >= 0;
+  if (this.sq_1.v(new Long(0, 0)) < 0)
+    this.sq_1 = t;
+  this.qq_1 = t;
+  this.rq_1 = this.rq_1 + 1 | 0;
+  return this.rq_1 >= 4 && t.r1(this.sq_1).v(this.pq_1) >= 0;
 };
 function Sign_THUMB_UP_getInstance() {
   Sign_initEntries();
@@ -5132,31 +5562,310 @@ function Sign_OPEN_PALM_getInstance() {
   Sign_initEntries();
   return Sign_OPEN_PALM_instance;
 }
+var End_REP_instance;
+var End_SMALL_instance;
+var End_entriesInitialized;
+function End_initEntries() {
+  if (End_entriesInitialized)
+    return Unit_instance;
+  End_entriesInitialized = true;
+  End_REP_instance = new End('REP', 0);
+  End_SMALL_instance = new End('SMALL', 1);
+}
+function End(name, ordinal) {
+  Enum.call(this, name, ordinal);
+}
+function Range() {
+  this.vq_1 = 1.7976931348623157E308;
+  this.wq_1 = -1.7976931348623157E308;
+}
+protoOf(Range).xq = function (v) {
+  var tmp = this;
+  // Inline function 'kotlin.math.min' call
+  var a = this.vq_1;
+  tmp.vq_1 = Math.min(a, v);
+  var tmp_0 = this;
+  // Inline function 'kotlin.math.max' call
+  var a_0 = this.wq_1;
+  tmp_0.wq_1 = Math.max(a_0, v);
+};
+protoOf(Range).j = function () {
+  return this.wq_1 - this.vq_1;
+};
+function rest($this, now, t) {
+  $this.nl_1 = now;
+  $this.il_1 = true;
+  still($this, t);
+}
+function still($this, t) {
+  $this.ol_1 = t;
+  $this.xl_1 = new Range();
+  $this.yl_1 = new Range();
+}
+function feet($this, b) {
+  // Inline function 'kotlin.collections.map' call
+  var this_0 = listOf([27, 28, 29, 30, 31, 32]);
+  // Inline function 'kotlin.collections.mapTo' call
+  var destination = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_0, 10));
+  var tmp0_iterator = this_0.g();
+  while (tmp0_iterator.h()) {
+    var item = tmp0_iterator.i();
+    // Inline function 'com.posturecoach.core.Height.feet.<anonymous>' call
+    var tmp$ret$0 = b.jj_1.o(item).zi_1;
+    destination.e(tmp$ret$0);
+  }
+  return average(destination);
+}
+function Companion_5() {
+  Companion_instance_5 = this;
+  this.yq_1 = 0.27;
+  this.zq_1 = new Long(600, 0);
+  this.ar_1 = new Long(10000, 0);
+}
+var Companion_instance_5;
+function Companion_getInstance_5() {
+  if (Companion_instance_5 == null)
+    new Companion_5();
+  return Companion_instance_5;
+}
+function see$mid($b, i) {
+  return $b.jj_1.o(i).bj($b.jj_1.o(i + 1 | 0)).dj(0.5);
+}
+function End_REP_getInstance() {
+  End_initEntries();
+  return End_REP_instance;
+}
+function End_SMALL_getInstance() {
+  End_initEntries();
+  return End_SMALL_instance;
+}
+function Height(travel) {
+  Companion_getInstance_5();
+  this.fl_1 = travel;
+  this.gl_1 = false;
+  this.hl_1 = new Long(0, 0);
+  this.il_1 = false;
+  this.jl_1 = false;
+  this.kl_1 = false;
+  this.ll_1 = null;
+  this.ml_1 = new Long(0, 0);
+  this.nl_1 = 0.0;
+  this.ol_1 = new Long(0, 0);
+  this.pl_1 = 0.0;
+  this.ql_1 = 0.0;
+  this.rl_1 = 0.0;
+  this.sl_1 = new Long(-1, -1);
+  this.tl_1 = null;
+  this.ul_1 = ArrayDeque_init_$Create$();
+  this.vl_1 = new Long(-1, -1);
+  this.wl_1 = ArrayDeque_init_$Create$();
+  this.xl_1 = new Range();
+  this.yl_1 = new Range();
+  this.zl_1 = null;
+}
+protoOf(Height).am = function () {
+  this.gl_1 = false;
+  this.ll_1 = null;
+  this.tl_1 = null;
+};
+protoOf(Height).en = function (b) {
+  var tmp$ret$1;
+  $l$block: {
+    // Inline function 'kotlin.collections.firstOrNull' call
+    var tmp0_iterator = listOf([11, 23]).g();
+    while (tmp0_iterator.h()) {
+      var element = tmp0_iterator.i();
+      // Inline function 'com.posturecoach.core.Height.hidden.<anonymous>' call
+      if (b.lj_1.o(element) < 0.5 && b.lj_1.o(element + 1 | 0) < 0.5) {
+        tmp$ret$1 = element;
+        break $l$block;
+      }
+    }
+    tmp$ret$1 = null;
+  }
+  return tmp$ret$1;
+};
+protoOf(Height).um = function (t, b, bentAgain) {
+  var hip = see$mid(b, 23);
+  if (this.vl_1.v(new Long(0, 0)) < 0 || t.r1(this.vl_1).v(new Long(80, 0)) >= 0) {
+    // Inline function 'kotlin.collections.plusAssign' call
+    var this_0 = this.ul_1;
+    var element = see$mid(b, 11).cj(hip).ij(VOID, VOID, 0.0).fj();
+    this_0.e(element);
+    this.vl_1 = t;
+    if (this.ul_1.qa_1 > 60) {
+      this.ul_1.xa();
+    }
+  }
+  // Inline function 'kotlin.math.max' call
+  var a = sorted(this.ul_1).o(coerceAtMost(numberToInt(this.ul_1.qa_1 * 0.7), this.ul_1.qa_1 - 1 | 0));
+  var torso = Math.max(a, 1.0E-6);
+  var tmp0_subject = this.fl_1.yo_1;
+  var y = (tmp0_subject === 'shoulders' ? see$mid(b, 11).zi_1 : tmp0_subject === 'hips' ? hip.zi_1 : tmp0_subject === 'knees' ? see$mid(b, 25).zi_1 : feet(this, b)) * (this.fl_1.zo_1 ? 1 : -1);
+  var before = this.ll_1;
+  // Inline function 'kotlin.math.pow' call
+  var this_1 = this.fl_1.yo_1 === 'feet' ? 0.8 : 0.6;
+  // Inline function 'kotlin.Long.div' call
+  var x = coerceIn_0(t.r1(this.ml_1), new Long(1, 0), new Long(500, 0)).w1() / 85.0;
+  var share = 1 - Math.pow(this_1, x);
+  var now = before == null ? y : before + share * (y - before);
+  this.ll_1 = now;
+  this.ml_1 = t;
+  this.il_1 = false;
+  this.jl_1 = false;
+  this.kl_1 = false;
+  var tmp = this;
+  var tmp1_safe_receiver = this.zl_1;
+  var tmp_0;
+  if (tmp1_safe_receiver == null) {
+    tmp_0 = null;
+  } else {
+    // Inline function 'kotlin.takeIf' call
+    // Inline function 'kotlin.contracts.contract' call
+    var tmp_1;
+    // Inline function 'com.posturecoach.core.Height.see.<anonymous>' call
+    if (!(before == null)) {
+      tmp_1 = tmp1_safe_receiver;
+    } else {
+      tmp_1 = null;
+    }
+    tmp_0 = tmp_1;
+  }
+  var tmp2_safe_receiver = tmp_0;
+  var tmp_2;
+  if (tmp2_safe_receiver == null) {
+    tmp_2 = null;
+  } else {
+    // Inline function 'kotlin.let' call
+    // Inline function 'kotlin.contracts.contract' call
+    // Inline function 'com.posturecoach.core.Height.see.<anonymous>' call
+    tmp_2 = tmp2_safe_receiver.bj(hip.cj(tmp2_safe_receiver).dj(share));
+  }
+  var tmp3_elvis_lhs = tmp_2;
+  tmp.zl_1 = tmp3_elvis_lhs == null ? hip : tmp3_elvis_lhs;
+  if (before == null) {
+    rest(this, now, t);
+    this.tl_1 = now;
+  }
+  // Inline function 'kotlin.math.abs' call
+  var x_0 = now - ensureNotNull(this.tl_1);
+  if (Math.abs(x_0) > this.fl_1.ap_1 * torso * 0.7) {
+    this.tl_1 = now;
+    this.kl_1 = true;
+  }
+  if (!this.gl_1) {
+    if (now <= this.nl_1) {
+      rest(this, now, t);
+    } else {
+      this.nl_1 = this.nl_1 + 0.004 * (now - this.nl_1);
+      if (now - this.nl_1 < this.fl_1.ap_1 * torso * 0.25) {
+        still(this, t);
+      }
+    }
+    this.xl_1.xq(ensureNotNull(this.zl_1).yi_1);
+    this.yl_1.xq(ensureNotNull(this.zl_1).zi_1);
+    var tmp_3;
+    if (this.wl_1.qa_1 < 2) {
+      tmp_3 = 0.0;
+    } else {
+      // Inline function 'kotlin.let' call
+      // Inline function 'kotlin.contracts.contract' call
+      // Inline function 'com.posturecoach.core.Height.see.<anonymous>' call
+      var it = sorted(takeLast(toList(this.wl_1), 6));
+      tmp_3 = (it.o((it.j() - 1 | 0) / 2 | 0) + it.o(it.j() / 2 | 0)) / 2;
+    }
+    var usual = tmp_3;
+    var tmp_4 = now - this.nl_1;
+    // Inline function 'kotlin.math.max' call
+    var a_0 = this.fl_1.ap_1 * 0.27;
+    // Inline function 'kotlin.math.min' call
+    var a_1 = usual * 0.5;
+    var b_0 = Math.min(a_1, 1.0);
+    if (tmp_4 > Math.max(a_0, b_0) * torso) {
+      this.gl_1 = true;
+      this.hl_1 = this.ol_1;
+      this.pl_1 = this.nl_1;
+      this.ql_1 = now;
+      this.rl_1 = now;
+      this.sl_1 = new Long(-1, -1);
+      this.jl_1 = true;
+    }
+    return null;
+  }
+  this.xl_1.xq(ensureNotNull(this.zl_1).yi_1);
+  this.yl_1.xq(ensureNotNull(this.zl_1).zi_1);
+  if (now >= this.ql_1) {
+    this.ql_1 = now;
+    this.rl_1 = now;
+    this.sl_1 = new Long(-1, -1);
+    this.jl_1 = true;
+  }
+  var tmp_5 = this;
+  // Inline function 'kotlin.math.min' call
+  var a_2 = this.rl_1;
+  tmp_5.rl_1 = Math.min(a_2, now);
+  var size = this.ql_1 - this.pl_1;
+  var down = this.ql_1 - now;
+  if (this.sl_1.v(new Long(0, 0)) < 0 && down > size * 0.5)
+    this.sl_1 = t;
+  var turned = this.sl_1.v(new Long(0, 0)) >= 0 && now - this.rl_1 > size * 0.15 || bentAgain;
+  if (!turned && this.sl_1.v(new Long(0, 0)) < 0 || !(turned || down > size * 0.85 || t.r1(this.sl_1).v(new Long(600, 0)) > 0)) {
+    if (t.r1(this.hl_1).v(new Long(10000, 0)) > 0) {
+      this.gl_1 = false;
+      rest(this, now, t);
+    }
+    return null;
+  }
+  var lasted = t.r1(this.hl_1);
+  var tmp_6;
+  if (listOf(['feet', 'knees']).z(this.fl_1.yo_1)) {
+    // Inline function 'kotlin.math.max' call
+    var a_3 = this.xl_1.j();
+    var b_1 = this.yl_1.j();
+    tmp_6 = Math.max(a_3, b_1) < 0.7 * torso;
+  } else {
+    tmp_6 = this.xl_1.j() < 2 * torso;
+  }
+  var stayed = tmp_6;
+  var tall = size / torso;
+  this.gl_1 = false;
+  rest(this, turned ? this.rl_1 : now, t);
+  if (!((new Long(600, 0)).v(lasted) <= 0 ? lasted.v(new Long(10000, 0)) <= 0 : false) || !stayed || tall > (this.fl_1.yo_1 === 'shoulders' && !this.fl_1.zo_1 ? 0.45 : 3.0))
+    return null;
+  if (tall >= this.fl_1.ap_1) {
+    // Inline function 'kotlin.collections.plusAssign' call
+    this.wl_1.e(tall);
+  }
+  if (this.wl_1.qa_1 > 6) {
+    this.wl_1.xa();
+  }
+  return tall < this.fl_1.ap_1 ? End_SMALL_getInstance() : End_REP_getInstance();
+};
 function Lesson(text, reps, problem) {
-  this.fp_1 = text;
-  this.gp_1 = reps;
-  this.hp_1 = problem;
+  this.br_1 = text;
+  this.cr_1 = reps;
+  this.dr_1 = problem;
 }
 function Frame(t, body) {
-  this.ip_1 = t;
-  this.jp_1 = body;
+  this.er_1 = t;
+  this.fr_1 = body;
 }
 function Cycle(from, to, peak) {
-  this.kp_1 = from;
-  this.lp_1 = to;
-  this.mp_1 = peak;
+  this.gr_1 = from;
+  this.hr_1 = to;
+  this.ir_1 = peak;
 }
 function Track(metric, at, v, rest, end, cycles) {
-  this.np_1 = metric;
-  this.op_1 = at;
-  this.pp_1 = v;
-  this.qp_1 = rest;
-  this.rp_1 = end;
-  this.sp_1 = cycles;
+  this.jr_1 = metric;
+  this.kr_1 = at;
+  this.lr_1 = v;
+  this.mr_1 = rest;
+  this.nr_1 = end;
+  this.or_1 = cycles;
 }
 function sides($this) {
   var tmp;
-  if (!$this.tp_1) {
+  if (!$this.pr_1) {
     tmp = listOf([0, 1]);
   } else {
     var tmp$ret$0;
@@ -5176,7 +5885,7 @@ function sides($this) {
       var o = maxElem;
       // Inline function 'kotlin.collections.sumOf' call
       var sum = 0;
-      var tmp0_iterator = $this.up_1.g();
+      var tmp0_iterator = $this.qr_1.g();
       while (tmp0_iterator.h()) {
         var element = tmp0_iterator.i();
         var tmp_0 = sum;
@@ -5188,7 +5897,7 @@ function sides($this) {
           var element_0 = tmp0_iterator_0.i();
           var tmp_1 = sum_0;
           // Inline function 'com.posturecoach.core.Learner.sides.<anonymous>.<anonymous>.<anonymous>' call
-          sum_0 = tmp_1 + element.jp_1.jj_1.o(element_0 + o | 0);
+          sum_0 = tmp_1 + element.fr_1.lj_1.o(element_0 + o | 0);
         }
         sum = tmp_0 + sum_0;
       }
@@ -5198,7 +5907,7 @@ function sides($this) {
         // Inline function 'com.posturecoach.core.Learner.sides.<anonymous>' call
         // Inline function 'kotlin.collections.sumOf' call
         var sum_1 = 0;
-        var tmp0_iterator_1 = $this.up_1.g();
+        var tmp0_iterator_1 = $this.qr_1.g();
         while (tmp0_iterator_1.h()) {
           var element_1 = tmp0_iterator_1.i();
           var tmp_2 = sum_1;
@@ -5210,7 +5919,7 @@ function sides($this) {
             var element_2 = tmp0_iterator_2.i();
             var tmp_3 = sum_2;
             // Inline function 'com.posturecoach.core.Learner.sides.<anonymous>.<anonymous>.<anonymous>' call
-            sum_2 = tmp_3 + element_1.jp_1.jj_1.o(element_2 + e | 0);
+            sum_2 = tmp_3 + element_1.fr_1.lj_1.o(element_2 + e | 0);
           }
           sum_1 = tmp_2 + sum_2;
         }
@@ -5230,7 +5939,7 @@ function sides($this) {
 function series($this, m, sides) {
   // Inline function 'kotlin.collections.filter' call
   // Inline function 'kotlin.collections.filterTo' call
-  var this_0 = get_indices($this.up_1);
+  var this_0 = get_indices($this.qr_1);
   var destination = ArrayList_init_$Create$();
   var inductionVariable = this_0.fe_1;
   var last = this_0.ge_1;
@@ -5275,7 +5984,7 @@ function series($this, m, sides) {
             while (tmp0_iterator_0.h()) {
               var element_1 = tmp0_iterator_0.i();
               // Inline function 'com.posturecoach.core.Learner.series.<anonymous>.<anonymous>.<anonymous>' call
-              if (!($this.up_1.o(i).jp_1.jj_1.o(element_0 + element_1 | 0) >= 0.5)) {
+              if (!($this.qr_1.o(i).fr_1.lj_1.o(element_0 + element_1 | 0) >= 0.5)) {
                 tmp$ret$1 = false;
                 break $l$block_1;
               }
@@ -5295,7 +6004,7 @@ function series($this, m, sides) {
     }
      while (!(element === last));
   var at = destination;
-  if (at.j() < 20 || at.j() < $this.up_1.j() * 0.8)
+  if (at.j() < 20 || at.j() < $this.qr_1.j() * 0.8)
     return null;
   var last_1 = null;
   // Inline function 'kotlin.collections.map' call
@@ -5308,8 +6017,8 @@ function series($this, m, sides) {
     // Inline function 'kotlin.let' call
     // Inline function 'kotlin.contracts.contract' call
     // Inline function 'com.posturecoach.core.Learner.series.<anonymous>.<anonymous>' call
-    var it = $this.up_1.o(item).jp_1;
-    var pts = $this.tp_1 ? it.hj_1 : it.ij_1;
+    var it = $this.qr_1.o(item).fr_1;
+    var pts = $this.pr_1 ? it.jj_1 : it.kj_1;
     // Inline function 'kotlin.collections.map' call
     // Inline function 'kotlin.collections.mapTo' call
     var destination_1 = ArrayList_init_$Create$_0(collectionSizeOrDefault(sides, 10));
@@ -5419,7 +6128,7 @@ function track($this, m, sides) {
       var a = top;
       top = Math.max(a, p);
       if (p < 0.2) {
-        if ($this.up_1.o(at.o(i)).ip_1.r1($this.up_1.o(at.o(low)).ip_1).p1(new Long(600, 0)) >= 0) {
+        if ($this.qr_1.o(at.o(i)).er_1.r1($this.qr_1.o(at.o(low)).er_1).v(new Long(600, 0)) >= 0) {
           // Inline function 'kotlin.collections.plusAssign' call
           var element_0 = new Cycle(low, i, top);
           found.e(element_0);
@@ -5442,7 +6151,7 @@ function track($this, m, sides) {
   while (tmp0_iterator_1.h()) {
     var item_0 = tmp0_iterator_1.i();
     // Inline function 'com.posturecoach.core.Learner.track.<anonymous>' call
-    var tmp$ret$6 = item_0.mp_1;
+    var tmp$ret$6 = item_0.ir_1;
     destination.e(tmp$ret$6);
   }
   var usual = median($this, destination);
@@ -5455,7 +6164,7 @@ function track($this, m, sides) {
     var element_1 = tmp0_iterator_2.i();
     // Inline function 'com.posturecoach.core.Learner.track.<anonymous>' call
     // Inline function 'kotlin.math.abs' call
-    var x_1 = element_1.mp_1 - usual;
+    var x_1 = element_1.ir_1 - usual;
     if (Math.abs(x_1) <= 0.25) {
       destination_0.e(element_1);
     }
@@ -5463,7 +6172,7 @@ function track($this, m, sides) {
   return new Track(m, at, v, rest, tmp_2, destination_0);
 }
 function best($this) {
-  if ($this.up_1.j() < 20)
+  if ($this.qr_1.j() < 20)
     return null;
   var sides_0 = sides($this);
   // Inline function 'kotlin.collections.mapNotNull' call
@@ -5502,14 +6211,14 @@ function best($this) {
     // Inline function 'com.posturecoach.core.Learner.best.<anonymous>' call
     var it = maxElem;
     // Inline function 'kotlin.math.abs' call
-    var x = it.rp_1 - it.qp_1;
-    var maxValue = Math.abs(x) * (it.np_1.equals(Metric_KNEE_getInstance()) || it.np_1.equals(Metric_ELBOW_getInstance()) ? 1.15 : 1.0);
+    var x = it.nr_1 - it.mr_1;
+    var maxValue = Math.abs(x) * (it.jr_1.equals(Metric_KNEE_getInstance()) || it.jr_1.equals(Metric_ELBOW_getInstance()) ? 1.15 : 1.0);
     do {
       var e = iterator.i();
       // Inline function 'com.posturecoach.core.Learner.best.<anonymous>' call
       // Inline function 'kotlin.math.abs' call
-      var x_0 = e.rp_1 - e.qp_1;
-      var v = Math.abs(x_0) * (e.np_1.equals(Metric_KNEE_getInstance()) || e.np_1.equals(Metric_ELBOW_getInstance()) ? 1.15 : 1.0);
+      var x_0 = e.nr_1 - e.mr_1;
+      var v = Math.abs(x_0) * (e.jr_1.equals(Metric_KNEE_getInstance()) || e.jr_1.equals(Metric_ELBOW_getInstance()) ? 1.15 : 1.0);
       if (compareTo(maxValue, v) < 0) {
         maxElem = e;
         maxValue = v;
@@ -5529,7 +6238,7 @@ function look($this, bodies, sides) {
     var element = tmp0_iterator.i();
     // Inline function 'com.posturecoach.core.Learner.look.<anonymous>' call
     // Inline function 'kotlin.collections.map' call
-    var this_0 = element.ij_1;
+    var this_0 = element.kj_1;
     // Inline function 'kotlin.collections.mapTo' call
     var destination_0 = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_0, 10));
     var tmp0_iterator_0 = this_0.g();
@@ -5586,7 +6295,7 @@ function look($this, bodies, sides) {
   while (tmp0_iterator_2.h()) {
     var item_1 = tmp0_iterator_2.i();
     // Inline function 'com.posturecoach.core.Learner.look.<anonymous>' call
-    var tmp$ret$12 = item_1.vp_1;
+    var tmp$ret$12 = item_1.rr_1;
     destination_2.e(tmp$ret$12);
   }
   var lean = median($this, destination_2);
@@ -5597,7 +6306,7 @@ function look($this, bodies, sides) {
   while (tmp0_iterator_3.h()) {
     var item_2 = tmp0_iterator_3.i();
     // Inline function 'com.posturecoach.core.Learner.look.<anonymous>' call
-    var tmp$ret$15 = item_2.wp_1;
+    var tmp$ret$15 = item_2.sr_1;
     destination_3.e(tmp$ret$15);
   }
   var arm = look$mid($this, destination_3);
@@ -5608,7 +6317,7 @@ function look($this, bodies, sides) {
   while (tmp0_iterator_4.h()) {
     var item_3 = tmp0_iterator_4.i();
     // Inline function 'com.posturecoach.core.Learner.look.<anonymous>' call
-    var tmp$ret$18 = item_3.yp_1;
+    var tmp$ret$18 = item_3.ur_1;
     destination_4.e(tmp$ret$18);
   }
   var leg = look$mid($this, destination_4);
@@ -5619,7 +6328,7 @@ function look($this, bodies, sides) {
   while (tmp0_iterator_5.h()) {
     var item_4 = tmp0_iterator_5.i();
     // Inline function 'com.posturecoach.core.Learner.look.<anonymous>' call
-    var tmp$ret$21 = item_4.xp_1;
+    var tmp$ret$21 = item_4.tr_1;
     destination_5.e(tmp$ret$21);
   }
   var bend = look$mid($this, destination_5);
@@ -5640,12 +6349,12 @@ function look($this, bodies, sides) {
   var tmp$ret$27 = Math.max(a_2, 0.05);
   return new Key(hip, lean, tmp_4, tmp_5, new V(tmp$ret$27, 0.06, leg.aj_1));
 }
-function Companion_5() {
-  this.zp_1 = 1500;
+function Companion_6() {
+  this.vr_1 = 1500;
 }
-var Companion_instance_5;
-function Companion_getInstance_5() {
-  return Companion_instance_5;
+var Companion_instance_6;
+function Companion_getInstance_6() {
+  return Companion_instance_6;
 }
 function learn$stray(this$0, sides, tr, m) {
   var tmp0_elvis_lhs = series(this$0, m, sides);
@@ -5659,7 +6368,7 @@ function learn$stray(this$0, sides, tr, m) {
   var at = _destruct__k2r9zo.jb();
   var v = _destruct__k2r9zo.kb();
   // Inline function 'kotlin.collections.maxOf' call
-  var iterator = tr.sp_1.g();
+  var iterator = tr.or_1.g();
   if (!iterator.h())
     throw NoSuchElementException_init_$Create$_0();
   // Inline function 'com.posturecoach.core.Learner.learn.stray.<anonymous>' call
@@ -5676,8 +6385,8 @@ function learn$stray(this$0, sides, tr, m) {
       inductionVariable = inductionVariable + 1 | 0;
       // Inline function 'com.posturecoach.core.Learner.learn.stray.<anonymous>.<anonymous>' call
       var it = element;
-      var containsLower = tr.op_1.o(c.kp_1);
-      var containsUpper = tr.op_1.o(c.lp_1);
+      var containsLower = tr.kr_1.o(c.gr_1);
+      var containsUpper = tr.kr_1.o(c.hr_1);
       var containsArg = at.o(it);
       if (containsLower <= containsArg ? containsArg <= containsUpper : false) {
         destination.e(element);
@@ -5722,8 +6431,8 @@ function learn$stray(this$0, sides, tr, m) {
         inductionVariable_0 = inductionVariable_0 + 1 | 0;
         // Inline function 'com.posturecoach.core.Learner.learn.stray.<anonymous>.<anonymous>' call
         var it_2 = element_0;
-        var containsLower_0 = tr.op_1.o(c_0.kp_1);
-        var containsUpper_0 = tr.op_1.o(c_0.lp_1);
+        var containsLower_0 = tr.kr_1.o(c_0.gr_1);
+        var containsUpper_0 = tr.kr_1.o(c_0.hr_1);
         var containsArg_0 = at.o(it_2);
         if (containsLower_0 <= containsArg_0 ? containsArg_0 <= containsUpper_0 : false) {
           destination_0.e(element_0);
@@ -5769,7 +6478,7 @@ function learn$still(rep, checks, this$0, sides, tr, m, part, cue, most) {
       // Inline function 'kotlin.contracts.contract' call
       if (tmp0_safe_receiver <= most) {
         // Inline function 'kotlin.collections.plusAssign' call
-        var tmp = m.mn_1 + ' moves over';
+        var tmp = m.xo_1 + ' moves over';
         // Inline function 'kotlin.math.max' call
         var a = tmp0_safe_receiver * 1.5;
         var tmp$ret$0 = Math.max(a, 6.0);
@@ -5799,7 +6508,7 @@ function learn$file($name, works, this$0, a, b, rep, from, to, checks, main, bac
   // Inline function 'kotlin.text.appendLine' call
   this_0.n6(value_0).o6(_Char___init__impl__6a9atx(10));
   // Inline function 'kotlin.text.appendLine' call
-  var value_1 = 'Camera: ' + (this$0.tp_1 ? 'side' : 'front');
+  var value_1 = 'Camera: ' + (this$0.pr_1 ? 'side' : 'front');
   // Inline function 'kotlin.text.appendLine' call
   this_0.n6(value_1).o6(_Char___init__impl__6a9atx(10));
   // Inline function 'kotlin.text.appendLine' call
@@ -5826,7 +6535,7 @@ function learn$file($name, works, this$0, a, b, rep, from, to, checks, main, bac
   // Inline function 'kotlin.text.appendLine' call
   this_0.n6('## Rep').o6(_Char___init__impl__6a9atx(10));
   // Inline function 'kotlin.text.appendLine' call
-  var value_6 = rep.mn_1 + ' ' + roundToInt(from) + ' to ' + roundToInt(to._v);
+  var value_6 = rep.xo_1 + ' ' + roundToInt(from) + ' to ' + roundToInt(to._v);
   // Inline function 'kotlin.text.appendLine' call
   this_0.n6(value_6).o6(_Char___init__impl__6a9atx(10));
   // Inline function 'kotlin.text.appendLine' call
@@ -5843,7 +6552,7 @@ function learn$file($name, works, this$0, a, b, rep, from, to, checks, main, bac
     // Inline function 'kotlin.text.appendLine' call
     // Inline function 'kotlin.text.lowercase' call
     // Inline function 'kotlin.js.asDynamic' call
-    var value_8 = '- ' + element.aq_1.g1_1.toLowerCase() + ': ' + element.bq_1 + ' ' + roundToInt(element.cq_1) + ' | ' + element.dq_1;
+    var value_8 = '- ' + element.wr_1.j1_1.toLowerCase() + ': ' + element.xr_1 + ' ' + roundToInt(element.yr_1) + ' | ' + element.zr_1;
     // Inline function 'kotlin.text.appendLine' call
     this_0.n6(value_8).o6(_Char___init__impl__6a9atx(10));
   }
@@ -5906,51 +6615,51 @@ function look$_anonymous_$_anonymous_$own_969nx(left, ahead, out, v) {
 }
 function Learner$forgetAfter$lambda($t) {
   return function (it) {
-    return it.ip_1.p1($t) > 0;
+    return it.er_1.v($t) > 0;
   };
 }
 function Learner$learn$Check(part, what, limit, cue) {
-  this.aq_1 = part;
-  this.bq_1 = what;
-  this.cq_1 = limit;
-  this.dq_1 = cue;
+  this.wr_1 = part;
+  this.xr_1 = what;
+  this.yr_1 = limit;
+  this.zr_1 = cue;
 }
 function Learner$look$One(lean, arm, bend, leg) {
-  this.vp_1 = lean;
-  this.wp_1 = arm;
-  this.xp_1 = bend;
-  this.yp_1 = leg;
+  this.rr_1 = lean;
+  this.sr_1 = arm;
+  this.tr_1 = bend;
+  this.ur_1 = leg;
 }
 function Learner(sideView) {
-  this.tp_1 = sideView;
+  this.pr_1 = sideView;
   var tmp = this;
   // Inline function 'kotlin.collections.mutableListOf' call
-  tmp.up_1 = ArrayList_init_$Create$();
+  tmp.qr_1 = ArrayList_init_$Create$();
 }
-protoOf(Learner).eq = function (t, body) {
-  if (!(body == null) && this.up_1.j() < 1500) {
+protoOf(Learner).as = function (t, body) {
+  if (!(body == null) && this.qr_1.j() < 1500) {
     // Inline function 'kotlin.collections.plusAssign' call
-    var this_0 = this.up_1;
+    var this_0 = this.qr_1;
     var element = new Frame(t, body);
     this_0.e(element);
   }
 };
-protoOf(Learner).fq = function (t) {
-  removeAll(this.up_1, Learner$forgetAfter$lambda(t));
+protoOf(Learner).bs = function (t) {
+  removeAll(this.qr_1, Learner$forgetAfter$lambda(t));
 };
-protoOf(Learner).gq = function () {
+protoOf(Learner).cs = function () {
   var tmp0_safe_receiver = best(this);
-  var tmp1_safe_receiver = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.sp_1;
+  var tmp1_safe_receiver = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.or_1;
   var tmp2_elvis_lhs = tmp1_safe_receiver == null ? null : tmp1_safe_receiver.j();
   return tmp2_elvis_lhs == null ? 0 : tmp2_elvis_lhs;
 };
-protoOf(Learner).hq = function (name) {
+protoOf(Learner).ds = function (name) {
   var tr = best(this);
-  var tmp1_safe_receiver = tr == null ? null : tr.sp_1;
+  var tmp1_safe_receiver = tr == null ? null : tr.or_1;
   var tmp2_elvis_lhs = tmp1_safe_receiver == null ? null : tmp1_safe_receiver.j();
   var n = tmp2_elvis_lhs == null ? 0 : tmp2_elvis_lhs;
   var tmp;
-  if (this.up_1.j() < 20) {
+  if (this.qr_1.j() < 20) {
     tmp = true;
   } else {
     var tmp$ret$0;
@@ -5985,10 +6694,10 @@ protoOf(Learner).hq = function (name) {
   if (tr == null || n < 3)
     return new Lesson(null, n, "I couldn't find 3 matching reps. Start still, then do slow, full reps.");
   var sides_0 = sides(this);
-  var rep = tr.np_1;
-  var travel = tr.rp_1 - tr.qp_1;
-  var from = tr.qp_1 + travel * 0.05;
-  var to_0 = {_v: tr.qp_1 + travel * 0.88};
+  var rep = tr.jr_1;
+  var travel = tr.nr_1 - tr.mr_1;
+  var from = tr.mr_1 + travel * 0.05;
+  var to_0 = {_v: tr.mr_1 + travel * 0.88};
   // Inline function 'kotlin.collections.mutableListOf' call
   var checks = ArrayList_init_$Create$();
   if (!rep.equals(Metric_LEAN_getInstance()) && !rep.equals(Metric_HIP_getInstance())) {
@@ -6007,7 +6716,7 @@ protoOf(Learner).hq = function (name) {
   if (rep.equals(Metric_RAISE_getInstance()) || rep.equals(Metric_UPPER_ARM_getInstance())) {
     learn$still$default(rep, checks, this, sides_0, tr, Metric_ELBOW_getInstance(), Part_ARMS_getInstance(), 'Keep your elbows at the same angle');
   }
-  if (!this.tp_1 && listOf([Metric_ELBOW_getInstance(), Metric_RAISE_getInstance(), Metric_UPPER_ARM_getInstance()]).w(rep)) {
+  if (!this.pr_1 && listOf([Metric_ELBOW_getInstance(), Metric_RAISE_getInstance(), Metric_UPPER_ARM_getInstance()]).z(rep)) {
     var tmp3_safe_receiver = series(this, Metric_ARM_GAP_getInstance(), sides_0);
     if (tmp3_safe_receiver == null)
       null;
@@ -6019,7 +6728,7 @@ protoOf(Learner).hq = function (name) {
     }
   }
   var works;
-  switch (rep.h1_1) {
+  switch (rep.k1_1) {
     case 5:
       works = 'legs';
       break;
@@ -6035,7 +6744,7 @@ protoOf(Learner).hq = function (name) {
       break;
   }
   var main;
-  switch (rep.h1_1) {
+  switch (rep.k1_1) {
     case 5:
     case 4:
       main = 'legs';
@@ -6049,19 +6758,19 @@ protoOf(Learner).hq = function (name) {
   }
   // Inline function 'kotlin.collections.map' call
   // Inline function 'kotlin.collections.map' call
-  var this_1 = tr.sp_1;
+  var this_1 = tr.or_1;
   // Inline function 'kotlin.collections.mapTo' call
   var destination = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_1, 10));
   var tmp0_iterator_0 = this_1.g();
   while (tmp0_iterator_0.h()) {
     var item = tmp0_iterator_0.i();
     // Inline function 'com.posturecoach.core.Learner.learn.<anonymous>' call
-    var tmp$ret$4 = item.kp_1;
+    var tmp$ret$4 = item.gr_1;
     destination.e(tmp$ret$4);
   }
-  var tmp_1 = to(tr.qp_1, destination);
+  var tmp_1 = to(tr.mr_1, destination);
   // Inline function 'kotlin.collections.map' call
-  var this_2 = tr.sp_1;
+  var this_2 = tr.or_1;
   // Inline function 'kotlin.collections.mapTo' call
   var destination_0 = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_2, 10));
   var tmp0_iterator_1 = this_2.g();
@@ -6071,7 +6780,7 @@ protoOf(Learner).hq = function (name) {
     var tmp$ret$7;
     $l$block_2: {
       // Inline function 'kotlin.collections.minByOrNull' call
-      var iterator = numberRangeToNumber(item_0.kp_1, item_0.lp_1).g();
+      var iterator = numberRangeToNumber(item_0.gr_1, item_0.hr_1).g();
       if (!iterator.h()) {
         tmp$ret$7 = null;
         break $l$block_2;
@@ -6084,13 +6793,13 @@ protoOf(Learner).hq = function (name) {
       // Inline function 'com.posturecoach.core.Learner.learn.<anonymous>.<anonymous>' call
       var it = minElem;
       // Inline function 'kotlin.math.abs' call
-      var x = tr.pp_1.o(it) - tr.rp_1;
+      var x = tr.lr_1.o(it) - tr.nr_1;
       var minValue = Math.abs(x);
       do {
         var e = iterator.i();
         // Inline function 'com.posturecoach.core.Learner.learn.<anonymous>.<anonymous>' call
         // Inline function 'kotlin.math.abs' call
-        var x_0 = tr.pp_1.o(e) - tr.rp_1;
+        var x_0 = tr.lr_1.o(e) - tr.nr_1;
         var v = Math.abs(x_0);
         if (compareTo(minValue, v) > 0) {
           minElem = e;
@@ -6103,7 +6812,7 @@ protoOf(Learner).hq = function (name) {
     var tmp$ret$12 = ensureNotNull(tmp$ret$7);
     destination_0.e(tmp$ret$12);
   }
-  var this_3 = listOf([tmp_1, to(tr.rp_1, destination_0)]);
+  var this_3 = listOf([tmp_1, to(tr.nr_1, destination_0)]);
   // Inline function 'kotlin.collections.mapTo' call
   var destination_1 = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_3, 10));
   var tmp0_iterator_2 = this_3.g();
@@ -6118,7 +6827,7 @@ protoOf(Learner).hq = function (name) {
     while (tmp0_iterator_3.h()) {
       var item_2 = tmp0_iterator_3.i();
       // Inline function 'com.posturecoach.core.Learner.learn.<anonymous>.<anonymous>' call
-      var tmp$ret$15 = this.up_1.o(tr.op_1.o(item_2)).jp_1;
+      var tmp$ret$15 = this.qr_1.o(tr.kr_1.o(item_2)).fr_1;
       destination_2.e(tmp$ret$15);
     }
     var tmp$ret$18 = look(this, destination_2, sides_0);
@@ -6130,23 +6839,23 @@ protoOf(Learner).hq = function (name) {
   // Inline function 'kotlin.contracts.contract' call
   // Inline function 'com.posturecoach.core.Learner.learn.<anonymous>' call
   var k = poses.o(1);
-  var d = a.mq_1.cj(k.mq_1);
-  var b = new Key(k.iq_1.bj(d), k.jq_1, k.kq_1.bj(d), k.lq_1, a.mq_1);
+  var d = a.is_1.cj(k.is_1);
+  var b = new Key(k.es_1.bj(d), k.fs_1, k.gs_1.bj(d), k.hs_1, a.is_1);
   var back = {_v: true};
   // Inline function 'kotlin.Long.minus' call
-  var first_0 = this.up_1.o(tr.op_1.o(first(tr.sp_1).kp_1)).ip_1.r1(toLong(700));
+  var first_0 = this.qr_1.o(tr.kr_1.o(first(tr.or_1).gr_1)).er_1.r1(toLong(700));
   // Inline function 'kotlin.Long.plus' call
-  var last = this.up_1.o(tr.op_1.o(last_0(tr.sp_1).lp_1)).ip_1.q1(toLong(300));
+  var last = this.qr_1.o(tr.kr_1.o(last_0(tr.or_1).hr_1)).er_1.q1(toLong(300));
   // Inline function 'kotlin.collections.filter' call
   // Inline function 'kotlin.collections.filterTo' call
-  var this_4 = this.up_1;
+  var this_4 = this.qr_1;
   var destination_3 = ArrayList_init_$Create$();
   var tmp0_iterator_4 = this_4.g();
   while (tmp0_iterator_4.h()) {
     var element_2 = tmp0_iterator_4.i();
     // Inline function 'com.posturecoach.core.Learner.learn.<anonymous>' call
-    var containsArg = element_2.ip_1;
-    if (first_0.p1(containsArg) <= 0 ? containsArg.p1(last) <= 0 : false) {
+    var containsArg = element_2.er_1;
+    if (first_0.v(containsArg) <= 0 ? containsArg.v(last) <= 0 : false) {
       destination_3.e(element_2);
     }
   }
@@ -6160,35 +6869,35 @@ protoOf(Learner).hq = function (name) {
       inductionVariable = inductionVariable + 1 | 0;
       // Inline function 'com.posturecoach.core.Learner.learn.<anonymous>' call
       var text = learn$file(name, works, this, a, b, rep, from, to_0, checks, main, back);
-      var coach = new Coach(Companion_getInstance_1().un('new', text));
+      var coach = new Coach(Companion_getInstance_1().jp('new', text));
       var live = new Live();
       // Inline function 'kotlin.collections.forEach' call
       var tmp0_iterator_5 = shown.g();
       while (tmp0_iterator_5.h()) {
         var element_3 = tmp0_iterator_5.i();
         // Inline function 'com.posturecoach.core.Learner.learn.<anonymous>.<anonymous>' call
-        live = coach.zm(element_3.ip_1, element_3.jp_1);
+        live = coach.jo(element_3.er_1, element_3.fr_1);
       }
       // Inline function 'kotlin.collections.flatMap' call
       // Inline function 'kotlin.collections.flatMapTo' call
-      var this_5 = live.oj_1;
+      var this_5 = live.qj_1;
       var destination_4 = ArrayList_init_$Create$();
       var tmp0_iterator_6 = this_5.g();
       while (tmp0_iterator_6.h()) {
         var element_4 = tmp0_iterator_6.i();
         // Inline function 'com.posturecoach.core.Learner.learn.<anonymous>.<anonymous>' call
-        var list = element_4.kj_1;
+        var list = element_4.mj_1;
         addAll(destination_4, list);
       }
       var faults = toSet(destination_4);
-      if (live.oj_1.j() >= n && faults.q())
+      if (live.qj_1.j() >= n && faults.q())
         return new Lesson(text, n, null);
       // Inline function 'kotlin.collections.forEach' call
       var tmp0_iterator_7 = faults.g();
       while (tmp0_iterator_7.h()) {
         var element_5 = tmp0_iterator_7.i();
         // Inline function 'com.posturecoach.core.Learner.learn.<anonymous>.<anonymous>' call
-        switch (element_5.rl_1.h1_1) {
+        switch (element_5.xm_1.k1_1) {
           case 1:
             to_0._v = to_0._v - travel * 0.04;
             break;
@@ -6205,7 +6914,7 @@ protoOf(Learner).hq = function (name) {
               while (tmp0_iterator_8.h()) {
                 var element_6 = tmp0_iterator_8.i();
                 // Inline function 'com.posturecoach.core.Learner.learn.<anonymous>.<anonymous>.<anonymous>' call
-                if (element_6.dq_1 === element_5.ql_1) {
+                if (element_6.zr_1 === element_5.wm_1) {
                   tmp$ret$32 = element_6;
                   break $l$block_3;
                 }
@@ -6219,8 +6928,8 @@ protoOf(Learner).hq = function (name) {
             else {
               // Inline function 'kotlin.let' call
               // Inline function 'kotlin.contracts.contract' call
-              tmp1_safe_receiver_0.cq_1 = tmp1_safe_receiver_0.cq_1 + 6;
-              if (tmp1_safe_receiver_0.cq_1 > 50 && contains_0(tmp1_safe_receiver_0.bq_1, 'moves')) {
+              tmp1_safe_receiver_0.yr_1 = tmp1_safe_receiver_0.yr_1 + 6;
+              if (tmp1_safe_receiver_0.yr_1 > 50 && contains_0(tmp1_safe_receiver_0.xr_1, 'moves')) {
                 // Inline function 'kotlin.collections.minusAssign' call
                 checks.l2(tmp1_safe_receiver_0);
               }
@@ -6239,16 +6948,17 @@ protoOf(Learner).hq = function (name) {
      while (inductionVariable < 12);
   return new Lesson(null, n, 'Those reps were too different from each other. Try again, slowly.');
 };
-function Pose(head, chest, pelvis, shoulder, elbow, hand, hip, knee, foot) {
-  this.an_1 = head;
-  this.bn_1 = chest;
-  this.cn_1 = pelvis;
-  this.dn_1 = shoulder;
-  this.en_1 = elbow;
-  this.fn_1 = hand;
-  this.gn_1 = hip;
-  this.hn_1 = knee;
-  this.in_1 = foot;
+function Pose(head, chest, pelvis, shoulder, elbow, hand, hip, knee, foot, toe) {
+  this.ko_1 = head;
+  this.lo_1 = chest;
+  this.mo_1 = pelvis;
+  this.no_1 = shoulder;
+  this.oo_1 = elbow;
+  this.po_1 = hand;
+  this.qo_1 = hip;
+  this.ro_1 = knee;
+  this.so_1 = foot;
+  this.to_1 = toe;
 }
 var Prop_NONE_instance;
 var Prop_DUMBBELL_instance;
@@ -6280,9 +6990,9 @@ var $ENTRIES_2;
 function Prop(name, ordinal) {
   Enum.call(this, name, ordinal);
 }
-function Companion_6() {
+function Companion_7() {
 }
-protoOf(Companion_6).xi = function (s) {
+protoOf(Companion_7).xi = function (s) {
   // Inline function 'kotlin.collections.mapNotNull' call
   // Inline function 'kotlin.collections.mapNotNullTo' call
   var this_0 = split_0(s, charArrayOf([_Char___init__impl__6a9atx(32)]));
@@ -6305,22 +7015,22 @@ protoOf(Companion_6).xi = function (s) {
   var n = destination;
   return !(n.j() === 13) ? null : new Key(new V(n.o(0), n.o(1), n.o(2)), n.o(3), new V(n.o(4), n.o(5), n.o(6)), new V(n.o(7), n.o(8), n.o(9)), new V(n.o(10), n.o(11), n.o(12)));
 };
-var Companion_instance_6;
-function Companion_getInstance_6() {
-  return Companion_instance_6;
+var Companion_instance_7;
+function Companion_getInstance_7() {
+  return Companion_instance_7;
 }
 function Key$toString$lambda(it) {
   return '' + roundToInt(it * 100) / 100.0;
 }
 function Key(hip, lean, hand, hint, foot) {
-  this.iq_1 = hip;
-  this.jq_1 = lean;
-  this.kq_1 = hand;
-  this.lq_1 = hint;
-  this.mq_1 = foot;
+  this.es_1 = hip;
+  this.fs_1 = lean;
+  this.gs_1 = hand;
+  this.hs_1 = hint;
+  this.is_1 = foot;
 }
 protoOf(Key).toString = function () {
-  var tmp = listOf([this.iq_1.yi_1, this.iq_1.zi_1, this.iq_1.aj_1, this.jq_1, this.kq_1.yi_1, this.kq_1.zi_1, this.kq_1.aj_1, this.lq_1.yi_1, this.lq_1.zi_1, this.lq_1.aj_1, this.mq_1.yi_1, this.mq_1.zi_1, this.mq_1.aj_1]);
+  var tmp = listOf([this.es_1.yi_1, this.es_1.zi_1, this.es_1.aj_1, this.fs_1, this.gs_1.yi_1, this.gs_1.zi_1, this.gs_1.aj_1, this.hs_1.yi_1, this.hs_1.zi_1, this.hs_1.aj_1, this.is_1.yi_1, this.is_1.zi_1, this.is_1.aj_1]);
   return joinToString(tmp, ' ', VOID, VOID, VOID, VOID, Key$toString$lambda);
 };
 function bend($this, from, to_0, l1, l2, hint) {
@@ -6346,10 +7056,10 @@ function curl($this, prop) {
   // Inline function 'kotlin.contracts.contract' call
   // Inline function 'com.posturecoach.core.Companion.curl.<anonymous>' call
   var h = new V(0.0, -1.0, -0.4);
-  return new Motion(new Key(new V(0.0, 0.9, 0.0), 0.0, new V(0.23, 0.84, 0.04), h, Companion_getInstance_7().jm_1), new Key(new V(0.0, 0.9, 0.0), 0.0, new V(0.22, 1.3, 0.17), h, Companion_getInstance_7().jm_1), prop, 55.0, new V(0.0, -0.02, 0.17));
+  return new Motion(new Key(new V(0.0, 0.9, 0.0), 0.0, new V(0.23, 0.84, 0.04), h, Companion_getInstance_8().rn_1), new Key(new V(0.0, 0.9, 0.0), 0.0, new V(0.22, 1.3, 0.17), h, Companion_getInstance_8().rn_1), prop, 55.0, new V(0.0, -0.02, 0.17));
 }
 function of$_anonymous_$v_d0nbxu($ex, k, from) {
-  var tmp0_safe_receiver = $ex.kl_1.c1(k);
+  var tmp0_safe_receiver = $ex.om_1.f1(k);
   var tmp1_safe_receiver = tmp0_safe_receiver == null ? null : drop(tmp0_safe_receiver, from);
   var tmp;
   if (tmp1_safe_receiver == null) {
@@ -6382,10 +7092,10 @@ function of$_anonymous_$v$default_jeblm9($ex, k, from, $super) {
   from = from === VOID ? 0 : from;
   return of$_anonymous_$v_d0nbxu($ex, k, from);
 }
-function Companion_7() {
-  Companion_instance_7 = this;
-  this.im_1 = listOf([1.0, -1.0]);
-  this.jm_1 = new V(0.12, 0.06, 0.0);
+function Companion_8() {
+  Companion_instance_8 = this;
+  this.qn_1 = listOf([1.0, -1.0]);
+  this.rn_1 = new V(0.12, 0.06, 0.0);
   var tmp = this;
   var tmp_0 = to('curl', curl(this, Prop_DUMBBELL_getInstance()));
   var tmp_1 = to('hammer curl', curl(this, Prop_HAMMER_getInstance()));
@@ -6401,7 +7111,7 @@ function Companion_7() {
   var f_0 = new V(0.12, 0.28, 0.8);
   var tmp$ret$3 = new Motion(new Key(new V(0.0, 0.38, 0.0), 6.0, new V(0.1, 0.8, 0.6), new V(0.2, -1.0, 0.0), f_0), new Key(new V(0.0, 0.38, 0.0), -3.0, new V(0.09, 0.62, 0.17), new V(0.3, -0.4, -1.0), f_0), Prop_HANDLE_getInstance(), 62.0, VOID, new V(0.0, 0.62, 1.35), 0.26);
   var tmp_3 = to('seated row', tmp$ret$3);
-  var tmp_4 = to('face pull', new Motion(new Key(new V(0.0, 0.9, 0.0), 0.0, new V(0.07, 1.5, 0.53), new V(1.0, -0.2, 0.0), this.jm_1), new Key(new V(0.0, 0.9, 0.0), -2.0, new V(0.24, 1.54, 0.12), new V(1.0, 0.0, -0.1), this.jm_1), Prop_ROPE_getInstance(), 40.0, VOID, new V(0.0, 1.55, 1.1)));
+  var tmp_4 = to('face pull', new Motion(new Key(new V(0.0, 0.9, 0.0), 0.0, new V(0.07, 1.5, 0.53), new V(1.0, -0.2, 0.0), this.rn_1), new Key(new V(0.0, 0.9, 0.0), -2.0, new V(0.24, 1.54, 0.12), new V(1.0, 0.0, -0.1), this.rn_1), Prop_ROPE_getInstance(), 40.0, VOID, new V(0.0, 1.55, 1.1)));
   var tmp_5 = to('pull-up', new Motion(new Key(new V(0.0, 1.06, 0.0), 0.0, new V(0.32, 2.1, 0.0), new V(0.4, -0.5, 0.3), new V(0.1, 0.28, -0.18)), new Key(new V(0.0, 1.42, 0.0), 0.0, new V(0.32, 2.1, 0.0), new V(0.4, -1.0, 0.0), new V(0.1, 0.64, -0.18)), Prop_BAR_getInstance(), 30.0, VOID, VOID, VOID, VOID, true));
   // Inline function 'kotlin.let' call
   // Inline function 'kotlin.contracts.contract' call
@@ -6415,16 +7125,16 @@ function Companion_7() {
   var f_2 = new V(0.13, 0.06, 0.0);
   var tmp$ret$7 = new Motion(new Key(new V(0.0, 0.84, -0.22), 55.0, new V(0.24, 0.57, 0.22), new V(0.2, 0.4, -1.0), f_2), new Key(new V(0.0, 0.84, -0.22), 55.0, new V(0.24, 0.92, 0.06), new V(0.3, 0.5, -1.0), f_2), Prop_BAR_getInstance(), 62.0);
   var tmp_7 = to('bent-over row', tmp$ret$7);
-  var tmp_8 = to('straight-arm pulldown', new Motion(new Key(new V(0.0, 0.89, -0.05), 15.0, new V(0.2, 1.55, 0.6), new V(0.5, -1.0, 0.0), this.jm_1), new Key(new V(0.0, 0.89, -0.05), 15.0, new V(0.2, 0.87, 0.3), new V(0.5, 0.0, -1.0), this.jm_1), Prop_BAR_getInstance(), 62.0, new V(0.0, -0.04, 0.16), new V(0.0, 2.05, 0.85)));
+  var tmp_8 = to('straight-arm pulldown', new Motion(new Key(new V(0.0, 0.89, -0.05), 15.0, new V(0.2, 1.55, 0.6), new V(0.5, -1.0, 0.0), this.rn_1), new Key(new V(0.0, 0.89, -0.05), 15.0, new V(0.2, 0.87, 0.3), new V(0.5, 0.0, -1.0), this.rn_1), Prop_BAR_getInstance(), 62.0, new V(0.0, -0.04, 0.16), new V(0.0, 2.05, 0.85)));
   // Inline function 'kotlin.let' call
   // Inline function 'kotlin.contracts.contract' call
   // Inline function 'com.posturecoach.core.Companion.all.<anonymous>' call
   var f_3 = new V(0.13, 0.06, 0.0);
   var tmp$ret$9 = new Motion(new Key(new V(0.0, 0.84, -0.22), 58.0, new V(0.16, 0.56, 0.24), new V(0.6, 0.0, -1.0), f_3), new Key(new V(0.0, 0.84, -0.22), 58.0, new V(0.71, 1.06, 0.22), new V(0.0, 0.5, -1.0), f_3), Prop_DUMBBELL_getInstance(), 25.0, new V(0.11, -0.13, 0.0));
-  tmp.km_1 = mapOf([tmp_0, tmp_1, tmp_2, tmp_3, tmp_4, tmp_5, tmp_6, tmp_7, tmp_8, to('rear delt fly', tmp$ret$9)]);
+  tmp.sn_1 = mapOf([tmp_0, tmp_1, tmp_2, tmp_3, tmp_4, tmp_5, tmp_6, tmp_7, tmp_8, to('rear delt fly', tmp$ret$9)]);
 }
-protoOf(Companion_7).lm = function (ex) {
-  var tmp0_safe_receiver = ex.il_1;
+protoOf(Companion_8).tn = function (ex) {
+  var tmp0_safe_receiver = ex.mm_1;
   var tmp;
   if (tmp0_safe_receiver == null) {
     tmp = null;
@@ -6434,15 +7144,15 @@ protoOf(Companion_7).lm = function (ex) {
     // Inline function 'com.posturecoach.core.Companion.of.<anonymous>' call
     var a = tmp0_safe_receiver.jb();
     var b = tmp0_safe_receiver.kb();
-    var tmp0_safe_receiver_0 = ex.kl_1.c1('Turn');
+    var tmp0_safe_receiver_0 = ex.om_1.f1('Turn');
     var tmp1_elvis_lhs = tmp0_safe_receiver_0 == null ? null : first(tmp0_safe_receiver_0);
-    var tmp_0 = tmp1_elvis_lhs == null ? ex.xl() ? 55.0 : 25.0 : tmp1_elvis_lhs;
+    var tmp_0 = tmp1_elvis_lhs == null ? ex.dn() ? 55.0 : 25.0 : tmp1_elvis_lhs;
     var tmp2_elvis_lhs = of$_anonymous_$v$default_jeblm9(ex, 'Arc');
     var tmp_1 = tmp2_elvis_lhs == null ? new V(0.0, 0.0, 0.0) : tmp2_elvis_lhs;
     var tmp_2 = of$_anonymous_$v$default_jeblm9(ex, 'Cable');
-    var tmp3_safe_receiver = ex.kl_1.c1('Seat');
+    var tmp3_safe_receiver = ex.om_1.f1('Seat');
     var tmp_3 = tmp3_safe_receiver == null ? null : first(tmp3_safe_receiver);
-    var tmp4_safe_receiver = ex.kl_1.c1('Bench');
+    var tmp4_safe_receiver = ex.om_1.f1('Bench');
     var tmp_4;
     if (tmp4_safe_receiver == null) {
       tmp_4 = null;
@@ -6481,26 +7191,43 @@ protoOf(Companion_7).lm = function (ex) {
     }
     var tmp_9 = tmp_7;
     var tmp6_elvis_lhs = of$_anonymous_$v$default_jeblm9(ex, 'Foot arc');
-    tmp = new Motion(a, b, ex.jl_1, tmp_0, tmp_1, tmp_2, tmp_3, VOID, VOID, tmp_6, tmp_9, tmp6_elvis_lhs == null ? new V(0.0, 0.0, 0.0) : tmp6_elvis_lhs);
+    var tmp_10 = tmp6_elvis_lhs == null ? new V(0.0, 0.0, 0.0) : tmp6_elvis_lhs;
+    var tmp7_safe_receiver = ex.om_1.f1('Toes');
+    var tmp_11;
+    if (tmp7_safe_receiver == null) {
+      tmp_11 = null;
+    } else {
+      // Inline function 'kotlin.takeIf' call
+      // Inline function 'kotlin.contracts.contract' call
+      var tmp_12;
+      // Inline function 'com.posturecoach.core.Companion.of.<anonymous>.<anonymous>' call
+      if (tmp7_safe_receiver.j() === 2) {
+        tmp_12 = tmp7_safe_receiver;
+      } else {
+        tmp_12 = null;
+      }
+      tmp_11 = tmp_12;
+    }
+    tmp = new Motion(a, b, ex.nm_1, tmp_0, tmp_1, tmp_2, tmp_3, VOID, VOID, tmp_6, tmp_9, tmp_10, tmp_11, of$_anonymous_$v$default_jeblm9(ex, 'Knees'));
   }
   var tmp1_elvis_lhs_0 = tmp;
-  return tmp1_elvis_lhs_0 == null ? this.jn(ex.bl_1) : tmp1_elvis_lhs_0;
+  return tmp1_elvis_lhs_0 == null ? this.uo(ex.fm_1) : tmp1_elvis_lhs_0;
 };
-protoOf(Companion_7).jn = function (name) {
-  var tmp0_elvis_lhs = this.km_1.c1(name);
-  return tmp0_elvis_lhs == null ? getValue(this.km_1, 'curl') : tmp0_elvis_lhs;
+protoOf(Companion_8).uo = function (name) {
+  var tmp0_elvis_lhs = this.sn_1.f1(name);
+  return tmp0_elvis_lhs == null ? getValue(this.sn_1, 'curl') : tmp0_elvis_lhs;
 };
-var Companion_instance_7;
-function Companion_getInstance_7() {
-  if (Companion_instance_7 == null)
-    new Companion_7();
-  return Companion_instance_7;
+var Companion_instance_8;
+function Companion_getInstance_8() {
+  if (Companion_instance_8 == null)
+    new Companion_8();
+  return Companion_instance_8;
 }
 function pose$mix($p, u, v) {
   return u.bj(v.cj(u).dj($p));
 }
-function Motion(a, b, prop, yaw, arc, cable, seat, support, fixedBar, bench, otherFoot, footArc) {
-  Companion_getInstance_7();
+function Motion(a, b, prop, yaw, arc, cable, seat, support, fixedBar, bench, otherFoot, footArc, toes, knees) {
+  Companion_getInstance_8();
   yaw = yaw === VOID ? 50.0 : yaw;
   arc = arc === VOID ? new V(0.0, 0.0, 0.0) : arc;
   cable = cable === VOID ? null : cable;
@@ -6510,47 +7237,51 @@ function Motion(a, b, prop, yaw, arc, cable, seat, support, fixedBar, bench, oth
   bench = bench === VOID ? null : bench;
   otherFoot = otherFoot === VOID ? null : otherFoot;
   footArc = footArc === VOID ? new V(0.0, 0.0, 0.0) : footArc;
-  this.mm_1 = a;
-  this.nm_1 = b;
-  this.om_1 = prop;
-  this.pm_1 = yaw;
-  this.qm_1 = arc;
-  this.rm_1 = cable;
-  this.sm_1 = seat;
-  this.tm_1 = support;
-  this.um_1 = fixedBar;
-  this.vm_1 = bench;
-  this.wm_1 = otherFoot;
-  this.xm_1 = footArc;
+  toes = toes === VOID ? null : toes;
+  knees = knees === VOID ? null : knees;
+  this.un_1 = a;
+  this.vn_1 = b;
+  this.wn_1 = prop;
+  this.xn_1 = yaw;
+  this.yn_1 = arc;
+  this.zn_1 = cable;
+  this.ao_1 = seat;
+  this.bo_1 = support;
+  this.co_1 = fixedBar;
+  this.do_1 = bench;
+  this.eo_1 = otherFoot;
+  this.fo_1 = footArc;
+  this.go_1 = toes;
+  this.ho_1 = knees;
 }
-protoOf(Motion).nq = function (p, extraLean) {
-  var pelvis = pose$mix(p, this.mm_1.iq_1, this.nm_1.iq_1);
-  var lean = radians(this.mm_1.jq_1 + (this.nm_1.jq_1 - this.mm_1.jq_1) * p + extraLean);
+protoOf(Motion).js = function (p, extraLean) {
+  var pelvis = pose$mix(p, this.un_1.es_1, this.vn_1.es_1);
+  var lean = radians(this.un_1.fs_1 + (this.vn_1.fs_1 - this.un_1.fs_1) * p + extraLean);
   // Inline function 'kotlin.math.cos' call
   var tmp = Math.cos(lean);
   // Inline function 'kotlin.math.sin' call
   var tmp$ret$1 = Math.sin(lean);
   var up = new V(0.0, tmp, tmp$ret$1);
   var chest = pelvis.bj(up.dj(0.5));
-  var lean0 = radians(this.mm_1.jq_1 + (this.nm_1.jq_1 - this.mm_1.jq_1) * p);
-  var tmp_0 = pose$mix(p, this.mm_1.kq_1, this.nm_1.kq_1);
+  var lean0 = radians(this.un_1.fs_1 + (this.vn_1.fs_1 - this.un_1.fs_1) * p);
+  var tmp_0 = pose$mix(p, this.un_1.gs_1, this.vn_1.gs_1);
   // Inline function 'kotlin.math.sin' call
   var x = 3.141592653589793 * p;
   var tmp$ret$2 = Math.sin(x);
-  var tmp_1 = tmp_0.bj(this.qm_1.dj(tmp$ret$2));
+  var tmp_1 = tmp_0.bj(this.yn_1.dj(tmp$ret$2));
   // Inline function 'kotlin.math.cos' call
   var tmp_2 = Math.cos(lean0);
   // Inline function 'kotlin.math.sin' call
   var tmp$ret$4 = Math.sin(lean0);
   var hand = tmp_1.bj(up.cj(new V(0.0, tmp_2, tmp$ret$4)).dj(0.5));
-  var hint = pose$mix(p, this.mm_1.lq_1, this.nm_1.lq_1);
-  var tmp_3 = pose$mix(p, this.mm_1.mq_1, this.nm_1.mq_1);
+  var hint = pose$mix(p, this.un_1.hs_1, this.vn_1.hs_1);
+  var tmp_3 = pose$mix(p, this.un_1.is_1, this.vn_1.is_1);
   // Inline function 'kotlin.math.sin' call
   var x_0 = 3.141592653589793 * p;
   var tmp$ret$5 = Math.sin(x_0);
-  var foot = tmp_3.bj(this.xm_1.dj(tmp$ret$5));
+  var foot = tmp_3.bj(this.fo_1.dj(tmp$ret$5));
   // Inline function 'kotlin.collections.map' call
-  var this_0 = Companion_getInstance_7().im_1;
+  var this_0 = Companion_getInstance_8().qn_1;
   // Inline function 'kotlin.collections.mapTo' call
   var destination = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_0, 10));
   var tmp0_iterator = this_0.g();
@@ -6562,7 +7293,7 @@ protoOf(Motion).nq = function (p, extraLean) {
   }
   var shoulders = destination;
   // Inline function 'kotlin.collections.map' call
-  var this_1 = Companion_getInstance_7().im_1;
+  var this_1 = Companion_getInstance_8().qn_1;
   // Inline function 'kotlin.collections.mapTo' call
   var destination_0 = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_1, 10));
   var tmp0_iterator_0 = this_1.g();
@@ -6574,7 +7305,7 @@ protoOf(Motion).nq = function (p, extraLean) {
   }
   var hips = destination_0;
   // Inline function 'kotlin.collections.mapIndexed' call
-  var this_2 = Companion_getInstance_7().im_1;
+  var this_2 = Companion_getInstance_8().qn_1;
   // Inline function 'kotlin.collections.mapIndexedTo' call
   var destination_1 = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_2, 10));
   var index = 0;
@@ -6585,13 +7316,13 @@ protoOf(Motion).nq = function (p, extraLean) {
     var tmp1 = index;
     index = tmp1 + 1 | 0;
     var i = checkIndexOverflow(tmp1);
-    var target = i === 1 && !(this.tm_1 == null) ? this.tm_1 : new V(hand.yi_1 * item_1, hand.zi_1, hand.aj_1);
-    var tmp$ret$12 = bend(Companion_getInstance_7(), shoulders.o(i), target, 0.3, 0.27, new V(hint.yi_1 * item_1, hint.zi_1, hint.aj_1));
+    var target = i === 1 && !(this.bo_1 == null) ? this.bo_1 : new V(hand.yi_1 * item_1, hand.zi_1, hand.aj_1);
+    var tmp$ret$12 = bend(Companion_getInstance_8(), shoulders.o(i), target, 0.3, 0.27, new V(hint.yi_1 * item_1, hint.zi_1, hint.aj_1));
     destination_1.e(tmp$ret$12);
   }
   var arms = destination_1;
   // Inline function 'kotlin.collections.mapIndexed' call
-  var this_3 = Companion_getInstance_7().im_1;
+  var this_3 = Companion_getInstance_8().qn_1;
   // Inline function 'kotlin.collections.mapIndexedTo' call
   var destination_2 = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_3, 10));
   var index_0 = 0;
@@ -6603,20 +7334,24 @@ protoOf(Motion).nq = function (p, extraLean) {
     index_0 = tmp1_0 + 1 | 0;
     var i_0 = checkIndexOverflow(tmp1_0);
     var tmp_4;
-    if (i_0 === 1 && !(this.wm_1 == null)) {
+    if (i_0 === 1 && !(this.eo_1 == null)) {
       // Inline function 'kotlin.let' call
       // Inline function 'kotlin.contracts.contract' call
       // Inline function 'com.posturecoach.core.Motion.pose.<anonymous>.<anonymous>' call
-      var it = pose$mix(p, this.wm_1.sb_1, this.wm_1.tb_1);
-      tmp_4 = bend(Companion_getInstance_7(), hips.o(i_0), new V(it.yi_1 * item_2, it.zi_1, it.aj_1), 0.43, 0.43, new V(0.1 * item_2, -1.0, 1.0));
+      var it = pose$mix(p, this.eo_1.sb_1, this.eo_1.tb_1);
+      tmp_4 = bend(Companion_getInstance_8(), hips.o(i_0), new V(it.yi_1 * item_2, it.zi_1, it.aj_1), 0.43, 0.43, new V(0.1 * item_2, -1.0, 1.0));
     } else {
-      tmp_4 = bend(Companion_getInstance_7(), hips.o(i_0), new V(foot.yi_1 * item_2, foot.zi_1, foot.aj_1), 0.43, 0.43, new V(0.1 * item_2, 0.3, 1.0));
+      var tmp_5 = Companion_getInstance_8();
+      var tmp_6 = hips.o(i_0);
+      var tmp_7 = new V(foot.yi_1 * item_2, foot.zi_1, foot.aj_1);
+      var tmp0_elvis_lhs = this.ho_1;
+      tmp_4 = bend(tmp_5, tmp_6, tmp_7, 0.43, 0.43, tmp0_elvis_lhs == null ? new V(0.1 * item_2, 0.3, 1.0) : tmp0_elvis_lhs);
     }
     var tmp$ret$17 = tmp_4;
     destination_2.e(tmp$ret$17);
   }
   var legs = destination_2;
-  var tmp_5 = chest.bj(up.dj(0.25));
+  var tmp_8 = chest.bj(up.dj(0.25));
   // Inline function 'kotlin.collections.map' call
   // Inline function 'kotlin.collections.mapTo' call
   var destination_3 = ArrayList_init_$Create$_0(collectionSizeOrDefault(arms, 10));
@@ -6627,7 +7362,7 @@ protoOf(Motion).nq = function (p, extraLean) {
     var tmp$ret$20 = item_3.sb_1;
     destination_3.e(tmp$ret$20);
   }
-  var tmp_6 = destination_3;
+  var tmp_9 = destination_3;
   // Inline function 'kotlin.collections.map' call
   // Inline function 'kotlin.collections.mapTo' call
   var destination_4 = ArrayList_init_$Create$_0(collectionSizeOrDefault(arms, 10));
@@ -6638,7 +7373,7 @@ protoOf(Motion).nq = function (p, extraLean) {
     var tmp$ret$23 = item_4.tb_1;
     destination_4.e(tmp$ret$23);
   }
-  var tmp_7 = destination_4;
+  var tmp_10 = destination_4;
   // Inline function 'kotlin.collections.map' call
   // Inline function 'kotlin.collections.mapTo' call
   var destination_5 = ArrayList_init_$Create$_0(collectionSizeOrDefault(legs, 10));
@@ -6649,7 +7384,7 @@ protoOf(Motion).nq = function (p, extraLean) {
     var tmp$ret$26 = item_5.sb_1;
     destination_5.e(tmp$ret$26);
   }
-  var tmp_8 = destination_5;
+  var tmp_11 = destination_5;
   // Inline function 'kotlin.collections.map' call
   // Inline function 'kotlin.collections.mapTo' call
   var destination_6 = ArrayList_init_$Create$_0(collectionSizeOrDefault(legs, 10));
@@ -6660,11 +7395,41 @@ protoOf(Motion).nq = function (p, extraLean) {
     var tmp$ret$29 = item_6.tb_1;
     destination_6.e(tmp$ret$29);
   }
-  return new Pose(tmp_5, chest, pelvis, shoulders, tmp_6, tmp_7, hips, tmp_8, destination_6);
+  var tmp_12 = destination_6;
+  // Inline function 'kotlin.collections.mapIndexed' call
+  // Inline function 'kotlin.collections.mapIndexedTo' call
+  var destination_7 = ArrayList_init_$Create$_0(collectionSizeOrDefault(legs, 10));
+  var index_1 = 0;
+  var tmp0_iterator_7 = legs.g();
+  while (tmp0_iterator_7.h()) {
+    var item_7 = tmp0_iterator_7.i();
+    // Inline function 'com.posturecoach.core.Motion.pose.<anonymous>' call
+    var tmp1_1 = index_1;
+    index_1 = tmp1_1 + 1 | 0;
+    var i_1 = checkIndexOverflow(tmp1_1);
+    var k = item_7.jb();
+    var f = item_7.kb();
+    var x_1 = f.yi_1 + 0.02 * Companion_getInstance_8().qn_1.o(i_1);
+    var tmp_13;
+    if (!(this.go_1 == null)) {
+      tmp_13 = new V(x_1, this.go_1.o(0), this.go_1.o(1));
+    } else if (!(this.ho_1 == null)) {
+      // Inline function 'kotlin.let' call
+      // Inline function 'kotlin.contracts.contract' call
+      // Inline function 'com.posturecoach.core.Motion.pose.<anonymous>.<anonymous>' call
+      var it_0 = f.cj(k).gj();
+      tmp_13 = new V(x_1, f.zi_1 + it_0.aj_1 * 0.15, f.aj_1 - it_0.zi_1 * 0.15);
+    } else {
+      tmp_13 = new V(x_1, f.zi_1 - 0.025, f.aj_1 + 0.15);
+    }
+    var tmp$ret$34 = tmp_13;
+    destination_7.e(tmp$ret$34);
+  }
+  return new Pose(tmp_8, chest, pelvis, shoulders, tmp_9, tmp_10, hips, tmp_11, tmp_12, destination_7);
 };
-protoOf(Motion).ym = function (p, extraLean, $super) {
+protoOf(Motion).io = function (p, extraLean, $super) {
   extraLean = extraLean === VOID ? 0.0 : extraLean;
-  return $super === VOID ? this.nq(p, extraLean) : $super.nq.call(this, p, extraLean);
+  return $super === VOID ? this.js(p, extraLean) : $super.js.call(this, p, extraLean);
 };
 function Prop_NONE_getInstance() {
   Prop_initEntries();
@@ -6696,9 +7461,9 @@ var Muscle_ARMS_instance;
 var Muscle_SHOULDERS_instance;
 var Muscle_CHEST_instance;
 var Muscle_CORE_instance;
-function Companion_8() {
+function Companion_9() {
 }
-protoOf(Companion_8).jn = function (s) {
+protoOf(Companion_9).uo = function (s) {
   var tmp$ret$2;
   $l$block: {
     // Inline function 'kotlin.collections.firstOrNull' call
@@ -6708,7 +7473,7 @@ protoOf(Companion_8).jn = function (s) {
       // Inline function 'com.posturecoach.core.Companion.of.<anonymous>' call
       // Inline function 'kotlin.text.trim' call
       var tmp$ret$0 = toString(trim(isCharSequence(s) ? s : THROW_CCE()));
-      if (equals_0(element.g1_1, tmp$ret$0, true)) {
+      if (equals_0(element.j1_1, tmp$ret$0, true)) {
         tmp$ret$2 = element;
         break $l$block;
       }
@@ -6717,9 +7482,9 @@ protoOf(Companion_8).jn = function (s) {
   }
   return tmp$ret$2;
 };
-var Companion_instance_8;
-function Companion_getInstance_8() {
-  return Companion_instance_8;
+var Companion_instance_9;
+function Companion_getInstance_9() {
+  return Companion_instance_9;
 }
 function values_3() {
   return [Muscle_LEGS_getInstance(), Muscle_BACK_getInstance(), Muscle_ARMS_getInstance(), Muscle_SHOULDERS_getInstance(), Muscle_CHEST_getInstance(), Muscle_CORE_getInstance()];
@@ -6745,10 +7510,10 @@ var $ENTRIES_3;
 function Muscle(name, ordinal) {
   Enum.call(this, name, ordinal);
 }
-protoOf(Muscle).qq = function () {
+protoOf(Muscle).ms = function () {
   // Inline function 'kotlin.text.lowercase' call
   // Inline function 'kotlin.js.asDynamic' call
-  return this.g1_1.toLowerCase();
+  return this.j1_1.toLowerCase();
 };
 function capital(_this__u8e3s4, $this) {
   // Inline function 'kotlin.text.replaceFirstChar' call
@@ -6769,16 +7534,16 @@ function capital(_this__u8e3s4, $this) {
   return tmp;
 }
 function sam$kotlin_Comparator$0_1(function_0) {
-  this.rq_1 = function_0;
+  this.ns_1 = function_0;
 }
 protoOf(sam$kotlin_Comparator$0_1).mi = function (a, b) {
-  return this.rq_1(a, b);
+  return this.ns_1(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_1).compare = function (a, b) {
   return this.mi(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_1).x1 = function () {
-  return this.rq_1;
+  return this.ns_1;
 };
 protoOf(sam$kotlin_Comparator$0_1).equals = function (other) {
   var tmp;
@@ -6801,16 +7566,16 @@ protoOf(sam$kotlin_Comparator$0_1).hashCode = function () {
 function Muscles$Companion$of$lambda(a, b) {
   // Inline function 'kotlin.comparisons.compareValuesBy' call
   // Inline function 'com.posturecoach.core.Companion.of.<anonymous>' call
-  var tmp = b.z();
+  var tmp = b.c1();
   // Inline function 'com.posturecoach.core.Companion.of.<anonymous>' call
-  var tmp$ret$1 = a.z();
+  var tmp$ret$1 = a.c1();
   return compareValues(tmp, tmp$ret$1);
 }
-function Companion_9() {
-  this.sq_1 = 1;
-  this.tq_1 = 2;
+function Companion_10() {
+  this.os_1 = 1;
+  this.ps_1 = 2;
 }
-protoOf(Companion_9).uq = function (work) {
+protoOf(Companion_10).qs = function (work) {
   // Inline function 'kotlin.collections.filterValues' call
   // Inline function 'kotlin.collections.associateWith' call
   var this_0 = get_entries_3();
@@ -6829,27 +7594,27 @@ protoOf(Companion_9).uq = function (work) {
       // Inline function 'com.posturecoach.core.Companion.of.<anonymous>.<anonymous>' call
       var what = element_0.jb();
       var n = element_0.kb();
-      sum = tmp + (what.w(element) ? n : 0) | 0;
+      sum = tmp + (what.z(element) ? n : 0) | 0;
     }
     var tmp$ret$2 = sum;
     result.k3(element, tmp$ret$2);
   }
   var result_0 = LinkedHashMap_init_$Create$_0();
   // Inline function 'kotlin.collections.iterator' call
-  var tmp0_iterator_1 = result.f1().g();
+  var tmp0_iterator_1 = result.i1().g();
   while (tmp0_iterator_1.h()) {
     var entry = tmp0_iterator_1.i();
     // Inline function 'com.posturecoach.core.Companion.of.<anonymous>' call
-    if (entry.z() > 0) {
-      result_0.k3(entry.y(), entry.z());
+    if (entry.c1() > 0) {
+      result_0.k3(entry.b1(), entry.c1());
     }
   }
   var sets = result_0;
-  var tmp0_elvis_lhs = maxOrNull(sets.e1());
+  var tmp0_elvis_lhs = maxOrNull(sets.h1());
   var most = tmp0_elvis_lhs == null ? 0 : tmp0_elvis_lhs;
   // Inline function 'kotlin.collections.associate' call
   // Inline function 'kotlin.collections.sortedByDescending' call
-  var this_1 = sets.f1();
+  var this_1 = sets.i1();
   // Inline function 'kotlin.comparisons.compareByDescending' call
   var tmp_0 = Muscles$Companion$of$lambda;
   var tmp$ret$8 = new sam$kotlin_Comparator$0_1(tmp_0);
@@ -6863,61 +7628,61 @@ protoOf(Companion_9).uq = function (work) {
     // Inline function 'kotlin.collections.plusAssign' call
     // Inline function 'com.posturecoach.core.Companion.of.<anonymous>' call
     // Inline function 'kotlin.collections.component1' call
-    var m = element_1.y();
+    var m = element_1.b1();
     // Inline function 'kotlin.collections.component2' call
-    var n_0 = element_1.z();
+    var n_0 = element_1.c1();
     var pair = to(m, imul(n_0, 2) >= most ? 2 : 1);
     destination.k3(pair.sb_1, pair.tb_1);
   }
   return new Muscles(destination);
 };
-var Companion_instance_9;
-function Companion_getInstance_9() {
-  return Companion_instance_9;
+var Companion_instance_10;
+function Companion_getInstance_10() {
+  return Companion_instance_10;
 }
 function Muscles(levels) {
-  this.vq_1 = levels;
+  this.rs_1 = levels;
 }
-protoOf(Muscles).qq = function () {
+protoOf(Muscles).ms = function () {
   // Inline function 'kotlin.collections.map' call
   // Inline function 'kotlin.collections.filterValues' call
-  var this_0 = this.vq_1;
+  var this_0 = this.rs_1;
   var result = LinkedHashMap_init_$Create$_0();
   // Inline function 'kotlin.collections.iterator' call
-  var tmp0_iterator = this_0.f1().g();
+  var tmp0_iterator = this_0.i1().g();
   while (tmp0_iterator.h()) {
     var entry = tmp0_iterator.i();
     // Inline function 'com.posturecoach.core.Muscles.<get-label>.<anonymous>' call
-    if (entry.z() === 2) {
-      result.k3(entry.y(), entry.z());
+    if (entry.c1() === 2) {
+      result.k3(entry.b1(), entry.c1());
     }
   }
-  var this_1 = result.d1();
+  var this_1 = result.g1();
   // Inline function 'kotlin.collections.mapTo' call
   var destination = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_1, 10));
   var tmp0_iterator_0 = this_1.g();
   while (tmp0_iterator_0.h()) {
     var item = tmp0_iterator_0.i();
     // Inline function 'com.posturecoach.core.Muscles.<get-label>.<anonymous>' call
-    var tmp$ret$3 = item.qq();
+    var tmp$ret$3 = item.ms();
     destination.e(tmp$ret$3);
   }
   var strong = destination;
-  return strong.q() ? '' : strong.j() === 1 ? this.vq_1.j() === 1 ? capital(strong.o(0), Companion_instance_9) : 'Mostly ' + strong.o(0) : strong.j() > 3 ? 'Full body' : capital(joinToString(dropLast_0(strong, 1), ', ') + ' and ' + last_0(strong), Companion_instance_9);
+  return strong.q() ? '' : strong.j() === 1 ? this.rs_1.j() === 1 ? capital(strong.o(0), Companion_instance_10) : 'Mostly ' + strong.o(0) : strong.j() > 3 ? 'Full body' : capital(joinToString(dropLast_0(strong, 1), ', ') + ' and ' + last_0(strong), Companion_instance_10);
 };
 function Shape(muscle, path) {
-  this.wq_1 = muscle;
-  this.xq_1 = path;
+  this.ss_1 = muscle;
+  this.ts_1 = path;
 }
 function BodyMap() {
   BodyMap_instance = this;
-  this.yq_1 = 100;
-  this.zq_1 = 216;
-  this.ar_1 = 'M50 2 C55.25 2 59.5 7.37 59.5 14 C59.5 20.63 55.25 26 50 26 C44.75 26 40.5 20.63 40.5 14 C40.5 7.37 44.75 2 50 2 Z M47 27 L53 27 C55 27 56 28 56 30 L56 32 C56 34 55 35 53 35 L47 35 C45 35 44 34 44 32 L44 30 C44 28 45 27 47 27 Z';
-  this.br_1 = listOf([new Shape(Muscle_SHOULDERS_getInstance(), 'M71 37 C80 36 84 43 82 53 C77 53 73 50 70 45 Z'), new Shape(Muscle_ARMS_getInstance(), 'M74 54 C77 56 81 56 83 55 C87 64 87 73 85 80 L78 80 C75 72 73 62 74 54 Z'), new Shape(Muscle_ARMS_getInstance(), 'M78 82 L85.5 82 C89 92 89 102 88 110 L83 110 C79 101 77 92 78 82 Z'), new Shape(null, 'M83 112 L88.5 112 C91 118 90 125 87 126 C83 124 82 118 83 112 Z')]);
-  this.cr_1 = listOf([new Shape(Muscle_LEGS_getInstance(), 'M57 165 L69 165 C73 175 70 190 67 203 L60 203 C56 190 54 176 57 165 Z'), new Shape(null, 'M60 205 L67 205 L72 213 L59 213 Z')]);
-  this.dr_1 = plus(plus(this.br_1, listOf([new Shape(Muscle_CHEST_getInstance(), 'M51 40 C58 36 66 37 69 42 C73 50 69 59 62 60 C56 61 52 59 51 57 Z'), new Shape(Muscle_CORE_getInstance(), 'M51 60 L59 63 L59 72 L51 72 Z'), new Shape(Muscle_CORE_getInstance(), 'M51 74 L59 74 L59 84 L51 84 Z'), new Shape(Muscle_CORE_getInstance(), 'M51 86 L59 86 L58 100 L51 104 Z'), new Shape(Muscle_CORE_getInstance(), 'M61 63 C65 63 68 60 70 56 C70 70 67 80 69 94 L60.5 99 Z'), new Shape(null, 'M51 107 L69 97 C71 101 72 106 72 109 L54 118 L51 117 Z'), new Shape(Muscle_LEGS_getInstance(), 'M53 121 L73 111 C76 130 73 148 69 162 L58 162 C53 150 51 135 53 121 Z')])), this.cr_1);
-  this.er_1 = plus(plus(this.br_1, listOf([new Shape(Muscle_BACK_getInstance(), 'M51 36 C58 37 64 38 69 40 C67 50 59 62 51 72 Z'), new Shape(Muscle_BACK_getInstance(), 'M70 46 C72 56 70 72 64 86 L51 91 L51 75 C59 66 66 56 70 46 Z'), new Shape(Muscle_BACK_getInstance(), 'M51 93 L64 88 L68 98 L51 101 Z'), new Shape(Muscle_LEGS_getInstance(), 'M51 103 L68 100 C74 108 73 120 66 123 C59 125 52 122 51 118 Z'), new Shape(Muscle_LEGS_getInstance(), 'M53 125 C59 128 68 127 73 121 C75 137 72 150 69 162 L57 162 C53 150 52 137 53 125 Z')])), this.cr_1);
+  this.us_1 = 100;
+  this.vs_1 = 216;
+  this.ws_1 = 'M50 2 C55.25 2 59.5 7.37 59.5 14 C59.5 20.63 55.25 26 50 26 C44.75 26 40.5 20.63 40.5 14 C40.5 7.37 44.75 2 50 2 Z M47 27 L53 27 C55 27 56 28 56 30 L56 32 C56 34 55 35 53 35 L47 35 C45 35 44 34 44 32 L44 30 C44 28 45 27 47 27 Z';
+  this.xs_1 = listOf([new Shape(Muscle_SHOULDERS_getInstance(), 'M71 37 C80 36 84 43 82 53 C77 53 73 50 70 45 Z'), new Shape(Muscle_ARMS_getInstance(), 'M74 54 C77 56 81 56 83 55 C87 64 87 73 85 80 L78 80 C75 72 73 62 74 54 Z'), new Shape(Muscle_ARMS_getInstance(), 'M78 82 L85.5 82 C89 92 89 102 88 110 L83 110 C79 101 77 92 78 82 Z'), new Shape(null, 'M83 112 L88.5 112 C91 118 90 125 87 126 C83 124 82 118 83 112 Z')]);
+  this.ys_1 = listOf([new Shape(Muscle_LEGS_getInstance(), 'M57 165 L69 165 C73 175 70 190 67 203 L60 203 C56 190 54 176 57 165 Z'), new Shape(null, 'M60 205 L67 205 L72 213 L59 213 Z')]);
+  this.zs_1 = plus(plus(this.xs_1, listOf([new Shape(Muscle_CHEST_getInstance(), 'M51 40 C58 36 66 37 69 42 C73 50 69 59 62 60 C56 61 52 59 51 57 Z'), new Shape(Muscle_CORE_getInstance(), 'M51 60 L59 63 L59 72 L51 72 Z'), new Shape(Muscle_CORE_getInstance(), 'M51 74 L59 74 L59 84 L51 84 Z'), new Shape(Muscle_CORE_getInstance(), 'M51 86 L59 86 L58 100 L51 104 Z'), new Shape(Muscle_CORE_getInstance(), 'M61 63 C65 63 68 60 70 56 C70 70 67 80 69 94 L60.5 99 Z'), new Shape(null, 'M51 107 L69 97 C71 101 72 106 72 109 L54 118 L51 117 Z'), new Shape(Muscle_LEGS_getInstance(), 'M53 121 L73 111 C76 130 73 148 69 162 L58 162 C53 150 51 135 53 121 Z')])), this.ys_1);
+  this.at_1 = plus(plus(this.xs_1, listOf([new Shape(Muscle_BACK_getInstance(), 'M51 36 C58 37 64 38 69 40 C67 50 59 62 51 72 Z'), new Shape(Muscle_BACK_getInstance(), 'M70 46 C72 56 70 72 64 86 L51 91 L51 75 C59 66 66 56 70 46 Z'), new Shape(Muscle_BACK_getInstance(), 'M51 93 L64 88 L68 98 L51 101 Z'), new Shape(Muscle_LEGS_getInstance(), 'M51 103 L68 100 C74 108 73 120 66 123 C59 125 52 122 51 118 Z'), new Shape(Muscle_LEGS_getInstance(), 'M53 125 C59 128 68 127 73 121 C75 137 72 150 69 162 L57 162 C53 150 52 137 53 125 Z')])), this.ys_1);
 }
 var BodyMap_instance;
 function BodyMap_getInstance() {
@@ -6949,6 +7714,27 @@ function Muscle_CORE_getInstance() {
   Muscle_initEntries();
   return Muscle_CORE_instance;
 }
+function Spoken$text$lambda(it) {
+  return Spoken_getInstance().dt(toInt(it.c1()));
+}
+function Spoken() {
+  Spoken_instance = this;
+  this.bt_1 = split_0('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen', charArrayOf([_Char___init__impl__6a9atx(32)]));
+  this.ct_1 = split_0('twenty thirty forty fifty sixty seventy eighty ninety', charArrayOf([_Char___init__impl__6a9atx(32)]));
+}
+protoOf(Spoken).dt = function (n) {
+  return n < 0 || n > 999 ? '' + n : n < 20 ? this.bt_1.o(n) : n < 100 ? this.ct_1.o((n / 10 | 0) - 2 | 0) + ((n % 10 | 0) === 0 ? '' : '-' + this.bt_1.o(n % 10 | 0)) : this.bt_1.o(n / 100 | 0) + ' hundred' + ((n % 100 | 0) === 0 ? '' : ' and ' + this.dt(n % 100 | 0));
+};
+protoOf(Spoken).et = function (s) {
+  var tmp = Regex_init_$Create$_0('(?<![\\d.,])\\d{1,3}(?![\\d]|[.,]\\d)');
+  return tmp.y8(s, Spoken$text$lambda);
+};
+var Spoken_instance;
+function Spoken_getInstance() {
+  if (Spoken_instance == null)
+    new Spoken();
+  return Spoken_instance;
+}
 function summary$one(same, $reps, $kg, i) {
   return same ? '' + $reps.o(i) : '' + $reps.o(i) + ' rep' + ($reps.o(i) === 1 ? '' : 's') + ($kg.o(i) == null ? '' : ' at ' + Weight_instance.oi($kg.o(i)));
 }
@@ -6962,9 +7748,9 @@ function Weight$summary$one$ref($same, $reps, $kg) {
 function Weight$summary$lambda($same, $reps, $kg) {
   return function (_destruct__k2r9zo) {
     // Inline function 'kotlin.collections.component1' call
-    var side = _destruct__k2r9zo.y();
+    var side = _destruct__k2r9zo.b1();
     // Inline function 'kotlin.collections.component2' call
-    var sets = _destruct__k2r9zo.z();
+    var sets = _destruct__k2r9zo.c1();
     // Inline function 'kotlin.text.trimStart' call
     var this_0 = side + ' ';
     var tmp = toString(trimStart(isCharSequence(this_0) ? this_0 : THROW_CCE()));
@@ -7017,18 +7803,18 @@ protoOf(Weight).xi = function (text) {
   }
   return tmp_1;
 };
-protoOf(Weight).fr = function (kg) {
+protoOf(Weight).ft = function (kg) {
   // Inline function 'kotlin.text.orEmpty' call
   var tmp1_safe_receiver = kg == null ? null : kg.toString();
   var tmp0_elvis_lhs = tmp1_safe_receiver == null ? null : removeSuffix(tmp1_safe_receiver, '.0');
   return tmp0_elvis_lhs == null ? '' : tmp0_elvis_lhs;
 };
 protoOf(Weight).oi = function (kg) {
-  return kg == null ? '' : this.fr(kg) + ' kg';
+  return kg == null ? '' : this.ft(kg) + ' kg';
 };
-protoOf(Weight).gr = function (kg, by) {
+protoOf(Weight).gt = function (kg, by) {
   // Inline function 'kotlin.takeIf' call
-  var this_0 = coerceAtMost(round(((kg == null ? 0.0 : kg) + by) * 100) / 100, 500.0);
+  var this_0 = coerceAtMost_0(round(((kg == null ? 0.0 : kg) + by) * 100) / 100, 500.0);
   // Inline function 'kotlin.contracts.contract' call
   var tmp;
   // Inline function 'com.posturecoach.core.Weight.step.<anonymous>' call
@@ -7039,7 +7825,45 @@ protoOf(Weight).gr = function (kg, by) {
   }
   return tmp;
 };
-protoOf(Weight).hr = function (reps, sides, kg) {
+protoOf(Weight).ht = function (kg, reps, set, on) {
+  // Inline function 'kotlin.text.replaceFirstChar' call
+  var tmp;
+  if (set == null) {
+    tmp = null;
+  } else {
+    // Inline function 'kotlin.let' call
+    // Inline function 'kotlin.contracts.contract' call
+    // Inline function 'com.posturecoach.core.Weight.before.<anonymous>' call
+    tmp = 'Set ' + set;
+  }
+  var tmp_0 = tmp;
+  var tmp_1;
+  // Inline function 'kotlin.text.isEmpty' call
+  if (charSequenceLength(on) === 0) {
+    tmp_1 = 'last time';
+  } else {
+    tmp_1 = 'on ' + on;
+  }
+  var this_0 = joinToString(listOfNotNull([tmp_0, tmp_1]), ' ') + (': ' + this.oi(kg) + ', ' + reps + ' rep' + (reps === 1 ? '' : 's'));
+  var tmp_2;
+  // Inline function 'kotlin.text.isNotEmpty' call
+  if (charSequenceLength(this_0) > 0) {
+    // Inline function 'com.posturecoach.core.Weight.before.<anonymous>' call
+    // Inline function 'kotlin.text.uppercase' call
+    var this_1 = charSequenceGet(this_0, 0);
+    // Inline function 'kotlin.js.unsafeCast' call
+    // Inline function 'kotlin.js.asDynamic' call
+    var tmp$ret$7 = toString_1(this_1).toUpperCase();
+    var tmp_3 = toString(tmp$ret$7);
+    // Inline function 'kotlin.text.substring' call
+    // Inline function 'kotlin.js.asDynamic' call
+    tmp_2 = tmp_3 + this_0.substring(1);
+  } else {
+    tmp_2 = this_0;
+  }
+  return tmp_2;
+};
+protoOf(Weight).it = function (reps, sides, kg) {
   var same = distinct(kg).j() === 1;
   // Inline function 'kotlin.collections.groupBy' call
   // Inline function 'kotlin.collections.groupByTo' call
@@ -7055,7 +7879,7 @@ protoOf(Weight).hr = function (reps, sides, kg) {
       var it = element;
       var key = sides.o(it);
       // Inline function 'kotlin.collections.getOrPut' call
-      var value = destination.c1(key);
+      var value = destination.f1(key);
       var tmp;
       if (value == null) {
         // Inline function 'kotlin.collections.groupByTo.<anonymous>' call
@@ -7069,7 +7893,7 @@ protoOf(Weight).hr = function (reps, sides, kg) {
       list.e(element);
     }
      while (!(element === last));
-  var tmp_0 = destination.f1();
+  var tmp_0 = destination.i1();
   var all = joinToString(tmp_0, '; ', VOID, VOID, VOID, VOID, Weight$summary$lambda(same, reps, kg));
   return all + (!same ? '' : ' reps' + (first(kg) == null ? '' : ' at ' + this.oi(first(kg))));
 };
@@ -7083,7 +7907,7 @@ function get_bodyweight(_this__u8e3s4) {
   // Inline function 'kotlin.js.asDynamic' call
   // Inline function 'kotlin.contracts.contract' call
   // Inline function 'com.posturecoach.core.<get-bodyweight>.<anonymous>' call
-  var e = _this__u8e3s4.ml_1.toLowerCase();
+  var e = _this__u8e3s4.qm_1.toLowerCase();
   var tmp;
   if (e === 'none') {
     tmp = true;
@@ -7120,19 +7944,22 @@ function get_bodyweight(_this__u8e3s4) {
 function get_weightTitle(_this__u8e3s4) {
   return get_bodyweight(_this__u8e3s4) ? 'Extra weight' : 'Weight';
 }
+function get_noWeightYet(_this__u8e3s4) {
+  return get_bodyweight(_this__u8e3s4) ? '' : 'No weight saved yet. Add it to see it next time.';
+}
 function get_weightHint(_this__u8e3s4) {
   var tmp;
   if (get_bodyweight(_this__u8e3s4)) {
     tmp = 'The total you add, if any';
   } else {
-    if (startsWith(_this__u8e3s4.ml_1, 'dumbbells')) {
+    if (startsWith(_this__u8e3s4.qm_1, 'dumbbells')) {
       tmp = 'In each hand, not both together';
     } else {
-      if (startsWith(_this__u8e3s4.ml_1, 'barbell')) {
+      if (startsWith(_this__u8e3s4.qm_1, 'barbell')) {
         tmp = 'The bar and plates together';
       } else {
         // Inline function 'kotlin.text.isEmpty' call
-        var this_0 = _this__u8e3s4.ml_1;
+        var this_0 = _this__u8e3s4.qm_1;
         if (charSequenceLength(this_0) === 0) {
           tmp = 'With a dumbbell in each hand, the weight of one';
         } else {
@@ -7144,88 +7971,124 @@ function get_weightHint(_this__u8e3s4) {
   return tmp;
 }
 function get_weightStep(_this__u8e3s4) {
-  return startsWith(_this__u8e3s4.ml_1, 'dumbbell') || startsWith(_this__u8e3s4.ml_1, 'kettlebell') ? 1.0 : 2.5;
+  return startsWith(_this__u8e3s4.qm_1, 'dumbbell') || startsWith(_this__u8e3s4.qm_1, 'kettlebell') ? 1.0 : 2.5;
 }
 function WebExercise(id, text) {
   this.id = id;
-  this.ir_1 = Companion_getInstance_1().un(this.id, text);
-  this.name = this.ir_1.yk_1;
+  this.jt_1 = Companion_getInstance_1().jp(this.id, text);
+  this.name = this.jt_1.cm_1;
   var tmp = this;
   // Inline function 'kotlin.collections.toTypedArray' call
-  var this_0 = this.ir_1.cl_1;
+  var this_0 = this.jt_1.gm_1;
   tmp.steps = copyToArray(this_0);
-  this.camera = this.ir_1.al_1;
-  this.sideView = this.ir_1.xl();
-  this.eachSide = this.ir_1.hl_1;
-  this.group = this.ir_1.ll_1;
-  this.equipment = this.ir_1.ml_1;
-  this.similar = this.ir_1.nl_1;
-  this.rep = this.ir_1.dl_1.mn_1 + ' ' + numberToInt(this.ir_1.el_1) + '\xB0 to ' + numberToInt(this.ir_1.fl_1) + '\xB0';
-  this.weightTitle = get_weightTitle(this.ir_1);
-  this.weightHint = get_weightHint(this.ir_1);
-  this.weightStep = get_weightStep(this.ir_1);
+  this.camera = this.jt_1.em_1;
+  this.sideView = this.jt_1.dn();
+  this.byArms = this.jt_1.kp();
+  this.eachSide = this.jt_1.lm_1;
+  this.group = this.jt_1.pm_1;
+  this.equipment = this.jt_1.qm_1;
+  this.similar = this.jt_1.rm_1;
   var tmp_0 = this;
+  var tmp0_safe_receiver = this.jt_1.tm_1;
+  var tmp_1;
+  if (tmp0_safe_receiver == null) {
+    tmp_1 = null;
+  } else {
+    // Inline function 'kotlin.takeIf' call
+    // Inline function 'kotlin.contracts.contract' call
+    var tmp_2;
+    // Inline function 'com.posturecoach.web.WebExercise.rep.<anonymous>' call
+    if (this.jt_1.hm_1.equals(Metric_HEIGHT_getInstance())) {
+      tmp_2 = tmp0_safe_receiver;
+    } else {
+      tmp_2 = null;
+    }
+    tmp_1 = tmp_2;
+  }
+  var tmp1_safe_receiver = tmp_1;
+  var tmp_3;
+  if (tmp1_safe_receiver == null) {
+    tmp_3 = null;
+  } else {
+    // Inline function 'kotlin.let' call
+    // Inline function 'kotlin.contracts.contract' call
+    // Inline function 'com.posturecoach.web.WebExercise.rep.<anonymous>' call
+    tmp_3 = tmp1_safe_receiver.yo_1 + ' going ' + (tmp1_safe_receiver.zo_1 ? 'down' : 'up');
+  }
+  var tmp2_elvis_lhs = tmp_3;
+  tmp_0.rep = tmp2_elvis_lhs == null ? this.jt_1.hm_1.xo_1 + ' ' + numberToInt(this.jt_1.im_1) + '\xB0 to ' + numberToInt(this.jt_1.jm_1) + '\xB0' : tmp2_elvis_lhs;
+  this.weightTitle = get_weightTitle(this.jt_1);
+  this.weightHint = get_weightHint(this.jt_1);
+  this.noWeightYet = get_noWeightYet(this.jt_1);
+  this.weightStep = get_weightStep(this.jt_1);
+  var tmp_4 = this;
   // Inline function 'kotlin.collections.toTypedArray' call
   // Inline function 'kotlin.collections.map' call
-  var this_1 = this.ir_1.zk_1;
+  var this_1 = this.jt_1.dm_1;
   // Inline function 'kotlin.collections.mapTo' call
   var destination = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_1, 10));
   var tmp0_iterator = this_1.g();
   while (tmp0_iterator.h()) {
     var item = tmp0_iterator.i();
     // Inline function 'com.posturecoach.web.WebExercise.works.<anonymous>' call
-    var tmp$ret$1 = item.g1_1;
-    destination.e(tmp$ret$1);
+    var tmp$ret$5 = item.j1_1;
+    destination.e(tmp$ret$5);
   }
-  tmp_0.works = copyToArray(destination);
+  tmp_4.works = copyToArray(destination);
 }
-protoOf(WebExercise).jr = function () {
+protoOf(WebExercise).kt = function () {
   return this.id;
 };
-protoOf(WebExercise).kr = function () {
-  return this.ir_1;
+protoOf(WebExercise).lt = function () {
+  return this.jt_1;
 };
-protoOf(WebExercise).lr = function () {
+protoOf(WebExercise).mt = function () {
   return this.name;
 };
-protoOf(WebExercise).mr = function () {
+protoOf(WebExercise).nt = function () {
   return this.steps;
 };
-protoOf(WebExercise).nr = function () {
+protoOf(WebExercise).ot = function () {
   return this.camera;
 };
-protoOf(WebExercise).xl = function () {
+protoOf(WebExercise).dn = function () {
   return this.sideView;
 };
-protoOf(WebExercise).or = function () {
+protoOf(WebExercise).kp = function () {
+  return this.byArms;
+};
+protoOf(WebExercise).pt = function () {
   return this.eachSide;
 };
-protoOf(WebExercise).pr = function () {
+protoOf(WebExercise).qt = function () {
   return this.group;
 };
-protoOf(WebExercise).qr = function () {
+protoOf(WebExercise).rt = function () {
   return this.equipment;
 };
-protoOf(WebExercise).rr = function () {
+protoOf(WebExercise).st = function () {
   return this.similar;
 };
-protoOf(WebExercise).sr = function () {
+protoOf(WebExercise).tt = function () {
   return this.rep;
 };
-protoOf(WebExercise).tr = function () {
+protoOf(WebExercise).ut = function () {
   return this.weightTitle;
 };
-protoOf(WebExercise).ur = function () {
+protoOf(WebExercise).vt = function () {
   return this.weightHint;
 };
-protoOf(WebExercise).vr = function () {
+protoOf(WebExercise).wt = function () {
+  return this.noWeightYet;
+};
+protoOf(WebExercise).xt = function () {
   return this.weightStep;
 };
-protoOf(WebExercise).wr = function () {
+protoOf(WebExercise).yt = function () {
   return this.works;
 };
 function webMuscles(exercises, sets) {
-  var tmp = Companion_instance_9;
+  var tmp = Companion_instance_10;
   // Inline function 'kotlin.collections.map' call
   var this_0 = get_indices_0(exercises);
   // Inline function 'kotlin.collections.mapTo' call
@@ -7238,11 +8101,11 @@ function webMuscles(exercises, sets) {
       inductionVariable = inductionVariable + 1 | 0;
       // Inline function 'com.posturecoach.web.webMuscles.<anonymous>' call
       var it = item;
-      var tmp$ret$0 = to(exercises[it].ir_1.ol_1, sets[it]);
+      var tmp$ret$0 = to(exercises[it].jt_1.sm_1, sets[it]);
       destination.e(tmp$ret$0);
     }
      while (!(item === last));
-  return new WebMuscles(tmp.uq(destination));
+  return new WebMuscles(tmp.qs(destination));
 }
 function levels($this, m, side) {
   // Inline function 'kotlin.collections.toTypedArray' call
@@ -7254,26 +8117,26 @@ function levels($this, m, side) {
     var item = tmp0_iterator.i();
     // Inline function 'com.posturecoach.web.WebMuscles.levels.<anonymous>' call
     // Inline function 'kotlin.collections.get' call
-    var this_0 = m.vq_1;
-    var key = item.wq_1;
-    var tmp0_elvis_lhs = (isInterface(this_0, KtMap) ? this_0 : THROW_CCE()).c1(key);
+    var this_0 = m.rs_1;
+    var key = item.ss_1;
+    var tmp0_elvis_lhs = (isInterface(this_0, KtMap) ? this_0 : THROW_CCE()).f1(key);
     var tmp$ret$1 = tmp0_elvis_lhs == null ? 0 : tmp0_elvis_lhs;
     destination.e(tmp$ret$1);
   }
   return copyToArray(destination);
 }
 function WebMuscles(m) {
-  this.label = m.qq();
-  this.front = levels(this, m, BodyMap_getInstance().dr_1);
-  this.back = levels(this, m, BodyMap_getInstance().er_1);
+  this.label = m.ms();
+  this.front = levels(this, m, BodyMap_getInstance().zs_1);
+  this.back = levels(this, m, BodyMap_getInstance().at_1);
 }
-protoOf(WebMuscles).qq = function () {
+protoOf(WebMuscles).ms = function () {
   return this.label;
 };
-protoOf(WebMuscles).xr = function () {
+protoOf(WebMuscles).zt = function () {
   return this.front;
 };
-protoOf(WebMuscles).yr = function () {
+protoOf(WebMuscles).au = function () {
   return this.back;
 };
 function WebBodyMap() {
@@ -7283,54 +8146,54 @@ function WebBodyMap() {
   var tmp = this;
   // Inline function 'kotlin.collections.toTypedArray' call
   // Inline function 'kotlin.collections.map' call
-  var this_0 = BodyMap_getInstance().dr_1;
+  var this_0 = BodyMap_getInstance().zs_1;
   // Inline function 'kotlin.collections.mapTo' call
   var destination = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_0, 10));
   var tmp0_iterator = this_0.g();
   while (tmp0_iterator.h()) {
     var item = tmp0_iterator.i();
     // Inline function 'com.posturecoach.web.WebBodyMap.front.<anonymous>' call
-    var tmp$ret$0 = item.xq_1;
+    var tmp$ret$0 = item.ts_1;
     destination.e(tmp$ret$0);
   }
   tmp.front = copyToArray(destination);
   var tmp_0 = this;
   // Inline function 'kotlin.collections.toTypedArray' call
   // Inline function 'kotlin.collections.map' call
-  var this_1 = BodyMap_getInstance().er_1;
+  var this_1 = BodyMap_getInstance().at_1;
   // Inline function 'kotlin.collections.mapTo' call
   var destination_0 = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_1, 10));
   var tmp0_iterator_0 = this_1.g();
   while (tmp0_iterator_0.h()) {
     var item_0 = tmp0_iterator_0.i();
     // Inline function 'com.posturecoach.web.WebBodyMap.back.<anonymous>' call
-    var tmp$ret$4 = item_0.xq_1;
+    var tmp$ret$4 = item_0.ts_1;
     destination_0.e(tmp$ret$4);
   }
   tmp_0.back = copyToArray(destination_0);
 }
-protoOf(WebBodyMap).zr = function () {
+protoOf(WebBodyMap).bu = function () {
   return this.width;
 };
-protoOf(WebBodyMap).as = function () {
+protoOf(WebBodyMap).cu = function () {
   return this.height;
 };
-protoOf(WebBodyMap).bs = function () {
+protoOf(WebBodyMap).du = function () {
   return this.head;
 };
-protoOf(WebBodyMap).xr = function () {
+protoOf(WebBodyMap).zt = function () {
   return this.front;
 };
-protoOf(WebBodyMap).yr = function () {
+protoOf(WebBodyMap).au = function () {
   return this.back;
 };
 function WebPlan(text) {
-  this.cs_1 = Companion_getInstance_2().xi(text);
-  this.name = this.cs_1.bo_1;
+  this.eu_1 = Companion_getInstance_2().xi(text);
+  this.name = this.eu_1.rp_1;
   var tmp = this;
   // Inline function 'kotlin.collections.toTypedArray' call
   // Inline function 'kotlin.collections.map' call
-  var this_0 = this.cs_1.co_1;
+  var this_0 = this.eu_1.sp_1;
   // Inline function 'kotlin.collections.mapTo' call
   var destination = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_0, 10));
   var tmp0_iterator = this_0.g();
@@ -7338,17 +8201,17 @@ function WebPlan(text) {
     var item = tmp0_iterator.i();
     // Inline function 'com.posturecoach.web.WebPlan.items.<anonymous>' call
     // Inline function 'kotlin.collections.toTypedArray' call
-    var this_1 = item.vn_1;
+    var this_1 = item.lp_1;
     var tmp$ret$0 = copyToArray(this_1);
-    var tmp$ret$1 = new WebItem(tmp$ret$0, item.wn_1, item.xn_1, item.yn_1);
+    var tmp$ret$1 = new WebItem(tmp$ret$0, item.mp_1, item.np_1, item.op_1);
     destination.e(tmp$ret$1);
   }
   tmp.items = copyToArray(destination);
 }
-protoOf(WebPlan).lr = function () {
+protoOf(WebPlan).mt = function () {
   return this.name;
 };
-protoOf(WebPlan).ds = function () {
+protoOf(WebPlan).fu = function () {
   return this.items;
 };
 function WebItem(options, sets, reps, weight) {
@@ -7357,32 +8220,38 @@ function WebItem(options, sets, reps, weight) {
   this.reps = reps;
   this.weight = weight;
 }
-protoOf(WebItem).es = function () {
+protoOf(WebItem).gu = function () {
   return this.options;
 };
-protoOf(WebItem).fs = function () {
+protoOf(WebItem).hu = function () {
   return this.sets;
 };
-protoOf(WebItem).gs = function () {
+protoOf(WebItem).iu = function () {
   return this.reps;
 };
-protoOf(WebItem).hs = function () {
+protoOf(WebItem).ju = function () {
   return this.weight;
 };
+function spoken(text) {
+  return Spoken_getInstance().et(text);
+}
 function parseWeight(text) {
   return Weight_instance.xi(text);
 }
 function weightNumber(kg) {
-  return Weight_instance.fr(kg);
+  return Weight_instance.ft(kg);
 }
 function weightLabel(kg) {
   return Weight_instance.oi(kg);
 }
 function stepWeight(kg, by) {
-  return Weight_instance.gr(kg, by);
+  return Weight_instance.gt(kg, by);
+}
+function weightBefore(kg, reps, set, on) {
+  return Weight_instance.ht(kg, reps, set, on);
 }
 function setsInWords(reps, sides, kg) {
-  return Weight_instance.hr(toList_1(reps), toList_1(sides), toList_1(kg));
+  return Weight_instance.it(toList_1(reps), toList_1(sides), toList_1(kg));
 }
 function WebKnown(id, name, exercises, sets, reps, builtIn) {
   var tmp = this;
@@ -7402,10 +8271,10 @@ function WebKnown(id, name, exercises, sets, reps, builtIn) {
       destination.e(tmp$ret$0);
     }
      while (!(item === last));
-  tmp.is_1 = new Known(id, name, destination, builtIn);
+  tmp.ku_1 = new Known(id, name, destination, builtIn);
 }
-protoOf(WebKnown).js = function () {
-  return this.is_1;
+protoOf(WebKnown).lu = function () {
+  return this.ku_1;
 };
 function pairs(p) {
   // Inline function 'kotlin.collections.associate' call
@@ -7430,13 +8299,13 @@ function kilos(p) {
   // Inline function 'kotlin.collections.mapValuesTo' call
   var destination = LinkedHashMap_init_$Create$(mapCapacity(this_0.j()));
   // Inline function 'kotlin.collections.associateByTo' call
-  var tmp0_iterator = this_0.f1().g();
+  var tmp0_iterator = this_0.i1().g();
   while (tmp0_iterator.h()) {
     var element = tmp0_iterator.i();
     // Inline function 'kotlin.collections.mapValuesTo.<anonymous>' call
-    var tmp = element.y();
+    var tmp = element.b1();
     // Inline function 'com.posturecoach.web.kilos.<anonymous>' call
-    var tmp$ret$1 = toDouble(element.z());
+    var tmp$ret$1 = toDouble(element.c1());
     destination.k3(tmp, tmp$ret$1);
   }
   return destination;
@@ -7452,7 +8321,7 @@ function askAssistant(routines, names, weights) {
     var item = routines[inductionVariable];
     inductionVariable = inductionVariable + 1 | 0;
     // Inline function 'com.posturecoach.web.askAssistant.<anonymous>' call
-    var tmp$ret$0 = item.is_1;
+    var tmp$ret$0 = item.ku_1;
     destination.e(tmp$ret$0);
   }
   return tmp.ui(destination, pairs(names), kilos(weights));
@@ -7468,7 +8337,7 @@ function routinesAsText(routines, names, weights) {
     var item = routines[inductionVariable];
     inductionVariable = inductionVariable + 1 | 0;
     // Inline function 'com.posturecoach.web.routinesAsText.<anonymous>' call
-    var tmp$ret$0 = item.is_1;
+    var tmp$ret$0 = item.ku_1;
     destination.e(tmp$ret$0);
   }
   return tmp.si(destination, pairs(names), kilos(weights));
@@ -7490,7 +8359,7 @@ function readAnswer(text, routines, names, weights, choices, asked) {
     var item = routines[inductionVariable];
     inductionVariable = inductionVariable + 1 | 0;
     // Inline function 'com.posturecoach.web.readAnswer.<anonymous>' call
-    var tmp$ret$0 = item.is_1;
+    var tmp$ret$0 = item.ku_1;
     destination.e(tmp$ret$0);
   }
   return new WebCheck(tmp.wi(text, destination, pairs(names), kilos(weights), pairs(choices), asked));
@@ -7520,16 +8389,16 @@ function WebCheck(c) {
   var this_2 = c.eh_1;
   tmp_1.notes = copyToArray(this_2);
 }
-protoOf(WebCheck).ks = function () {
+protoOf(WebCheck).mu = function () {
   return this.found;
 };
-protoOf(WebCheck).ls = function () {
+protoOf(WebCheck).nu = function () {
   return this.previews;
 };
-protoOf(WebCheck).ms = function () {
+protoOf(WebCheck).ou = function () {
   return this.same;
 };
-protoOf(WebCheck).ns = function () {
+protoOf(WebCheck).pu = function () {
   return this.notes;
 };
 function WebPreview(p) {
@@ -7618,11 +8487,11 @@ function WebPreview(p) {
   // Inline function 'kotlin.collections.mapTo' call
   var destination_2 = ArrayList_init_$Create$_0(this_3.j());
   // Inline function 'kotlin.collections.iterator' call
-  var tmp0_iterator_2 = this_3.f1().g();
+  var tmp0_iterator_2 = this_3.i1().g();
   while (tmp0_iterator_2.h()) {
     var item_2 = tmp0_iterator_2.i();
     // Inline function 'com.posturecoach.web.WebPreview.weights.<anonymous>' call
-    var tmp$ret$17 = new WebLift(item_2.y(), item_2.z());
+    var tmp$ret$17 = new WebLift(item_2.b1(), item_2.c1());
     destination_2.e(tmp$ret$17);
   }
   tmp_6.weights = copyToArray(destination_2);
@@ -7631,37 +8500,37 @@ function WebPreview(p) {
   var this_4 = p.vg_1;
   tmp_7.notes = copyToArray(this_4);
 }
-protoOf(WebPreview).y = function () {
+protoOf(WebPreview).b1 = function () {
   return this.key;
 };
-protoOf(WebPreview).lr = function () {
+protoOf(WebPreview).mt = function () {
   return this.name;
 };
-protoOf(WebPreview).os = function () {
+protoOf(WebPreview).qu = function () {
   return this.copyOf;
 };
-protoOf(WebPreview).ps = function () {
+protoOf(WebPreview).ru = function () {
   return this.rows;
 };
-protoOf(WebPreview).qs = function () {
+protoOf(WebPreview).su = function () {
   return this.before;
 };
-protoOf(WebPreview).rs = function () {
+protoOf(WebPreview).tu = function () {
   return this.after;
 };
-protoOf(WebPreview).ss = function () {
+protoOf(WebPreview).uu = function () {
   return this.reordered;
 };
-protoOf(WebPreview).ts = function () {
+protoOf(WebPreview).vu = function () {
   return this.replaces;
 };
-protoOf(WebPreview).us = function () {
+protoOf(WebPreview).wu = function () {
   return this.free;
 };
-protoOf(WebPreview).vs = function () {
+protoOf(WebPreview).xu = function () {
   return this.over;
 };
-protoOf(WebPreview).ws = function () {
+protoOf(WebPreview).yu = function () {
   return this.matches;
 };
 protoOf(WebPreview).wg = function () {
@@ -7676,20 +8545,20 @@ protoOf(WebPreview).yg = function () {
 protoOf(WebPreview).zg = function () {
   return this.ready;
 };
-protoOf(WebPreview).xs = function () {
+protoOf(WebPreview).zu = function () {
   return this.keep;
 };
 protoOf(WebPreview).ah = function () {
   return this.asNew;
 };
-protoOf(WebPreview).ys = function () {
+protoOf(WebPreview).av = function () {
   return this.weights;
 };
-protoOf(WebPreview).ns = function () {
+protoOf(WebPreview).pu = function () {
   return this.notes;
 };
 function WebRow(r) {
-  this.kind = r.ag_1.g1_1;
+  this.kind = r.ag_1.j1_1;
   var tmp = this;
   var tmp0_safe_receiver = r.bg_1;
   var tmp_0;
@@ -7733,25 +8602,25 @@ function WebRow(r) {
   tmp_4.problem = tmp_5;
   this.written = r.gg_1;
 }
-protoOf(WebRow).zs = function () {
+protoOf(WebRow).bv = function () {
   return this.kind;
 };
-protoOf(WebRow).at = function () {
+protoOf(WebRow).cv = function () {
   return this.was;
 };
-protoOf(WebRow).bt = function () {
+protoOf(WebRow).dv = function () {
   return this.now;
 };
-protoOf(WebRow).ct = function () {
+protoOf(WebRow).ev = function () {
   return this.undo;
 };
-protoOf(WebRow).dt = function () {
+protoOf(WebRow).fv = function () {
   return this.out;
 };
-protoOf(WebRow).et = function () {
+protoOf(WebRow).gv = function () {
   return this.problem;
 };
-protoOf(WebRow).ft = function () {
+protoOf(WebRow).hv = function () {
   return this.written;
 };
 function WebLine(x) {
@@ -7760,21 +8629,21 @@ function WebLine(x) {
   this.reps = x.pf_1;
   this.kg = x.qf_1;
 }
-protoOf(WebLine).jr = function () {
+protoOf(WebLine).kt = function () {
   return this.id;
 };
-protoOf(WebLine).fs = function () {
+protoOf(WebLine).hu = function () {
   return this.sets;
 };
-protoOf(WebLine).gs = function () {
+protoOf(WebLine).iu = function () {
   return this.reps;
 };
-protoOf(WebLine).gt = function () {
+protoOf(WebLine).iv = function () {
   return this.kg;
 };
 function WebProblem(p) {
   this.key = p.rf_1;
-  this.trouble = p.sf_1.g1_1;
+  this.trouble = p.sf_1.j1_1;
   this.text = p.tf_1;
   this.why = p.uf_1;
   var tmp = this;
@@ -7784,25 +8653,25 @@ function WebProblem(p) {
   this.sets = p.wf_1;
   this.reps = p.xf_1;
 }
-protoOf(WebProblem).y = function () {
+protoOf(WebProblem).b1 = function () {
   return this.key;
 };
-protoOf(WebProblem).ht = function () {
+protoOf(WebProblem).jv = function () {
   return this.trouble;
 };
-protoOf(WebProblem).it = function () {
+protoOf(WebProblem).kv = function () {
   return this.text;
 };
-protoOf(WebProblem).jt = function () {
+protoOf(WebProblem).lv = function () {
   return this.why;
 };
-protoOf(WebProblem).es = function () {
+protoOf(WebProblem).gu = function () {
   return this.options;
 };
-protoOf(WebProblem).fs = function () {
+protoOf(WebProblem).hu = function () {
   return this.sets;
 };
-protoOf(WebProblem).gs = function () {
+protoOf(WebProblem).iu = function () {
   return this.reps;
 };
 function WebKeep(k) {
@@ -7823,13 +8692,13 @@ function WebKeep(k) {
   }
   tmp.items = copyToArray(destination);
 }
-protoOf(WebKeep).jr = function () {
+protoOf(WebKeep).kt = function () {
   return this.id;
 };
-protoOf(WebKeep).lr = function () {
+protoOf(WebKeep).mt = function () {
   return this.name;
 };
-protoOf(WebKeep).ds = function () {
+protoOf(WebKeep).fu = function () {
   return this.items;
 };
 function WebKeepItem(id, sets, reps) {
@@ -7837,33 +8706,33 @@ function WebKeepItem(id, sets, reps) {
   this.sets = sets;
   this.reps = reps;
 }
-protoOf(WebKeepItem).jr = function () {
+protoOf(WebKeepItem).kt = function () {
   return this.id;
 };
-protoOf(WebKeepItem).fs = function () {
+protoOf(WebKeepItem).hu = function () {
   return this.sets;
 };
-protoOf(WebKeepItem).gs = function () {
+protoOf(WebKeepItem).iu = function () {
   return this.reps;
 };
 function WebLift(id, kg) {
   this.id = id;
   this.kg = kg;
 }
-protoOf(WebLift).jr = function () {
+protoOf(WebLift).kt = function () {
   return this.id;
 };
-protoOf(WebLift).gt = function () {
+protoOf(WebLift).iv = function () {
   return this.kg;
 };
 function WebRep(good, cues) {
   this.good = good;
   this.cues = cues;
 }
-protoOf(WebRep).lj = function () {
+protoOf(WebRep).nj = function () {
   return this.good;
 };
-protoOf(WebRep).kt = function () {
+protoOf(WebRep).mv = function () {
   return this.cues;
 };
 function WebLive(seen, missing, reps, part, cue, setDone, facing) {
@@ -7875,25 +8744,25 @@ function WebLive(seen, missing, reps, part, cue, setDone, facing) {
   this.setDone = setDone;
   this.facing = facing;
 }
-protoOf(WebLive).lt = function () {
+protoOf(WebLive).nv = function () {
   return this.seen;
 };
-protoOf(WebLive).mt = function () {
+protoOf(WebLive).ov = function () {
   return this.missing;
 };
-protoOf(WebLive).gs = function () {
+protoOf(WebLive).iu = function () {
   return this.reps;
 };
-protoOf(WebLive).nt = function () {
+protoOf(WebLive).pv = function () {
   return this.part;
 };
-protoOf(WebLive).ot = function () {
+protoOf(WebLive).qv = function () {
   return this.cue;
 };
-protoOf(WebLive).pt = function () {
+protoOf(WebLive).rv = function () {
   return this.setDone;
 };
-protoOf(WebLive).qt = function () {
+protoOf(WebLive).sv = function () {
   return this.facing;
 };
 function WebBody(flat, world, visibility) {
@@ -7931,15 +8800,15 @@ function WebBody(flat, world, visibility) {
       list_0.e(tmp$ret$3);
     }
      while (inductionVariable_0 < 33);
-  tmp.rt_1 = new Body(tmp_0, list_0, toList_1(visibility));
+  tmp.tv_1 = new Body(tmp_0, list_0, toList_1(visibility));
 }
-protoOf(WebBody).st = function () {
-  return this.rt_1;
+protoOf(WebBody).uv = function () {
+  return this.tv_1;
 };
 protoOf(WebBody).hands = function () {
   // Inline function 'kotlin.collections.toTypedArray' call
   // Inline function 'kotlin.collections.map' call
-  var this_0 = handAreas(this.rt_1);
+  var this_0 = handAreas(this.tv_1);
   // Inline function 'kotlin.collections.mapTo' call
   var destination = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_0, 10));
   var tmp0_iterator = this_0.g();
@@ -7949,7 +8818,7 @@ protoOf(WebBody).hands = function () {
     // Inline function 'kotlin.arrayOf' call
     // Inline function 'kotlin.js.unsafeCast' call
     // Inline function 'kotlin.js.asDynamic' call
-    var tmp$ret$3 = [item.do_1, item.eo_1, item.fo_1, item.go_1.h1_1];
+    var tmp$ret$3 = [item.tp_1, item.up_1, item.vp_1, item.wp_1.k1_1];
     destination.e(tmp$ret$3);
   }
   return copyToArray(destination);
@@ -7963,41 +8832,41 @@ function WebCoach(exercise, side) {
     while (tmp0_iterator.h()) {
       var element = tmp0_iterator.i();
       // Inline function 'com.posturecoach.web.WebCoach.coach.<anonymous>' call
-      if (element.pn_1 === side) {
+      if (element.dp_1 === side) {
         tmp$ret$1 = element;
         break $l$block;
       }
     }
     tmp$ret$1 = null;
   }
-  tmp.tt_1 = new Coach(exercise.ir_1, tmp$ret$1);
+  tmp.vv_1 = new Coach(exercise.jt_1, tmp$ret$1);
 }
 protoOf(WebCoach).frame = function (ms, body) {
   // Inline function 'kotlin.let' call
   var tmp = numberToLong(ms);
   // Inline function 'kotlin.contracts.contract' call
   // Inline function 'com.posturecoach.web.WebCoach.frame.<anonymous>' call
-  var l = this.tt_1.zm(tmp, body == null ? null : body.rt_1);
+  var l = this.vv_1.jo(tmp, body == null ? null : body.tv_1);
   // Inline function 'kotlin.collections.toTypedArray' call
   // Inline function 'kotlin.collections.map' call
-  var this_0 = l.oj_1;
+  var this_0 = l.qj_1;
   // Inline function 'kotlin.collections.mapTo' call
   var destination = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_0, 10));
   var tmp0_iterator = this_0.g();
   while (tmp0_iterator.h()) {
     var item = tmp0_iterator.i();
     // Inline function 'com.posturecoach.web.WebCoach.frame.<anonymous>.<anonymous>' call
-    var tmp_0 = item.lj();
+    var tmp_0 = item.nj();
     // Inline function 'kotlin.collections.toTypedArray' call
     // Inline function 'kotlin.collections.map' call
-    var this_1 = item.kj_1;
+    var this_1 = item.mj_1;
     // Inline function 'kotlin.collections.mapTo' call
     var destination_0 = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_1, 10));
     var tmp0_iterator_0 = this_1.g();
     while (tmp0_iterator_0.h()) {
       var item_0 = tmp0_iterator_0.i();
       // Inline function 'com.posturecoach.web.WebCoach.frame.<anonymous>.<anonymous>.<anonymous>' call
-      var tmp$ret$0 = item_0.ql_1;
+      var tmp$ret$0 = item_0.wm_1;
       destination_0.e(tmp$ret$0);
     }
     var tmp$ret$3 = copyToArray(destination_0);
@@ -8005,17 +8874,17 @@ protoOf(WebCoach).frame = function (ms, body) {
     destination.e(tmp$ret$4);
   }
   var tmp_1 = copyToArray(destination);
-  var tmp0_safe_receiver = l.pj_1;
-  var tmp1_safe_receiver = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.pl_1;
-  var tmp_2 = tmp1_safe_receiver == null ? null : tmp1_safe_receiver.g1_1;
-  var tmp2_safe_receiver = l.pj_1;
-  return new WebLive(l.mj_1, l.nj_1, tmp_1, tmp_2, tmp2_safe_receiver == null ? null : tmp2_safe_receiver.ql_1, l.qj_1, l.rj_1);
+  var tmp0_safe_receiver = l.rj_1;
+  var tmp1_safe_receiver = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.vm_1;
+  var tmp_2 = tmp1_safe_receiver == null ? null : tmp1_safe_receiver.j1_1;
+  var tmp2_safe_receiver = l.rj_1;
+  return new WebLive(l.oj_1, l.pj_1, tmp_1, tmp_2, tmp2_safe_receiver == null ? null : tmp2_safe_receiver.wm_1, l.sj_1, l.tj_1);
 };
 function guess($this, g) {
   return to(get_entries_1().o(numberToInt(g[0])), new Guess(g[1], g[2]));
 }
 function WebSignReader() {
-  this.ut_1 = new SignReader();
+  this.wv_1 = new SignReader();
 }
 protoOf(WebSignReader).read = function (ms, body, shapes, fingers) {
   var tmp = numberToLong(ms);
@@ -8041,17 +8910,17 @@ protoOf(WebSignReader).read = function (ms, body, shapes, fingers) {
     // Inline function 'kotlin.contracts.contract' call
     tmp_1 = guess(this, fingers);
   }
-  var tmp1_safe_receiver = this.ut_1.wo(tmp, body.rt_1, tmp_0, tmp_1);
-  return tmp1_safe_receiver == null ? null : tmp1_safe_receiver.g1_1;
+  var tmp1_safe_receiver = this.wv_1.mq(tmp, body.tv_1, tmp_0, tmp_1);
+  return tmp1_safe_receiver == null ? null : tmp1_safe_receiver.j1_1;
 };
 function WebHold(sign) {
-  this.vt_1 = new Hold(valueOf(sign));
+  this.xv_1 = new Hold(valueOf(sign));
 }
-protoOf(WebHold).wt = function () {
-  return this.vt_1.cp_1.w1();
+protoOf(WebHold).yv = function () {
+  return this.xv_1.sq_1.w1();
 };
-protoOf(WebHold).dp = function () {
-  return this.vt_1.dp();
+protoOf(WebHold).tq = function () {
+  return this.xv_1.tq();
 };
 protoOf(WebHold).see = function (ms, seen) {
   var tmp = numberToLong(ms);
@@ -8064,49 +8933,49 @@ protoOf(WebHold).see = function (ms, seen) {
     // Inline function 'com.posturecoach.web.WebHold.see.<anonymous>' call
     tmp_0 = valueOf(seen);
   }
-  return this.vt_1.ep(tmp, tmp_0);
+  return this.xv_1.uq(tmp, tmp_0);
 };
 function WebLearner(sideView) {
-  this.xt_1 = new Learner(sideView);
+  this.zv_1 = new Learner(sideView);
 }
 protoOf(WebLearner).frame = function (ms, body) {
   var tmp = numberToLong(ms);
-  return this.xt_1.eq(tmp, body == null ? null : body.rt_1);
+  return this.zv_1.as(tmp, body == null ? null : body.tv_1);
 };
 protoOf(WebLearner).forgetAfter = function (ms) {
-  return this.xt_1.fq(numberToLong(ms));
+  return this.zv_1.bs(numberToLong(ms));
 };
 protoOf(WebLearner).reps = function () {
-  return this.xt_1.gq();
+  return this.zv_1.cs();
 };
 protoOf(WebLearner).learn = function (name) {
   // Inline function 'kotlin.let' call
   // Inline function 'kotlin.contracts.contract' call
   // Inline function 'com.posturecoach.web.WebLearner.learn.<anonymous>' call
-  var it = this.xt_1.hq(name);
-  return new WebLesson(it.fp_1, it.gp_1, it.hp_1);
+  var it = this.zv_1.ds(name);
+  return new WebLesson(it.br_1, it.cr_1, it.dr_1);
 };
 function WebLesson(text, reps, problem) {
   this.text = text;
   this.reps = reps;
   this.problem = problem;
 }
-protoOf(WebLesson).it = function () {
+protoOf(WebLesson).kv = function () {
   return this.text;
 };
-protoOf(WebLesson).gs = function () {
+protoOf(WebLesson).iu = function () {
   return this.reps;
 };
-protoOf(WebLesson).et = function () {
+protoOf(WebLesson).gv = function () {
   return this.problem;
 };
 function WebMotion(exercise) {
-  this.yt_1 = Companion_getInstance_7().lm(exercise.ir_1);
-  this.yaw = this.yt_1.pm_1;
-  this.prop = this.yt_1.om_1.g1_1;
-  this.seat = this.yt_1.sm_1;
+  this.aw_1 = Companion_getInstance_8().tn(exercise.jt_1);
+  this.yaw = this.aw_1.xn_1;
+  this.prop = this.aw_1.wn_1.j1_1;
+  this.seat = this.aw_1.ao_1;
   var tmp = this;
-  var tmp0_safe_receiver = this.yt_1.tm_1;
+  var tmp0_safe_receiver = this.aw_1.bo_1;
   var tmp_0;
   if (tmp0_safe_receiver == null) {
     tmp_0 = null;
@@ -8121,7 +8990,7 @@ function WebMotion(exercise) {
   }
   tmp.support = tmp_0;
   var tmp_1 = this;
-  var tmp0_safe_receiver_0 = this.yt_1.vm_1;
+  var tmp0_safe_receiver_0 = this.aw_1.do_1;
   var tmp_2;
   if (tmp0_safe_receiver_0 == null) {
     tmp_2 = null;
@@ -8131,7 +9000,7 @@ function WebMotion(exercise) {
   }
   tmp_1.bench = tmp_2;
   var tmp_3 = this;
-  var tmp0_safe_receiver_1 = this.yt_1.rm_1;
+  var tmp0_safe_receiver_1 = this.aw_1.zn_1;
   var tmp_4;
   if (tmp0_safe_receiver_1 == null) {
     tmp_4 = null;
@@ -8146,32 +9015,32 @@ function WebMotion(exercise) {
   }
   tmp_3.cable = tmp_4;
 }
-protoOf(WebMotion).zt = function () {
+protoOf(WebMotion).bw = function () {
   return this.yaw;
 };
-protoOf(WebMotion).au = function () {
+protoOf(WebMotion).cw = function () {
   return this.prop;
 };
-protoOf(WebMotion).bu = function () {
+protoOf(WebMotion).dw = function () {
   return this.seat;
 };
-protoOf(WebMotion).cu = function () {
+protoOf(WebMotion).ew = function () {
   return this.support;
 };
-protoOf(WebMotion).du = function () {
+protoOf(WebMotion).fw = function () {
   return this.bench;
 };
-protoOf(WebMotion).eu = function () {
+protoOf(WebMotion).gw = function () {
   return this.cable;
 };
 protoOf(WebMotion).pose = function (p, lean) {
   // Inline function 'kotlin.let' call
   // Inline function 'kotlin.contracts.contract' call
   // Inline function 'com.posturecoach.web.WebMotion.pose.<anonymous>' call
-  var q = this.yt_1.nq(p, lean);
+  var q = this.aw_1.js(p, lean);
   // Inline function 'kotlin.collections.toTypedArray' call
   // Inline function 'kotlin.collections.map' call
-  var this_0 = plus(plus(plus(plus(plus(plus(listOf([q.an_1, q.bn_1, q.cn_1]), q.dn_1), q.en_1), q.fn_1), q.gn_1), q.hn_1), q.in_1);
+  var this_0 = plus(plus(plus(plus(plus(plus(plus(listOf([q.ko_1, q.lo_1, q.mo_1]), q.no_1), q.oo_1), q.po_1), q.qo_1), q.ro_1), q.so_1), q.to_1);
   // Inline function 'kotlin.collections.mapTo' call
   var destination = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_0, 10));
   var tmp0_iterator = this_0.g();
@@ -8187,15 +9056,15 @@ protoOf(WebMotion).pose = function (p, lean) {
   return copyToArray(destination);
 };
 //region block: post-declaration
-defineProp(protoOf(WebHold), 'since', protoOf(WebHold).wt);
-defineProp(protoOf(WebHold), 'holding', protoOf(WebHold).dp);
+defineProp(protoOf(WebHold), 'since', protoOf(WebHold).yv);
+defineProp(protoOf(WebHold), 'holding', protoOf(WebHold).tq);
 //endregion
 //region block: init
 Companion_instance_0 = new Companion_0();
-Companion_instance_5 = new Companion_5();
 Companion_instance_6 = new Companion_6();
-Companion_instance_8 = new Companion_8();
+Companion_instance_7 = new Companion_7();
 Companion_instance_9 = new Companion_9();
+Companion_instance_10 = new Companion_10();
 Weight_instance = new Weight();
 //endregion
 //region block: exports
@@ -8206,10 +9075,12 @@ export {
   WebBodyMap as WebBodyMap,
   WebPlan as WebPlan,
   WebItem as WebItem,
+  spoken as spoken,
   parseWeight as parseWeight,
   weightNumber as weightNumber,
   weightLabel as weightLabel,
   stepWeight as stepWeight,
+  weightBefore as weightBefore,
   setsInWords as setsInWords,
   WebKnown as WebKnown,
   askAssistant as askAssistant,
