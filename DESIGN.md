@@ -539,7 +539,7 @@ From top to bottom: exercise name with Watching under it and Show camera at the 
 
 ### New version of the Android app
 
-- **Button** at the bottom of Home: "Android app 0.11", with the release date under it in 13px. For two weeks an `accent` tag with `on-accent` text says New.
+- **Button** at the bottom of Home: "Android app 0.11", with the release date under it in 13px (without the year while it is new). For two weeks an `accent` tag with `on-accent` text says New.
 - **Strip** at the top of Home, for people who have been there before: a slim `tint` row with a 28 corner, a Download link and a close button. It goes away for that version once either is tapped.
 
 - **Home screen hint** on iPhone and iPad, where the Android app is no use: one line of `quiet` text at the very bottom of Home, never a button or a strip. It shows on three days of visits, then never again.
