@@ -8,7 +8,7 @@ import { changes } from "./preview.js";
 import { MOST, NAMES, asPlan, move, problem, read } from "./routines.js";
 import { CATEGORIES, GROUPS, Teach, WANTED, bodyPart, checks, cleanName, without } from "./teach.js";
 
-const app = document.getElementById("app"), KEY = "posture-coach-history", OWN = "posture-coach-exercises", REST_KEY = "posture-coach-rest", READY_KEY = "posture-coach-ready", ROUTINES_KEY = "posture-coach-routines", WORKOUT_KEY = "posture-coach-workout", WEIGHTS_KEY = "posture-coach-weights", VIEW_KEY = "posture-coach-view", ASSISTANT_KEY = "posture-coach-assistant", LENS_KEY = "posture-coach-camera", APP_KEY = "posture-coach-app-seen";
+const app = document.getElementById("app"), KEY = "posture-coach-history", OWN = "posture-coach-exercises", REST_KEY = "posture-coach-rest", READY_KEY = "posture-coach-ready", ROUTINES_KEY = "posture-coach-routines", WORKOUT_KEY = "posture-coach-workout", WEIGHTS_KEY = "posture-coach-weights", VIEW_KEY = "posture-coach-view", ASSISTANT_KEY = "posture-coach-assistant", LENS_KEY = "posture-coach-camera", APP_KEY = "posture-coach-app-seen", HINT_KEY = "posture-coach-hint-days";
 const $ = q => app.querySelector(q);
 const store = { loadWeights: () => { try { return JSON.parse(localStorage.getItem(WEIGHTS_KEY)) || {}; } catch { return {}; } }, saveWeights: w => localStorage.setItem(WEIGHTS_KEY, JSON.stringify(w)),
   load: () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }, save: rows => localStorage.setItem(KEY, JSON.stringify(rows)),
@@ -92,11 +92,17 @@ const nav = () => `<header class="bar"><span class="brand"><img class="logo" src
 /** Tells people who have been here before that a newer Android app is out, until they open it or close the note. It can't be installed on an iPhone or iPad. */
 let appNews = false;
 const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+const installed = navigator.standalone || matchMedia("(display-mode: standalone)").matches;   // opened from the home screen
+/** On an iPhone or iPad, how to keep the site like an app. The home screen copy has its own storage, so people with a history are told. Browsers inside other apps can't do it. It shows on three days, or until it is closed, and then never again. */
+const today = new Date().toDateString(), hintDays = (setting(HINT_KEY) || "").split("|").filter(Boolean);
+let hinting = !hintDays.includes("closed") && apple && !installed && /Safari\//.test(navigator.userAgent) && (hintDays.includes(today) || hintDays.length < 3);
+if (hinting && !hintDays.includes(today)) setting(HINT_KEY, [...hintDays, today].join("|"));
+const homeHint = () => hinting ? `<div class="hint-home"><p class="quiet">To open OneMore like an app, tap Share, then Add to Home Screen.${s.saved.length || routines.rows.length ? " Your history and routines stay in this browser." : ""}</p><button type="button" class="shut" data-act="closehint" aria-label="Close this tip">${icon("close", 12)}</button></div>` : "";
 const appSeen = () => { appNews = false; setting(APP_KEY, android.version); };
 const newsNote = () => appNews ? `<div class="saved news"><b class="grow">Android app ${esc(android.version)} is out</b><a class="link" data-act="getapp" href="${android.url}">Download</a><button type="button" class="shut" data-act="closenews" aria-label="Close this notice">${icon("close", 14)}</button></div>` : "";
 /** The Android app's button says when it came out, and that it is new for the first two weeks. */
 const appButton = () => { const day = new Date(`${android.date}T00:00`), fresh = Date.now() - day < 14 * 864e5;
-  return `<a class="pill app" data-act="getapp" href="${android.url}"><span>Android app ${android.version}</span><span class="when">${fresh ? '<span class="fresh">New</span>' : ""}${day.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span></a>`; };
+  return `<a class="pill app" data-act="getapp" href="${android.url}"><span>Android app ${android.version}</span><span class="when">${fresh ? '<span class="fresh">New</span>' : ""}${day.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(fresh ? {} : { year: "numeric" }) })}</span></a>`; };
 /** Says that an assistant's changes were saved, and takes them back. */
 const savedNote = () => saved ? `<div class="saved"><b class="grow" role="status">${esc(saved.said)}</b>${saved.undo ? button("undoanswer", "Undo", "link", 'aria-label="Undo these changes"') : ""}</div>` : "";
 const exerciseRow = (e, act, note = "") => `<div class="item" data-find="${esc(`${e.name} ${partOf(e)} ${categoryOf(e)} ${e.equipment}`.toLowerCase())}" data-g="${partOf(e)}"><button type="button" class="open" data-act="${act}" data-id="${e.id}" ${act === "toggle" ? `aria-pressed="${routine.items.some(i => i.id === e.id)}"` : act === "swap" ? `aria-pressed="${e.id === s.chosen[s.swapping]}"` : ""}>${figure(e.id, 'aria-hidden="true"')}<span class="grow"><b>${esc(e.name)}</b><span class="quiet">${esc(cap(categoryOf(e)))} · ${!e.group ? "taught by you" : e.equipment === "none" ? "no equipment" : esc(e.equipment)}</span>${note ? `<span class="quiet" style="display:block;color:var(--accent)">${note}</span>` : ""}</span></button></div>`;
@@ -122,7 +128,7 @@ const screens = {
     <h2 class="day">My exercises</h2>${s.own.length ? `<div class="card rows">${s.own.map(ownRow).join("")}</div>` : `<p class="quiet lead">Exercises you add or teach will show here.</p>`}
     <div class="pair two">${button("library", `Browse all ${library().length} exercises`, "pill")}${button("new", "Teach a new exercise", "pill")}</div>
     <div class="pair links">${appButton()}<a class="pill" href="https://github.com/RJCONTACT/posture-coach" target="_blank" rel="noopener">GitHub</a></div>
-    <p class="quiet center">This is a trial version, not medical advice. Your camera picture stays on this device and is never saved. <a href="guide">How it works</a></p>`,
+    <p class="quiet center">This is a trial version, not medical advice. Your camera picture stays on this device and is never saved. <a href="guide">How it works</a></p>${homeHint()}`,
   insights: () => `<div class="title"><h1>Insights</h1><span class="soon">Coming soon</span></div><p class="quiet lead">Your progress will show here, worked out from the sets in your History.</p>
     <div class="examples">${[["This week", "Workouts, sets and reps, next to last week", "bars"], ["One exercise over time", "Your reps, with the good ones marked", "line"], ["Weight lifted", "The heaviest weight in each workout", "weight"], ["Work on this", "The correction that comes up most", "aim"]].map(([title, about, draw]) => `<div class="card row example"><span class="chart">${icon(draw, 48)}</span><div class="grow"><h2>${title}</h2><p class="quiet">${about}</p></div></div>`).join("")}</div>
     ${button("tab", "See your History", "pill", 'data-id="history" style="align-self:flex-start"')}`,
@@ -222,7 +228,7 @@ const screens = {
     <div class="bottom">${button("set", "Start next set", "big")}${button("end", "End workout", "link center wide")}</div>`,
   done: () => `<h1 style="margin:24px 0 16px">${s.doneCount < s.workout.items.length ? "Workout ended" : "Workout done"}</h1>${s.workout.items.length > 1 ? `<p class="quiet" style="margin-bottom:14px">${s.doneCount} of ${s.workout.items.length} exercises done</p>` : ""}${s.results.map(result).join("")}${again()}<div class="bottom">${s.doneCount < s.workout.items.length ? button("resume", "Keep going", "pill wide") : ""}${button("home", "Back to home", "big")}</div>`,
   history: () => { const days = {}; s.saved.forEach(r => { const d = new Date(r.time).toLocaleDateString(undefined, { dateStyle: "full" }); (days[d] ||= []).push(r); });
-    return `<div class="title"><h1>History</h1></div><details class="note"><summary>About your data and this trial</summary><div><h2>Saved only in this browser</h2><p class="quiet">Your sets, reps and weights are kept on this device, never pictures or video. The site counts visits, without cookies, but never sees your workouts. Clearing this site's data deletes your history. ${navigator.standalone || matchMedia("(display-mode: standalone)").matches ? "" : "On iPhone, use Share, then Add to Home Screen, or Safari may clear it after a week away."}</p>
+    return `<div class="title"><h1>History</h1></div><details class="note"><summary>About your data and this trial</summary><div><h2>Saved only in this browser</h2><p class="quiet">Your sets, reps and weights are kept on this device, never pictures or video. The site counts visits, without cookies, but never sees your workouts. Clearing this site's data deletes your history. ${installed ? "" : "On iPhone, use Share, then Add to Home Screen, or Safari may clear it after a week away."}</p>
     <h2 style="margin-top:14px">This is a trial version</h2><p class="quiet">Counts can be wrong. Exercises outside Upper Body Pull are new and less tested. More will be added based on your feedback.</p></div></details>
     ${s.saved.length ? "" : `<p style="margin-top:14px">Finish a set and it will show up here.</p>`}
     ${Object.entries(days).reverse().map(([d, rows]) => `<h2 class="day quiet">${esc(d)}</h2><div class="cards">${[...new Set(rows.map(r => r.exercise))].map(n => historyCard(d, n, rows.filter(r => r.exercise === n))).join("")}</div>`).join("")}
@@ -478,6 +484,7 @@ const actions = {
   check: b => { const { line } = checks(lesson.text)[+b.dataset.i]; if (b.checked) off.delete(line); else off.add(line); },
   reteach: () => { const o = ownNow(); newFrom = "home"; draft = { id: o.id, name: s.exercise.name, side: s.exercise.sideView, sets: o.sets, reps: o.reps, category: o.category }; formError = ""; s.go("new"); },
   remove: () => { if (!ownNow().text || confirm(`Delete ${s.exercise.name}? Its history stays. This can't be undone.`)) { const o = ownNow(); s.close(); saveOwn(s.own.filter(x => x !== o)); if (o.text) delete s.exercises[o.id]; followRoutine(); useActive(); s.home(); } },
+  closehint: () => { hinting = false; setting(HINT_KEY, "closed"); $(".hint-home").remove(); },
   getapp: () => { appSeen(); $(".news")?.remove(); }, closenews: () => { actions.getapp(); $(".title button").focus({ preventScroll: true }); },
   uselens: b => { lens = setting(LENS_KEY, b.dataset.id); afterLens(); },
   lens: b => { lens = setting(LENS_KEY, b.dataset.id); app.querySelectorAll('[data-act="lens"]').forEach(x => x.setAttribute("aria-pressed", x === b)); set($("#position"), position()); },
