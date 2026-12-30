@@ -86,7 +86,7 @@ private fun DrawScope.drawFigure(m: Motion, p: Double, yaw: Double, colorOf: (Pa
     for (i in 0..1) {
         limb(q.hip[i], q.knee[i], .088, .06, leg)
         limb(q.knee[i], q.foot[i], .058, .038, leg)
-        limb(q.foot[i], q.foot[i] + V(.02 * (1 - 2 * i), -.025, .15), .04, .032, leg)
+        limb(q.foot[i], q.toe[i], .04, .032, leg)
         limb(q.shoulder[i], q.shoulder[i] + (q.elbow[i] - q.shoulder[i]) * .35, .068, .056, shoulder)
         limb(q.shoulder[i] + (q.elbow[i] - q.shoulder[i]) * .3, q.elbow[i], .055, .044, arm)
         limb(q.elbow[i], q.hand[i], .045, .032, arm)

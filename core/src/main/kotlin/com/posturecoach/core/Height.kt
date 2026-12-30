@@ -38,7 +38,8 @@ internal class Height(private val travel: Travel) {
     /** The first body point that has to be seen but isn't. */
     fun hidden(b: Body): Int? = listOf(11, 23).firstOrNull { b.visibility[it] < .5 && b.visibility[it + 1] < .5 }
 
-    fun see(t: Long, b: Body): End? {
+    /** [bentAgain] is true when a joint shows that the next rep has begun, though this one went back less than half way. */
+    fun see(t: Long, b: Body, bentAgain: Boolean = false): End? {
         fun mid(i: Int) = (b.flat[i] + b.flat[i + 1]) * .5
         val hip = mid(23)
         if (torsoAt < 0 || t - torsoAt >= 80) { torsos += (mid(11) - hip).copy(z = 0.0).len; torsoAt = t; if (torsos.size > 60) torsos.removeFirst() }
@@ -69,8 +70,8 @@ internal class Height(private val travel: Travel) {
         val size = top - from
         val down = top - now
         if (halfway < 0 && down > size * .5) halfway = t
-        val turned = halfway >= 0 && now - back > size * .15
-        if (halfway < 0 || !(turned || down > size * .85 || t - halfway > 600)) { if (t - began > LONGEST) { moving = false; rest(now, t) }; return null }
+        val turned = halfway >= 0 && now - back > size * .15 || bentAgain
+        if (!turned && halfway < 0 || !(turned || down > size * .85 || t - halfway > 600)) { if (t - began > LONGEST) { moving = false; rest(now, t) }; return null }
         val lasted = t - began; val stayed = if (travel.part in listOf("feet", "knees")) max(hipX.size, hipY.size) < .7 * torso else hipX.size < 2 * torso
         val tall = size / torso
         moving = false; rest(if (turned) back else now, t)

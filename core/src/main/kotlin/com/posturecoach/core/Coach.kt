@@ -114,7 +114,8 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
         // A hidden knee says nothing, so it can't make a rep a bad one either.
         val p = if (facing) null else smooth[ex.repMetric]?.let { (it - ex.repFrom) / (ex.repTo - ex.repFrom) }
         val was = h.moving
-        val done = h.see(t, body)
+        val again = was && p != null && clearPictures > pictures * .7 && peak >= FULL && valley < .55 && p > valley + .25
+        val done = h.see(t, body, again)
         if (h.active) idle = 0
         if (p != null) valley = min(valley, p)
         if (!h.moving && !was) { if (h.atRest) remember(); state = State.REST; return }
@@ -122,7 +123,8 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
             // Only now is it certain how far the last rep went back.
             val last = reps.lastOrNull()
             if (p != null && clearRep && valley > RETURNED && last != null && last.faults.none { it.kind == Kind.OTHER }) ex.rules.firstOrNull { it.kind == Kind.SHORT_RETURN }?.let { reps[reps.lastIndex] = RepResult(last.faults + it); show(it, t) }
-            startP = baseline[ex.repMetric]?.let { (it - ex.repFrom) / (ex.repTo - ex.repFrom) } ?: 0.0
+            startP = if (cutShort) valley else baseline[ex.repMetric]?.let { (it - ex.repFrom) / (ex.repTo - ex.repFrom) } ?: 0.0
+            cutShort = false
             state = State.MOVING; repStart = h.began; peak = -1.0; pictures = 0; clearPictures = 0; atPeak = smooth.toMap(); repFaults.clear(); since.clear()
             if (baseline.isEmpty()) remember()
         }
@@ -131,7 +133,7 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
         if (h.atTop) atPeak = smooth.toMap()
         if (!facing) check(t, p ?: 1.0)
         if (h.moving && done == null) return
-        state = State.REST
+        state = State.REST; cutShort = again
         val clear = clearPictures > pictures * .7
         clearRep = clear && peak >= FULL && done != null
         if (done == Height.End.REP || (done == Height.End.SMALL && clear && peak >= .5)) finish(t, null, clear)
@@ -142,6 +144,8 @@ class Coach(private val ex: Exercise, private val side: Side? = null) {
     private var clearRep = false
     /** How far into the movement the joint already was when the rep began. */
     private var startP = 0.0
+    /** Whether the last rep ended only because the next one began. */
+    private var cutShort = false
     private var pictures = 0
     private var clearPictures = 0
 

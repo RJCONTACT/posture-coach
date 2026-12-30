@@ -92,7 +92,7 @@ data class Exercise(
                 r?.let { metric(it[1]) } ?: Metric.HEIGHT, r?.get(2)?.toDouble() ?: 0.0, r?.get(3)?.toDouble() ?: 1.0, rules, field("Sides").equals("each", true),
                 Key.parse(field("Start pose"))?.let { a -> Key.parse(field("End pose"))?.let { b -> a to b } },
                 Prop.entries.firstOrNull { it.name.equals(field("Holding"), true) } ?: Prop.NONE,
-                listOf("Cable", "Seat", "Bench", "Arc", "Foot arc", "Other foot", "Turn").associateWith { k -> field(k).split(' ').mapNotNull { it.toDoubleOrNull() } }.filterValues { it.isNotEmpty() },
+                listOf("Cable", "Seat", "Bench", "Arc", "Foot arc", "Other foot", "Toes", "Knees", "Turn").associateWith { k -> field(k).split(' ').mapNotNull { it.toDoubleOrNull() } }.filterValues { it.isNotEmpty() },
                 field("Group").lowercase(), field("Equipment"), field("Similar").lowercase(),
                 field("Works").split(',').mapNotNull { Muscle.of(it) }.toSet(), travel,
             )

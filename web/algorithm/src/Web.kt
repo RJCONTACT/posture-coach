@@ -185,7 +185,7 @@ class WebLearner(sideView: Boolean) {
 }
 class WebLesson(val text: String?, val reps: Int, val problem: String?)
 
-/** The figure's joints as x, y, z triples, in this order: head, chest, pelvis, then left and right of shoulder, elbow, hand, hip, knee, foot. */
+/** The figure's joints as x, y, z triples, in this order: head, chest, pelvis, then left and right of shoulder, elbow, hand, hip, knee, foot, toe. */
 class WebMotion(exercise: WebExercise) {
     private val m = Motion.of(exercise.ex)
     val yaw = m.yaw
@@ -196,6 +196,6 @@ class WebMotion(exercise: WebExercise) {
     val bench = m.bench?.toTypedArray()
     val cable = m.cable?.let { arrayOf(it.x, it.y, it.z) }
     fun pose(p: Double, lean: Double): Array<Array<Double>> = m.pose(p, lean).let { q ->
-        (listOf(q.head, q.chest, q.pelvis) + q.shoulder + q.elbow + q.hand + q.hip + q.knee + q.foot).map { arrayOf(it.x, it.y, it.z) }.toTypedArray()
+        (listOf(q.head, q.chest, q.pelvis) + q.shoulder + q.elbow + q.hand + q.hip + q.knee + q.foot + q.toe).map { arrayOf(it.x, it.y, it.z) }.toTypedArray()
     }
 }

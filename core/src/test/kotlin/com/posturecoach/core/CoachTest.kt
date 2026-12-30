@@ -62,7 +62,10 @@ class CoachTest {
         assertTrue("${it.id}: ${r.flatMap { x -> x.faults }}", r.all { x -> x.good })
     }
 
-    @Test fun halfPullsAreFlagged() = each(all) {
+    /** A calf raise bends no joint that can be read, so its reps are counted but not judged on how far they went. */
+    private val judged = all.filter { it.repMetric != Metric.HEIGHT }
+
+    @Test fun halfPullsAreFlagged() = each(judged) {
         val r = run(it, 4, high = at(it, 0.65)).reps
         assertEquals(it.id, 4, r.size)
         assertTrue(it.id, r.all { x -> x.faults.any { f -> f.kind == Kind.SHORT_PULL } })
