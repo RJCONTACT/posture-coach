@@ -1,7 +1,7 @@
 # What's new
 
 ## 0.12, 30 December 2026
-For the Android app and the website. It installs over 0.11 and keeps your routines and history. The counting was checked by replaying one real gym workout, the same one it was adjusted on. It still has to be confirmed in a new one.
+Everything here is in both the Android app and the website, unless a line says otherwise. The app installs over 0.11 and keeps your routines and history. The counting was checked by replaying one real gym workout, the same one it was adjusted on. It still has to be confirmed in a new one.
 
 ### History
 - Each day is one card with everything you did that day, instead of a card for each exercise.
@@ -9,14 +9,14 @@ For the Android app and the website. It installs over 0.11 and keeps your routin
 
 ### Counting
 - Squats, lunges, split squats, glute bridges, hip thrusts and leg extensions are counted by how far the body moves up and down, not by the angle of one knee. Racks and machines often hide the knee.
-- In the Android app, a phone that leans or lies on its side no longer confuses the count, and moving the phone during a set is not a rep.
+- **Android only:** a phone that leans or lies on its side no longer confuses the count, and moving the phone during a set is not a rep.
 - "That doesn't look like a …" is said less often when the legs can't be seen well.
 - An open palm no longer takes away the last rep of an exercise that isn't done with the arms.
 - A set ends by itself after 20 seconds without moving instead of 10, so catching your breath doesn't end it.
 - Numbers are spoken as words, so 24 is "twenty-four" and not "two four".
 
 ### Rest and the screen
-- In the Android app, the rest timer keeps real time while another app is open. It used to fall behind. The website already did this.
+- **New on Android, already on the website:** the rest timer keeps real time while another app is open. It used to fall behind.
 - The screen stays on before a set and while a set is paused, for up to 10 minutes after your last touch. Before, the phone could lock while you were setting up the weight.
 
 ### Weights
@@ -31,18 +31,17 @@ For the Android app and the website. It installs over 0.11 and keeps your routin
 - You can skip from the rest screen too.
 - When the workout ends, the summary lists what is still to do. Tap one to go back to it.
 
-### Front or back camera, in the Android app
-- The Android app now asks which camera to use, front or back, before it turns on for the first time, as the website does. It remembers the choice, and you can change it on the page of any exercise.
+### Front or back camera
+**New on Android, already on the website.**
+- OneMore asks which camera to use, front or back, before it turns on for the first time. It remembers the choice, and you can change it on the page of any exercise.
 - While the picture is showing, a button on it switches between front and back. A set that was running keeps its reps and waits for a thumbs up again.
 - With the back camera you can't see the screen, so you follow the voice. It has been tested with simulated movement only, not on a real phone or in a workout yet.
 
-## Website, 30 December 2026
-- OneMore asks which camera to use, front or back, before it turns on for the first time, with a drawing of each. It remembers the choice, and you can change it on the page of any exercise. On a computer it asks before it turns on the webcam.
-- While the picture is showing, a button on it switches between front and back. A set that was running keeps its reps and waits for a thumbs up again.
+### Website only
 - Fixed: the website opened the camera again when it counted the first rep of a set, which interrupted tracking.
-- With the back camera you can't see the screen, so you follow the voice. Counting with the back camera has not been confirmed in a real workout yet.
+- On a computer, OneMore asks before it turns on the webcam.
 - The Android app button shows when the app was released, and says New for the first two weeks.
-- When a newer Android app is out, people who have used the website before see a slim strip on Home. It goes away once they tap Download or close it.
+- When a newer Android app is out, people who have used the website before see a slim strip on Home, with links to what's new and to the download. It goes away once they tap Download or close it.
 - On iPhone and iPad, a quiet line at the bottom of Home says how to add OneMore to the home screen. It goes away for good once closed, or after three days of visits.
 
 ## 0.11, 29 December 2026
