@@ -452,9 +452,14 @@ addEventListener("popstate", e => {
   speechSynthesis?.cancel(); track();
 });
 function watch() { loaded = false; load().then(() => { loaded = true; update(); }, () => {}); camera.start($("video"), lens); }
-/** Keeps the screen on during a workout. */
+/** Keeps the screen on during a workout. Before a set and while one is paused, only for ten minutes after the last touch. */
+const BETWEEN = 600000;
+let touched = Date.now(), dim;
+addEventListener("pointerdown", () => { touched = Date.now(); if (s) awake(); }, { passive: true });
 async function awake() {
-  const want = (filming() || s.screen === "rest") && document.visibilityState === "visible";
+  const between = ["ready", "paused"].includes(s.screen), left = touched + BETWEEN - Date.now();
+  clearTimeout(dim); if (between && left > 0) dim = setTimeout(awake, left + 50);
+  const want = (filming() || s.screen === "rest" || (between && left > 0)) && document.visibilityState === "visible";
   if (want && !lock) { try { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); } catch { lock = null; } }
   else if (!want && lock) { lock.release(); lock = null; }
 }

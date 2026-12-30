@@ -3,6 +3,7 @@ package com.posturecoach
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -127,6 +128,8 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
     private var goAt = -1L
     private val repEnds = mutableListOf<Long>()
     private var rest: Job? = null
+    /** When the rest is over, on the phone's own clock. */
+    private var restEnd = 0L
     private var spokenCue: Rule? = null
     private var spokenAt = 0L
     private var noticedAt = 0L
@@ -522,17 +525,28 @@ class CoachModel(app: Application) : AndroidViewModel(app) {
 
     private fun countDown(seconds: Int) {
         restLeft = seconds; restTotal = seconds; restPaused = false
+        // Measured against the clock, because Android holds the app still while another one is open.
+        restEnd = SystemClock.elapsedRealtime() + seconds * 1000L
         rest = viewModelScope.launch {
-            while (restLeft > 0) { if (restPaused) { delay(200); continue }; if (restLeft == 10) say("Rest ends in ten seconds"); delay(1000); if (!restPaused) restLeft-- }
+            var warned = seconds <= 10
+            while (restLeft > 0) {
+                delay(200)
+                if (restPaused) continue
+                restLeft = untilEnd()
+                if (restLeft > 10) warned = false
+                else if (!warned && restLeft > 0) { warned = true; say("Rest ends in ten seconds") }
+            }
             startSet()
         }
     }
+    private fun untilEnd() = ((restEnd - SystemClock.elapsedRealtime() + 999) / 1000).toInt().coerceAtLeast(0)
     /** Holds the countdown where it is, or lets it run on. */
-    fun toggleRest() { if (screen == Screen.REST) restPaused = !restPaused }
+    fun toggleRest() { if (screen == Screen.REST) { if (restPaused) restEnd = SystemClock.elapsedRealtime() + restLeft * 1000L; restPaused = !restPaused } }
     /** Makes this one rest longer or shorter. Taking off more than is left starts the next set. */
     fun addRest(seconds: Int) {
         if (screen != Screen.REST) return
-        restLeft = (restLeft + seconds).coerceAtLeast(0); restTotal = maxOf(restTotal, restLeft)
+        if (restPaused) restEnd = SystemClock.elapsedRealtime() + restLeft * 1000L
+        restEnd += seconds * 1000L; restLeft = untilEnd(); restTotal = maxOf(restTotal, restLeft)
         if (restLeft == 0) startSet()
     }
 

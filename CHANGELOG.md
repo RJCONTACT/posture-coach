@@ -1,7 +1,7 @@
 # What's new
 
-## Next version
-Not released yet. The counting was checked by replaying one real gym workout, the same one it was adjusted on. It still has to be confirmed in a new one.
+## 0.11.1, not released yet
+The next version, for the Android app and the website. The counting was checked by replaying one real gym workout, the same one it was adjusted on. It still has to be confirmed in a new one.
 
 ### Counting
 - Squats, lunges, split squats, glute bridges, hip thrusts and leg extensions are counted by how far the body moves up and down, not by the angle of one knee. Racks and machines often hide the knee.
@@ -10,6 +10,10 @@ Not released yet. The counting was checked by replaying one real gym workout, th
 - An open palm no longer takes away the last rep of an exercise that isn't done with the arms.
 - A set ends by itself after 20 seconds without moving instead of 10, so catching your breath doesn't end it.
 - Numbers are spoken as words, so 24 is "twenty-four" and not "two four".
+
+### Rest and the screen
+- In the Android app, the rest timer keeps real time while another app is open. It used to fall behind. The website already did this.
+- The screen stays on before a set and while a set is paused, for up to 10 minutes after your last touch. Before, the phone could lock while you were setting up the weight.
 
 ### New exercises
 - Lying Leg Curl, Seated Leg Curl, Standing Calf Raise and Seated Calf Raise. There are now 76. They have only been tested with simulated movement.

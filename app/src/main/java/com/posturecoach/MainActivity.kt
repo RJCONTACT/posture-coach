@@ -87,9 +87,15 @@ object Palette {
     val disabled = Color(0xFF232A37)
 }
 
+/** How long the screen stays on before a set or while one is paused, without a touch. */
+const val BETWEEN_MS = 10 * 60_000L
+
 class MainActivity : ComponentActivity() {
     private val model: CoachModel by viewModels()
     internal lateinit var camera: PoseCamera
+    /** Counts touches, so the time until the screen may go off starts again with each one. */
+    private var touches by mutableIntStateOf(0)
+    override fun onUserInteraction() { super.onUserInteraction(); touches++ }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -112,9 +118,12 @@ class MainActivity : ComponentActivity() {
                 SideEffect { camera.showPicture = showPicture }
                 LaunchedEffect(working) { if (!working) model.dropPicture() }
                 val awake = working || model.screen == Screen.REST
-                LaunchedEffect(awake) {
-                    if (awake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                // Getting the weight ready takes a while too, but a workout that was left behind shouldn't empty the battery.
+                val between = model.screen == Screen.READY || model.screen == Screen.PAUSED
+                LaunchedEffect(awake, between, touches) {
+                    if (awake || between) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    if (between) delay(BETWEEN_MS)
+                    if (!awake) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 }
                 Surface(Modifier.fillMaxSize(), color = Palette.bg, contentColor = Palette.text) {
                     BackHandler(model.screen != Screen.HOME) { model.back() }
