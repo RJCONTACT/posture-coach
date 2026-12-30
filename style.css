@@ -36,6 +36,7 @@ ol { padding-left:20px } li { margin-bottom:6px }
 .stage canvas { position:absolute; inset:0; width:100%; height:100% }
 /* Never display:none, or Safari stops sending camera pictures. */
 .stage video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transform:scaleX(-1); opacity:0; pointer-events:none }
+.stage video.rear { transform:none }   /* only the front camera is like a mirror */
 .cue { font-size:clamp(25px,8vw,30px); line-height:1.2; font-weight:700; text-align:center; min-height:1.2em } .cue.good { color:var(--accent) } .cue.bad { color:var(--wrong) } .cue.dim { color:var(--quiet) }
 .hint { text-align:center; margin-top:2px }
 .stats { display:flex; align-items:center; gap:10px; margin:12px 0 }
@@ -85,6 +86,7 @@ button[disabled] { opacity:.4; cursor:default }
 .tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px } .tile { display:flex; flex-direction:column; background:var(--card); border-radius:28px; padding:0 12px 12px } .tile .open { flex:1; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:2px; text-align:left; padding:14px 0 8px; border-radius:16px } .tile b { font-size:18px; font-weight:700; line-height:1.2; margin-top:6px } .tile .map { align-self:center }
 .map { display:flex; gap:6px; flex:none } .m0 { fill:#2b3342 } .m1 { fill:#33588f } .m2 { fill:var(--accent) } .hero .m0 { fill:rgba(9,25,84,.55) } .hero .m1 { fill:#a9c4ff } .hero .m2 { fill:#fff }
 .saved { display:flex; align-items:center; background:var(--tint); border-radius:28px; padding:4px 18px; margin-bottom:12px; min-height:56px } .saved .link { align-self:center }
+.news { padding-right:4px } .shut { flex:none; width:48px; height:48px; display:grid; place-content:center; color:var(--ontint) } .app { flex-direction:column; gap:2px; padding:8px 10px } .when { display:flex; align-items:center; gap:6px; font-size:13px; line-height:18px; font-weight:500 } .fresh { padding:0 8px; border-radius:99px; background:var(--accent); color:#00183d; font-weight:700 }
 .example { padding:12px } .chart { flex:none; width:96px; height:72px; border-radius:16px; background:var(--tint); color:#6f9fe8; display:grid; place-content:center } .ask { margin-top:auto; padding-top:24px } .ask .pair { margin:10px 0 } .ask .pair + .quiet { margin-bottom:8px } .box { padding:16px }
 
 /* One slim list of exercises. */
@@ -101,7 +103,7 @@ button[disabled] { opacity:.4; cursor:default }
 .rows > .trouble { padding:10px 14px } .trouble { display:flex; flex-direction:column; gap:8px } .trouble .row { gap:16px } .trouble .step { gap:0 } .trouble .step b { width:56px; text-align:center; font-size:22px; font-weight:700 } .answers { display:flex; flex-wrap:wrap; gap:8px }
 .notice { padding:14px 16px; margin-bottom:12px } .notice h2 { margin:6px 0 2px } .note-line { margin:8px 4px }
 .views { display:flex; background:var(--tint); border-radius:99px } .views button { width:48px; height:48px; display:grid; place-content:center; border-radius:99px; color:var(--ontint) } .sides { display:flex; background:var(--tint); border-radius:99px; padding:4px; margin-bottom:12px } .sides button { flex:1; min-height:48px; border-radius:99px; font-weight:600; color:var(--ontint) } .views [aria-pressed=true], .sides [aria-pressed=true] { background:var(--accent); color:#00183d }
-.pick { display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:14px 18px; margin-bottom:10px } .pick .grow { display:flex; flex-direction:column; gap:3px } .pick b { font-size:17px; line-height:1.3 } .pick > .icon { color:var(--quiet) }
+.pick { display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:14px 18px; margin-bottom:10px } .pick .grow { display:flex; flex-direction:column; gap:3px } .pick b { font-size:17px; line-height:1.3 } .pick > .icon { color:var(--quiet) } .lens { margin:14px 0 0 }
 .compare-head { display:flex; align-items:center; gap:20px; margin-bottom:16px } .compare-head .pill { min-height:52px } .compare-head .big { width:auto; min-height:52px; padding:0 32px }
 .split { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 24px } .split h2 { font-size:20px; line-height:1.25; margin:8px 0 0 } .split > div { display:flex; flex-direction:column; justify-content:center; padding:10px; border-radius:28px } .split .line { padding:0 0 0 4px } .split .trouble { padding:14px 18px } .flat { background:var(--card) } .flat.none { background:none; border:1.5px dashed #3a4456; align-items:center; color:var(--quiet); font-size:15px; min-height:88px } .split .lit .quiet b { color:#8db9ff; font-size:15px }
 
